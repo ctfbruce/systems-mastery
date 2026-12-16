@@ -34,3 +34,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C107 · Was the chair still yours?](C107.md) | C106 | Growable archive with allocation failure tests |
 | [C108 · A map of the map](C108.md) | C107 | Ragged rows and partial cleanup |
 | [C109 · Did you ask C?](C109.md) | C107 | Object model audit and bounded deletion |
+| [C110 · A beautiful little lie called success](C110.md) | C104 | Failure priority and an explicit API |
+| [C111 · Catch the first incorrect write](C111.md) | C104 | Broken build, debugger trace and repair |
+| [C112 · Build a witness that can disagree with you](C112.md) | C107, C110, C111 | Independent ledger comparison |
