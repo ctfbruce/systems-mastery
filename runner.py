@@ -136,24 +136,39 @@ def benchmark():
 static volatile uint32_t a[512][512];
 int main(void){
     for(unsigned i=0;i<512;i++) for(unsigned j=0;j<512;j++) a[i][j]=i+j;
-    for(unsigned r=0;r<10;r++) {
-        int col=(r%4==1||r%4==2);
-        uint64_t sum=0;
-        clock_t before=clock();
-        for(unsigned n=0;n<4;n++) for(unsigned i=0;i<512;i++) for(unsigned j=0;j<512;j++)
-            sum+=col?a[j][i]:a[i][j];
-        clock_t after=clock();
-        if(sum!=UINT64_C(535822336)||before<0||after<=before)return 2;
-        printf("%d %ld\n",col,(long)(after-before));
+    /* A short scan can start and finish within one process clock tick.
+       If that happens, repeat the whole paired series at one larger size. */
+    for(unsigned scans=4;scans<=32;scans*=2) {
+        long ticks[10];
+        int ready=1;
+        for(unsigned r=0;r<10;r++) {
+            int col=(r%4==1||r%4==2);
+            uint64_t sum=0;
+            clock_t before=clock();
+            for(unsigned n=0;n<scans;n++) for(unsigned i=0;i<512;i++) for(unsigned j=0;j<512;j++)
+                sum+=col?a[j][i]:a[i][j];
+            clock_t after=clock();
+            if(sum!=UINT64_C(133955584)*scans||before<0||after<before)return 2;
+            if(after==before){ready=0;break;}
+            ticks[r]=(long)(after-before);
+        }
+        if(!ready)continue;
+        printf("%u\n",scans);
+        for(unsigned r=0;r<10;r++)
+            printf("%d %ld\n",(r%4==1||r%4==2),ticks[r]);
+        return 0;
     }
+    return 3;
 }'''
     r=grader.experiment(source,'')
     if r['error']:
         return r
     samples=[[],[]]
-    for row in r['output'].splitlines():
+    first,*values=r['output'].splitlines()
+    scans=int(first)
+    for row in values:
         mode,value=map(int,row.split())
         samples[mode].append(value)
-    return dict(baseline=samples[0],variant=samples[1],checksum=535822336,
-                units='process clock ticks',source=source)
+    return dict(baseline=samples[0],variant=samples[1],checksum=133955584*scans,scans=scans,
+                units=f'process clock ticks per {scans} scans',source=source)
 

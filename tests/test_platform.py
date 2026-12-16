@@ -284,5 +284,30 @@ class PlatformTests(unittest.TestCase):
         r=runner.assess(task,'\n'.join(k+': 1 2 3' for k in task['rubric']))
         self.assertTrue(r['unverified'])
         self.assertFalse(r['ok'])
-        self.assertEqual(len(runner.benchmark()['variant']),5)
+        measured=runner.benchmark()
+        self.assertFalse(measured.get('error'),measured)
+        self.assertEqual(len(measured['variant']),5)
+        self.assertEqual(len(measured['baseline']),5)
+        self.assertTrue(all(t>0 for t in measured['baseline']+measured['variant']))
+        self.assertEqual(measured['checksum'],512*512*511*measured['scans'])
+
+    def test_coarse_clock_restarts_the_whole_matched_series(self):
+        # Deterministically put the first pair inside one clock tick. Keep
+        # both the real checksum and the actual isolated measurement loops.
+        run=runner.grader.experiment
+        def coarse(source,stdin):
+            return run(source.replace('static volatile',"""
+static clock_t sampled(void){
+    static long n;
+    ++n;
+    return n<=2?0:n;
+}
+#define clock sampled
+static volatile"""),stdin)
+        with patch('runner.grader.experiment',side_effect=coarse):
+            measured=runner.benchmark()
+        self.assertFalse(measured.get('error'),measured)
+        self.assertEqual(measured['scans'],8)
+        self.assertEqual(measured['baseline'],[1]*5)
+        self.assertEqual(measured['variant'],[1]*5)
 
