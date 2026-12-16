@@ -33,7 +33,7 @@ const group=text=>`<span class="eyebrow">${esc(text)}</span>`;
 const ribbon=p=>`<div class="track"><i style="width:${p}%"></i></div>`;
 const dayBy=n=>data.days[n-1];
 const allTasks=()=>guidedTasks().concat(data.days.flatMap(d=>d.practice||[]));
-const dayDone=d=>d.tasks.every(t=>t.done);
+const dayDone=d=>d.tasks.every(t=>!required(t));
 const findTask=id=>allTasks().find(t=>t.id===id);
 const dayTitle=n=>`Day ${num(n)} of 07`;
 let data,ex,working,selection,report,loadNo=0,savedTimer,toastTimer,pendingSave=null;
@@ -59,7 +59,7 @@ function dismiss(){if(dialog.open)dialog.close()}
 dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}};
 function nav(active){
  const items=[['today','home','Today'],['map','map','Skill map'],['practice','code','Practice'],['review','review','Review'],['interview','interview','Interview'],['evolution','evolution','Evolution']];
- active=({history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
+ active=({recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
  const sel=items.some(([key])=>key===active)?active:'today';
  $('#navigation').innerHTML=items.map(([k,id,title])=>`<a href="#${k}" ${k===sel?'aria-current="page"':''}>${icon(id)}${title}${k==='review'&&data.due?`<b>${data.due}</b>`:''}</a>`).join('');
  document.title=items.find(([k])=>k===sel)[2]+' · Systems Mastery';
@@ -81,37 +81,40 @@ function courseList(n){
  ${d.day===data.active&&data.next?'<b class="tag">Current</b>':icon('right',15)}</a>`).join('')}</div></div>
  <div class="panel mini">${group('Week 01 · Practice by subject')}<div class="stack">${mix}</div>
  <p>The week puts C first. Later sessions pair it with hardware and Linux. Unfinished work stays open until you finish it.</p>
- <div class="actions">${link("library","Browse lectures","subtle")} ${link("history","History & notes","subtle")}</div>
+ <div class="actions">${link("recognition","Rapid recognition","subtle")} ${link("connections","Connections","subtle")} ${link("library","Browse lectures","subtle")} ${link("history","History & notes","subtle")}</div>
  ${button('plan','How scheduling works '+icon('right',15),'subtle')}</div></aside>`;
 }
 function taskLink(t,recommended=false){
- const status=t.done?'complete':t.ready&&(!t.workshop||recommended===true)?'now':'later';
+ const status=t.done?'complete':t.ready&&!t.optional&&(!t.workshop||recommended===true)?'now':'later';
  return `<a class="item ${status}" href="#${t.ready?'learn':'preview'}/${t.id}">
   <span class="tile">${icon(t.done?'check':t.kind,20)}</span><span class="grow">${esc(t.title)}
-  <small>${t.workshop?(recommended===true?'In your plan':'C workshop'):t.kind==='code'?'C exercise':'Knowledge check'}${t.assisted?' · Assisted':''}${t.done?' · Passed':''}</small></span>
+  <small>${t.workshop?(recommended===true?'In your plan':'C workshop'):t.kind==='code'?'C exercise':'Knowledge check'}${t.assisted?' · Assisted':''}${t.done?' · Passed':t.optional?' · Optional after diagnostic':''}</small></span>
   <span class="time">${t.done&&t.seconds?Math.max(1,Math.round(t.seconds/60)):t.minutes} min</span>${icon('right',16)}</a>`;
 }
 function dashboard(n){
  const d=dayBy(n)||dayBy(data.active);
  const done=dayDone(d),future=d.day>data.active,passed=d.tasks.filter(t=>t.done).length;
- const first=d.tasks.find(t=>!t.done);
+ const first=d.tasks.find(required);
+ const optional=d.tasks.filter(t=>t.optional).length;
+ const tryFirst=hasChallenge(d)&&!d.warm&&!passed;
  const reviewFirst=data.due&&!sessionStorage.getItem('review-'+data.today);
  const action=done?link('reflect/'+d.day,(d.pace?.suggested.length?'See workshops':'See recap')+' '+icon('arrow'),'cta'):future?link('today','Back to today '+icon('arrow'),'cta'):
-  link(reviewFirst?'review':d.warm||passed?'learn/'+first.id:'warm/'+n,
-  (reviewFirst?'Start review':d.warm||passed?'Continue session':'Start session')+' '+icon('arrow'),'cta');
+  link(reviewFirst?'review':tryFirst?challengeRoute(d):d.warm||passed||d.placement?.finished?'learn/'+first.id:'warm/'+n,
+  (reviewFirst?'Start review':tryFirst?(d.placement.draft?'Resume challenge':'Try a challenge'):d.warm||passed||d.placement?.finished?'Continue session':'Start session')+' '+icon('arrow'),'cta');
  return `<div class="shell"><section class="hero scene${d.day}"><div class="heroCopy">
  <div class="meta"><span>Week 01</span><i></i>${dayTitle(d.day)}${future?' · Preview':done?' · Complete':''}</div>
  <h1>${esc(d.title)}</h1><p>${esc(d.goal)}</p>
  <div class="heroRow">${action}<span>${icon('clock',17)} ${data.plan.budget===180?'3h target':data.plan.budget+'m target'}</span><span>${icon('list',17)} ${d.tasks.length} tasks${d.pace?' + '+d.practice.length+' labs':''}</span></div>
  </div></section>
  ${coachBrief(d)}
- <div class="board"><section class="agenda"><div class="between"><h2>${n===data.active?"Today’s plan":'Session plan'}</h2><span class="sub">${passed} of ${d.tasks.length} passed</span></div>
+ <div class="board"><section class="agenda"><div class="between"><h2>${n===data.active?"Today’s plan":'Session plan'}</h2><span class="sub">${passed} of ${d.tasks.length} passed${optional?' · '+optional+' optional':''}</span></div>
  ${d.day===data.active?dayPlan(data.plan):""}
+ ${challengeCard(d)}
  ${resumeWorkshops(d)}
  ${done?workshopDeck(d):''}
  ${data.due&&d.day===data.active?link('review',icon('review')+' '+data.due+' recall questions due · Start with a short review '+icon('arrow'),'banner'):''}
  <a href="#warm/${d.day}" class="panel item warm"><span class="tile">${icon(d.warm?'check':'flash',21)}</span><span class="grow">Warm-up<small>${d.warm?'Completed · Revisit your predictions':'Make a prediction before you code'}</small></span><span class="time">${d.pace?10:20} min</span>${icon('right',16)}</a>
- ${[1,2].map(b=>`<div class="panel session"><div class="blockTitle"><div><span class="eyebrow">Block ${num(b)}</span><h3>${blocks[d.day-1][b-1]}</h3></div><span class="sub">${d.pace?d.tasks.filter(t=>t.block===b&&!t.done).reduce((s,t)=>s+t.minutes,0)+' min left':'75 min'}</span></div>${d.tasks.filter(t=>t.block===b).map(taskLink).join('')}</div>${b===1?`<div class="divider">${icon('cup')} ${d.pace?10:15} min break</div>`:''}`).join('')}
+ ${[1,2].map(b=>`<div class="panel session"><div class="blockTitle"><div><span class="eyebrow">Block ${num(b)}</span><h3>${blocks[d.day-1][b-1]}</h3></div><span class="sub">${d.pace?d.tasks.filter(t=>t.block===b&&required(t)).reduce((s,t)=>s+t.minutes,0)+' min left':'75 min'}</span></div>${d.tasks.filter(t=>t.block===b).map(taskLink).join('')}</div>${b===1?`<div class="divider">${icon('cup')} ${d.pace?10:15} min break</div>`:''}`).join('')}
  ${done?'':workshopDeck(d)}
  <a href="#reflect/${d.day}" class="panel item warm"><span class="tile">${icon('flag',20)}</span><span class="grow">Debrief<small>Explain one decision in your own words</small></span><span class="time">10 min</span>${icon('right',16)}</a>
  </section>${courseList(d.day)}</div></div>`;
@@ -130,8 +133,8 @@ function reflect(n){
  const d=dayBy(n),passed=d.tasks.filter(t=>t.done),solo=passed.filter(t=>t.independent);
  return `<section class="narrow">${link('day/'+n,icon('back')+' Session plan','subtle')}${dayDone(d)?workshopDeck(d):''}<div class="panel reader">${group('Debrief · 10 minutes')}
  <h1>${dayDone(d)?n===7?'Week one complete':'Day '+n+' complete':'Pause and reflect'}</h1>
- <p>${passed.length} of ${d.tasks.length} guided tasks passed. ${solo.length} solved without hints or the answer.</p>
- ${ribbon(100*passed.length/d.tasks.length)}
+ <p>${passed.length} of ${d.tasks.length} guided tasks passed. ${solo.length} solved without hints or the answer. ${d.tasks.some(t=>t.optional)?d.tasks.filter(t=>t.optional).length+' optional after your diagnostic.':''}</p>
+ ${ribbon(100*(passed.length+d.tasks.filter(t=>t.optional).length)/d.tasks.length)}
  ${dayDone(d)&&n===7?`<div class="callout"><b>Across all seven days</b><p>${data.done} tasks passed. ${data.independent} solved without hints or the answer. ${data.reviews} recall attempts.</p>
  ${link('history','Review my attempts '+icon('arrow'),'subtle')}</div>`:''}
  <h3>Close your code first.</h3><p>${esc(warmups[n-1][5])}</p>
@@ -210,7 +213,7 @@ function reflect(n){
    const through=d.tasks.findIndex(t=>t.id===end)+1;
    const tasks=d.tasks.slice(start,through);
    start=through;
-   const next=tasks.find(t=>!t.done);
+   const next=tasks.find(required);
    return {title,description,next,task:next||tasks.at(-1)};
   });
   const stops=steps.map(({title,next},i)=>`<span class="coachStop ${!next?'finished':next.ready?'current':''}">

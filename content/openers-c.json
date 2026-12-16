@@ -1,0 +1,232 @@
+{
+  "C101": [
+    {
+      "question": "A hall holds 8. Six seats are taken. A group of three arrives, then two guests leave. Groups must fit in full. What should the clerk write down after each request?",
+      "theory": "Write 6, then 4. The first proposal is 9. That number belongs on scratch paper. The official count changes only after the proposal passes the rule."
+    },
+    {
+      "question": "Swap those same requests. What does the clerk write now? Why did the total requested change fail to predict the result?",
+      "theory": "Now it’s 4, then 7. Freeing two seats first lets everybody in. Each decision depends on the state left by its predecessor, so a single sum throws away information you need."
+    }
+  ],
+  "C102": [
+    {
+      "question": "A 12-byte buffer holds the five data bytes A, comma, comma, B, comma. Include empty fields. Give each field as a zero-based start and a length.",
+      "theory": "The four pairs are (0,1), (2,0), (3,1), (5,0). Think of a field as the gap between two cut marks. Two marks can land on the same gap."
+    },
+    {
+      "question": "A colleague reads buffer[5] to confirm that last empty field. The buffer is zero-initialised. Is that byte part of the message?",
+      "theory": "No. The storage contains a zero there, but the message ends at the gap labelled 5. An empty slice may start there. Reading a byte through it is a different operation."
+    }
+  ],
+  "C103": [
+    {
+      "question": "Tickets starts at 7. A function receives its address as int *p and executes (*p)++. What value does the caller see afterwards? What did the function receive a copy of?",
+      "theory": "The caller sees 8. The copy is of an address. Following either copy takes you to the very same integer. Sketch two arrows ending at one box."
+    },
+    {
+      "question": "Start again at 7. Inside the function a live local int spare is 1. First do p = &spare, then (*p)++. Which integer changed?",
+      "theory": "Spare became 2. Tickets stayed 7. Redirecting the function’s private arrow changes where its next write lands. Once the function returns, that local box is gone."
+    }
+  ],
+  "C104": [
+    {
+      "question": "A message stores an 8-bit tag followed by a little-endian 16-bit quantity. The bytes in hexadecimal are 02 01 03. What are the two values?",
+      "theory": "Tag 2, quantity 769. Byte 01 contributes one and byte 03 contributes three groups of 256. The wire format tells you the job of each byte."
+    },
+    {
+      "question": "Your colleague stores the same values in a C struct whose quantity starts at offset 2. Will writing its first three bytes produce that message?",
+      "theory": "No. Byte 1 is padding in that layout and byte 3 holds part of the quantity. Define the external bytes explicitly. Compiler layout and host byte order can vary."
+    }
+  ],
+  "C105": [
+    {
+      "question": "A five-byte array contains the string cat. Can you append the two letters er and still represent the result as a C string?",
+      "theory": "No. Five letters occupy five bytes, then the terminator needs a sixth. The terminator is invisible when you print the text and very visible when you budget storage."
+    },
+    {
+      "question": "The caller changes the contract to five binary bytes with a separate length. Does it fit now, and can you print the result with an unbounded %s?",
+      "theory": "It fits exactly. The length tells a binary consumer where to stop. An unbounded %s expects a terminating zero, which this array does not provide."
+    }
+  ],
+  "C106": [
+    {
+      "question": "On a machine with 32-bit unsigned int, what is 4294967295u + 1u? You plan to allocate that many bytes for a payload and its terminator.",
+      "theory": "The sum wraps to zero. The arithmetic is defined, but it describes the wrong amount of storage. Test representability before adding the extra byte."
+    },
+    {
+      "question": "Suppose you assign that same expression to a 64-bit unsigned integer. Does the wider destination rescue the result?",
+      "theory": "No. The two operands choose the arithmetic first. Assignment widens the already wrapped zero. A wider operand before the addition would change the calculation."
+    }
+  ],
+  "C107": [
+    {
+      "question": "You own an allocated array. A call to realloc requesting a larger, nonzero size fails. What can you still read, and what must you eventually release?",
+      "theory": "The original allocation survives intact. Its old bounds still apply and the original pointer still owns the allocation. Store the result of realloc separately until success is known."
+    },
+    {
+      "question": "Instead, the resize succeeds. You had saved a pointer to the third element beforehand. Can you keep using it if the allocation seems to occupy the same address?",
+      "theory": "No. A successful realloc ends the old allocation’s lifetime. Save an index and derive the element’s address from the returned pointer, after checking that the index still fits."
+    }
+  ],
+  "C108": [
+    {
+      "question": "An array is declared int a[3][4]. A pointer p to its first row has type int (*)[4]. How many integers does p + 1 step over?",
+      "theory": "Four. One increment moves by the size of the pointed-to object. Here that object is a complete row. The columns are part of the type."
+    },
+    {
+      "question": "Replace the array by three pointers to separately allocated rows, each still four integers long. Does stepping past row zero now take you to row one?",
+      "theory": "No. Each row is its own allocation. Read the next pointer in the table to find the next row. Equal logical dimensions can conceal very different storage contracts."
+    }
+  ],
+  "C109": [
+    {
+      "question": "A four-byte field begins one byte into a byte array. The machine requires four-byte alignment for uint32_t. Can a cast to uint32_t * make this address aligned?",
+      "theory": "No. A cast does not move bytes. Converting to an incorrectly aligned pointer already violates C’s alignment rule. Copy the representation into a suitably aligned object or decode individual bytes."
+    },
+    {
+      "question": "You arrange a correctly aligned address inside a declared unsigned char array. Does that alone make dereferencing a uint32_t pointer there portable?",
+      "theory": "No. The declared object type still matters. C lets character types inspect another object’s representation. That permission does not automatically work in reverse."
+    }
+  ],
+  "C110": [
+    {
+      "question": "A function named reserve both decides whether a group fits and prints a ticket. A new screen previews the decision ten times. What behaviour must the preview avoid?",
+      "theory": "Ten accidental tickets. Give the decision a side-effect-free interface with the needed values. Ask the caller to publish a ticket once the sale is final."
+    },
+    {
+      "question": "Capacity now varies by venue. Both the preview and the sale must obey the new rule. Where should the rule live?",
+      "theory": "Pass the capacity into the same decision function. Keep display and ticket output separate. A useful abstraction makes one policy change local without hiding the moment a sale takes effect."
+    }
+  ],
+  "C111": [
+    {
+      "question": "The header declares total. main.c calls it. total.c defines it. Both source files compile separately, yet linking main.o alone reports an undefined reference. What is missing?",
+      "theory": "The declaration supplied a type for the call. The definition’s machine code is in total.o. Give the linker the object containing the definition."
+    },
+    {
+      "question": "Both objects are linked now. You change the shared header, but an incremental build rebuilds only total.o. Can a successful link establish that the caller used the new type?",
+      "theory": "No. An old object can still refer to the same symbol with incompatible assumptions. Track header dependencies and compare an incremental build with a clean build."
+    }
+  ],
+  "C112": [
+    {
+      "question": "Your encoder swaps the two bytes of every quantity. Your decoder makes the opposite mistake. Which bug will a thousand encode-then-decode round trips detect?",
+      "theory": "Possibly neither. Two wrong conventions can cancel perfectly. A round trip checks agreement between the two components. It needs another test to establish the external format."
+    },
+    {
+      "question": "You may add just one known little-endian fixture. Would you choose 0x1111 or 0x0102? Write its bytes in order.",
+      "theory": "Choose 0x0102, whose bytes must be 02 01. Reversing identical bytes is invisible. A good example makes two plausible implementations disagree."
+    }
+  ],
+  "C113": [
+    {
+      "question": "A file contains ten bytes. A tool consumes complete four-byte records. How many records can it emit, and what should it report at end of input?",
+      "theory": "Two complete records and a truncated tail of two bytes. Preserve the good output. Report the incomplete record separately and return a failure status."
+    },
+    {
+      "question": "Now a pipe delivers those same ten bytes, then two more. Is the two-byte remainder at the end of the first read already a truncated record?",
+      "theory": "No. A read boundary need not be an input boundary. Keep the partial record until more bytes arrive or the stream ends. Distinguish an I/O error from clean EOF."
+    }
+  ],
+  "C114": [
+    {
+      "question": "A deadline heap stores jobs with deadlines 3, 8 and 10. The job at 10 moves to 1. Will a lookup table pointing directly at that job make the next heap removal correct?",
+      "theory": "Only if the heap is repaired too. The table finds the job. The earlier deadline can violate ordering with its parent, so restore the order and update any recorded positions after swaps."
+    },
+    {
+      "question": "Instead you insert a replacement entry and ignore outdated entries when popped. What grows if a distant job is rescheduled a million times before any removal?",
+      "theory": "The heap can accumulate a million stale entries for one live job. Lazy deletion saves immediate repair work but needs a bound or a rebuilding policy when storage matters."
+    }
+  ],
+  "C115": [
+    {
+      "question": "A traversal invokes a visitor with a pointer to an event valid only during that call. May the visitor queue that pointer for a worker that runs next minute?",
+      "theory": "No. Copy the event into owned storage or arrange a longer lifetime. A pointer passing through a callback carries no automatic promise about tomorrow."
+    },
+    {
+      "question": "The traversal now promises the event lives until the archive is destroyed. The worker finishes first. Is concurrent mutation automatically safe?",
+      "theory": "No. Lifetime and synchronisation are different promises. Make the event immutable during the read, or coordinate the worker and writer with an appropriate protocol."
+    }
+  ],
+  "C116": [
+    {
+      "question": "You offer a stream six bytes, ABCDEF. write returns 2. Which bytes still belong to your pending output?",
+      "theory": "CDEF. A positive result accounts for exactly that many bytes from the front. A second attempt starting at A would duplicate the first two."
+    },
+    {
+      "question": "The next nonblocking write returns −1 with EAGAIN. What happens to the pending bytes and when should the sender try again?",
+      "theory": "Retain all four bytes and wait for another opportunity to write. Readiness lets you try again. The next return value still determines how far you may advance."
+    }
+  ],
+  "C117": [
+    {
+      "question": "A queue is empty. A worker waits for an item. Another thread signals the condition variable, but a second consumer gets the only item first. What should the woken worker do?",
+      "theory": "Recheck the queue while holding its mutex. A wakeup is an invitation to check a condition. It does not reserve an item for the woken worker."
+    },
+    {
+      "question": "The queue is still empty but has now closed permanently. Should that worker wait again?",
+      "theory": "No. Its waiting condition includes both emptiness and the possibility of future arrivals. A shutdown protocol must wake sleepers and let them distinguish drained from temporarily empty."
+    }
+  ],
+  "C118": [
+    {
+      "question": "A producer fills a non-atomic payload and release-stores a ready flag. A consumer acquire-loads the value from that store. Can it read the payload if the producer leaves it alone?",
+      "theory": "Yes. That release and matching acquire order the earlier payload writes before the later reads. Draw the arrow through the flag, from publisher to reader."
+    },
+    {
+      "question": "The producer immediately starts overwriting the same payload after publication. Which promise is missing?",
+      "theory": "Safe reuse. The first arrow carried data to the consumer. The producer needs evidence that reading finished, for example a reverse release and acquire on a consumed flag."
+    }
+  ],
+  "C119": [
+    {
+      "question": "An arena has 16 bytes and an eight-byte-aligned base. Allocate three bytes, then an eight-byte object requiring eight-byte alignment. Where does the second object start?",
+      "theory": "At offset 8. Five padding bytes separate the allocations and the second uses the entire remaining suffix. The payload total of eleven was only part of the budget."
+    },
+    {
+      "question": "After resetting the arena, you retain the old pointer as a view of yesterday’s object. The next batch fits without a fresh system allocation. Is that view reliable?",
+      "theory": "No. Reset returned those bytes to the allocator under the arena’s contract. The next batch may overwrite them. Any retained result needs storage with a longer lifetime."
+    }
+  ],
+  "C120": [
+    {
+      "question": "Clients hold pointers to an opaque archive. You change its private storage from an array to a tree. Which public promise could break even if every old client still links?",
+      "theory": "Iteration order, for example. An array may have preserved insertion order while a tree visits sorted keys. Behavioural guarantees survive representation changes too."
+    },
+    {
+      "question": "The library had instead published the full struct. Some clients allocate it on their stack. Why is replacing only the shared library now risky?",
+      "theory": "The old callers reserved space using the old layout. The new library might expect a different size or alignment. Keeping construction inside the library protects that boundary."
+    }
+  ],
+  "C121": [
+    {
+      "question": "An index costs 8 ms to build. It makes each subsequent query take 1 ms instead of 3 ms. When is the index first strictly faster overall?",
+      "theory": "Five queries. Four queries cost 12 ms either way. Each query saves 2 ms, and the fifth is the first to repay more than the setup cost."
+    },
+    {
+      "question": "Every query now receives a fresh dataset, and no index can be reused. Which implementation wins under those assumptions?",
+      "theory": "The scan costs 3 ms versus 9 ms with rebuilding. The fastest inner query loses under a different lifetime. Include setup at the frequency the actual workload pays it."
+    }
+  ],
+  "C122": [
+    {
+      "question": "An inherited relay occasionally duplicates records. You can reproduce it with a writer that accepts only two bytes per call. What observation could separate a decoder bug from an output retry bug?",
+      "theory": "Record the sequence at the decoder boundary and each suffix offered to the writer. If decoding emits each record once but a prefix is offered again after success, investigate retry accounting."
+    },
+    {
+      "question": "A second relay shows the same symptom. Its output suffixes are correct, but duplicate records already cross the decoder boundary. Would you apply the old fix?",
+      "theory": "No. Move the observation upstream until the first disagreement. Keep the reproduction as a test. Similar symptoms can have completely different causes."
+    }
+  ],
+  "C123": [
+    {
+      "question": "A processor has accepted 100 records. It has emitted 80 and holds 12 in its queue. No records were dropped. What must you locate before claiming an accounting bug?",
+      "theory": "Eight records. They might be in flight with workers or waiting in an output buffer. Define where acceptance and completion occur, then count every intermediate owner at a consistent instant."
+    },
+    {
+      "question": "Graceful shutdown finishes. Workers have joined, the queue is empty, output is flushed and only 99 records were emitted. The contract permits no cancellation. Can the accounting still balance?",
+      "theory": "No. All legal intermediate owners are empty. Compare unique record IDs with the sequential reference to locate the first missing or repeated decision. Matching totals alone would still be insufficient."
+    }
+  ]
+}

@@ -39,6 +39,7 @@ function reviewPage(){
  <h2>${data.due?data.due+' due for recall':data.upcoming?'Caught up for today':'Your first review'}</h2>
  <p>${data.due?`Take ${q.length} questions in this round. A missed answer returns tomorrow. Count these toward the ten-minute warm-up. Extra cards can wait.`:data.upcoming?'Next review on '+dateString(data.upcoming)+'. Continue with the next session when you’re ready.':'Complete a day to unlock four short questions the following morning. Try answering without opening the lesson.'}</p>
  <div class="actions">${q.length?button('recall','Start review '+icon('arrow'),'primary'):''}${link(q.length&&data.next?(dayBy(data.active).warm?'learn/'+data.next:'warm/'+data.active):'today',q.length&&data.next?'Practise first':'Go to today',q.length?'btn':'primary')}</div></div>
+ ${reviewExtras()}
  <div class="panel reader"><h3>Cold practice</h3><p>Trace an example, diagnose a failure or build from scratch. A quiz can’t refresh an implementation.</p>${link("practice/due","See due exercises","primary")} ${link("practice","All variations","subtle")}</div>
  <div class="panel reader"><h3>How the intervals grow</h3><p>After one day, a correct answer moves your next review out by three days. Clean streaks grow to 7, 21 and 60 days. After a miss, estimated recall stability can shorten these gaps. Practical reviews depend on your separate implementation record.</p><p>Skill map self-ratings have a separate review queue. They never substitute for passing an exercise.</p>${link('map/review','Map review '+icon('arrow'),'subtle')}</div></section>`;
 }
@@ -76,10 +77,10 @@ function settings(){
  <input type="file" id="import" accept=".json"><div class="actions">${button('import','Import marks')}</div>`);
 }
 function plan(){
- show('How your week works',`<p>Course days follow what you finish. Only recall follows the calendar. Return after a break and you will find the same unfinished task waiting.</p>
+ show('How your week works',`<p>Course days follow what you finish. Reviews and return problems follow the calendar. Return after a break and you will find the same unfinished task waiting.</p>
  <h3>Three hours at your pace</h3><p>Reserve 10 minutes each for the warm-up, a break and notes. Spend the other 150 on guided tasks and independent C workshops. The estimates adapt to completed work, with separate figures for the two kinds of practice. You can edit your time after paper work or interruptions.</p>
- <p>Five workshops unlock together when a day’s guided tasks pass. Pick any, or take the next suggestion. Stop when you need to. Each workshop keeps its own source, checks and history.</p>
- <h3>What comes next?</h3><p>Pass each task to continue. Two failed attempts offer a smaller example. Hints and revealed solutions stay visible as assistance. Use the bus and ferry tasks to test transfer.</p>
+ <p>Five workshops unlock together when you finish the required tasks. Pick any, or take the next suggestion. Stop when you need to. Each workshop keeps its own source, checks and history.</p>
+ <h3>What comes next?</h3><p>Try a diagnostic first. Passing it independently makes the listed drills optional. Guided tasks remain available. One week later you’ll tackle a changed problem. Two failed attempts offer a smaller example. Hints and revealed solutions stay visible as assistance. Use the bus and ferry tasks to test transfer.</p>
  <p>Explore all 808 skills in the map. Open Lectures for deeper reading or try an independent build in Practice.</p>`);
 }
 async function render(){
@@ -158,7 +159,7 @@ async function act(action){
   case 'reload':
    clearTimeout(savedTimer);ex.dirty=false;ex.conflict=false;dismiss();working=false;return render();
   case 'warmed':
-    await api('warmup',{day:+id});location.hash='#learn/'+(dayBy(+id).tasks.find(t=>!t.done)||dayBy(+id).tasks[0]).id;return;
+    await api('warmup',{day:+id});location.hash='#learn/'+(dayBy(+id).tasks.find(required)||dayBy(+id).tasks[0]).id;return;
   case 'break':
     return show('Time for a break',`<p>You’ve cleared the first block. Take ten minutes away from the screen whenever you need a break. Your work is saved.</p>`+link('learn/'+id,'Begin block 02 '+icon('arrow'),'primary'));
   case 'note':await api('note',{day:+id,body:$('#note').value});return toast('Debrief saved.');

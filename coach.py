@@ -7,6 +7,7 @@ from statistics import median
 from sqlite3 import OperationalError
 
 import evidence
+import pathways
 from catalogue import SUBJECTS, TOPICS, LEVELS, lecture_path
 
 INDEPENDENT='Independently demonstrated'
@@ -86,7 +87,7 @@ def aggregate(rows,today,catalogue):
             by[f][r['run']]=r
     result={}
     for (skill,dim),group in by.items():
-        series=list(group.values())
+        series=sorted(group.values(),key=lambda r:r['id'])
         last=series[-1]
         good=[x for x in series if x['ok'] and not x['assisted']]
         age=(today-date.fromisoformat(last['day'])).days
@@ -204,7 +205,7 @@ def profile(course,db,catalogue):
     weak=pending_repairs(db,rows)
     from isolation import guest_ready
     vm_ready=guest_ready()
-    done=course.done(db)
+    done=course.done(db)|pathways.covered(db)
     active=course.first(done)
     attempts_today=[r for r in rows if r['day']==str(now)]
     extra=db.execute('SELECT coalesce(sum(seconds),0) FROM activity WHERE day=?',(str(now),)).fetchone()[0]
@@ -223,6 +224,8 @@ def profile(course,db,catalogue):
     due_cards={x[0] for x in db.execute('SELECT card FROM reviews WHERE due<=?',(str(now),))}
     deck=[]
     for k,t in catalogue.items():
+        if t['origin'] in ('diagnostic','return'):
+            continue
         past=recent.get(k,[])
         skill=t['skill']
         lane=skill[0]
@@ -266,7 +269,7 @@ def profile(course,db,catalogue):
             needed=requested,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
     return dict(deck=deck,rows=rows,state=state,settings=prefs_now,spent=spent,done=done,active=active,
-                ready=discover)
+                discover=pathways.reading_frontier(rows,catalogue),ready=discover)
 
 
 def programme(course,db,catalogue,session):
@@ -298,6 +301,20 @@ def programme(course,db,catalogue,session):
     available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin']!='card']
     covered=set()
     review_budget=min(40,remaining//3)
+    for d in session['days']:
+        slot=d['placement']
+        if slot.get('due') and slot['review'] in catalogue:
+            mins=catalogue[slot['review']]['minutes']
+            if mins<=review_budget:
+                put('A new problem from day '+str(d['day']),mins,'return/'+str(d['day']),'One week later')
+                covered.update(catalogue[slot['review']]['evidence'])
+                review_budget-=mins
+                break
+    for pattern in session['patterns'][:1]:
+        t=next((t for t in available if t['id']==pattern['id']),None)
+        if t and t['minutes']<=review_budget and choose(t,'Test a recurring pattern'):
+            covered.update(t['skills'])
+            review_budget-=t['minutes']
     for t in available:
         if t['minutes']>review_budget or covered.intersection(t['skills']) or not (t['due'] or t['needed']):
             continue
@@ -306,15 +323,20 @@ def programme(course,db,catalogue,session):
             review_budget-=t['minutes']
     # A daily contract should survive a backlog, even after months away.
     if early:
-        put(day['title'],sum(t['minutes'] for t in day['tasks'] if not t['done']),
-            'learn/'+p['active'] if day['warm'] else 'warm/'+str(day['day']),'Guided C')
-    if not early or session['done']>=18:
+        slot=day['placement']
+        place=slot['replaces'] and not slot.get('finished') and not day['warm']
+        route='challenge/'+str(day['day']) if place else ('learn/'+p['active'] if day['warm'] else 'warm/'+str(day['day']))
+        mins=sum(t['minutes'] for t in day['tasks'] if not t['done'] and not t['optional'])
+        put(day['title'],mins,route,'Challenge first' if place else 'Guided C')
+    if remaining>=8 and not db.execute('SELECT 1 FROM recognition WHERE day=?',(today,)).fetchone():
+        put('Choose an approach',2,'recognition','90-second recognition')
+    if not early or session['done']+session['optional']>=18:
         read={x[0]:x[1] for x in db.execute('SELECT topic,updated FROM reading')}
-        options=[k for k in p['ready'] if lecture_path(k) and read.get(k,'')[:10]!=today]
+        options=[k for k in p['discover'] if lecture_path(k) and read.get(k,'')[:10]!=today]
         options.sort(key=lambda k:(k[0]!=p['settings']['priority'],read.get(k,''),k))
         if options and remaining>=20:
             key=options[0]
-            put(TOPICS[key]['title'],35,'lecture/'+key,'Read & predict')
+            put(TOPICS[key]['title'],35,'discover/'+key,'Try before reading')
     if reserve>=15:
         remaining+=10
         put('Step away',10,'','Optional break')

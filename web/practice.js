@@ -6,16 +6,19 @@ function preview(t) {
  <div class="callout">This ${t.minutes}-minute ${t.kind==='code'?'C exercise':'knowledge check'} follows earlier tasks in the week. Your next step is <b>${esc(findTask(data.next)?.title)}</b>.</div>
  <div class="actions">${link('learn/'+data.next,'Continue learning','primary')}${link('map/'+t.skill,'Find this skill','btn')}</div></div></section>`;
 }
-function feedback(r){
+function feedback(r,predict=false){
  if(!r) return `<div class="idle">${icon('terminal')} Run to see your output, or run checks to test your answer.</div>`;
  if(r.error) return `<div class="bad">${icon('x')} ${esc(r.error)}</div>${r.diagnostics?`<pre>${esc(r.diagnostics)}</pre>`:''}`;
  if(!r.results) return `<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.ok?'Correct':'Try again. Trace the example, or reveal a hint.'}</div>`;
  const end=r.results.at(-1);
  let text=`<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.passed} / ${r.total} ${r.total===1?'check':'checks'} passed</div>`;
  if(!r.ok&&end){
-  text+=`<strong>${esc(end.label)}</strong><p>${esc(end.reason)}</p>`+
-  [['Input',end.input],['Expected',end.expected],['Your output',end.actual]].map(([label,raw])=>`<small>${label}</small><pre>${esc(raw||'(empty)')}</pre>`).join('');
+  const example=(label,raw)=>`<small>${label}</small><pre>${esc(raw||'(empty)')}</pre>`;
+  const comparison=example('Expected',end.expected)+example('Your output',end.actual);
+  text+=`<strong>${esc(end.label)}</strong><p>${esc(end.reason)}</p>`+example('Input',end.input);
+  text+=predict?`<details><summary>Trace it, then compare outputs</summary>${comparison}</details>`:comparison;
  }
+ if(!r.ok)text+=investigation(r);
  if(r.diagnostics)text+=`<pre>${esc(r.diagnostics)}</pre>`;
  if(r.results.length) text+=`<details><summary>See ${r.results.length} tested ${r.results.length===1?'case':'cases'}</summary>${r.results.map(c=>`<details class="case"><summary>${icon(c.ok?'check':'x',14)} ${esc(c.label)}</summary>
      <small>Input</small><pre>${esc(c.input||'(empty)')}</pre>
@@ -75,7 +78,7 @@ function nextLink(){
   const next=d.pace.suggested[0];
   return next?link('learn/'+next,'Next workshop '+icon('arrow'),'primary'):link('reflect/'+ex.day,'Debrief '+icon('arrow'),'primary');
  }
- const after=d.tasks[i+1];
+ const after=dayDone(d)?null:d.tasks.slice(i+1).find(required)||d.tasks.find(required);
  if(!after) return link('reflect/'+ex.day,(d.pace?.suggested.length?'Workshop plan':'Debrief')+' '+icon('arrow'),'primary');
  if(after.block!==ex.block)return button('break/'+after.id,'Take a break '+icon('cup'),'primary');
  return link('learn/'+after.id,'Next task '+icon('arrow'),'primary');

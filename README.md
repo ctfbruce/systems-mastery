@@ -10,11 +10,19 @@ Run this in the project folder and open [Today](http://127.0.0.1:8731/).
 ./mastery
 ```
 
-Choose **Start session**. You can close the browser between tasks. Stop the server with Ctrl+C and run the same command next time. Use `./mastery serve --port 8732` if the default address is busy.
+Choose **Try a challenge** to start with a program, or open the **Warm-up** for guided practice. You can close the browser between tasks. Stop the server with Ctrl+C and run the same command next time. Use `./mastery serve --port 8732` if the default address is busy.
 
 The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubblewrap with user namespaces, and `prlimit` from util-linux. The [grader](grader.py) expects a merged `/usr` layout. It compiles C17 with warnings treated as errors and launches each test in a new isolated process. If isolation is unavailable it stops and reports the problem. Keep the server on loopback for one learner's own code.
 
 ![Today, with the first C exercise and the week overview](web/preview.png)
+
+## Try first
+
+Each day of week one has a short diagnostic. **Run** lets you experiment. **Run checks** gives feedback. **Submit** a passing program without requesting hints or the solution to make the listed exercises optional. You can still do them later. Look for a different problem in Review seven days after you pass.
+
+Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. Attempt a puzzle, read the explanation, change one assumption, compare again and tackle a project. Try [a growing array](http://127.0.0.1:8731/#discover/A102) or [two cores writing counters](http://127.0.0.1:8731/#discover/H116). A project is a self-check. Where a graded exercise is available, it has its own button and tests.
+
+[Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
 ## After the first session
 
@@ -30,7 +38,7 @@ The [platform guide](docs/platform.md) covers content authoring, assessment, loc
 
 ## The daily routine
 
-Aim for **three hours**. Allow 10 minutes for recall and a prediction, 150 minutes for guided tasks and independent C workshops, 10 minutes for a break and 10 minutes for a debrief. A day ends when you choose. The next session opens when the guided tasks pass. Missing a date adds no new coursework.
+Aim for **three hours**. Allow 10 minutes for recall and a prediction, 150 minutes for guided tasks and independent C workshops, 10 minutes for a break and 10 minutes for a debrief. A day ends when you choose. The next session opens when the required guided tasks pass. Missing a date adds no new coursework.
 
 Each day unlocks five workshops together. Follow the suggestion or pick any of the five. Each has its own C file, tests, hints and worked answer. If you already passed day one, restart the server with `./mastery` and visit [Day 1 workshops](http://127.0.0.1:8731/#reflect/1). Repair a timetable across midnight, detect booking conflicts, count disk blocks, identify a mystery reader and place a job on a rack. Your guided progress and recall dates stay intact.
 

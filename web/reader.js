@@ -7,14 +7,14 @@ pageHandlers.library=async()=>{
  const last=keys.filter(k=>library.items[k].reading).sort((a,b)=>library.items[b].reading.updated.localeCompare(library.items[a].reading.updated));
  return `<div class="shell"><div class="pageHead"><div>${group('Skill map · '+keys.length+' lectures')}<h1>Lecture shelf</h1>
  <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div>${link('map','Skill map '+icon('map'))}</div>
- <div class="pilots">${['A119','L106','H116'].filter(k=>library.items[k]).map(k=>`<a class="panel" href="#lecture/${k}">${group(k+' · Interactive')}<h3>${esc(library.items[k].title)}</h3><span class="subtle">Open lecture ${icon('arrow')}</span></a>`).join('')}</div>
+ <div class="pilots">${['A119','L106','H116'].filter(k=>library.items[k]).map(k=>`<a class="panel" href="#discover/${k}">${group(k+' · Interactive')}<h3>${esc(library.items[k].title)}</h3><span class="subtle">Try first ${icon('arrow')}</span></a>`).join('')}</div>
  ${last.length?`<div class="rowHeading"><h2>Continue reading</h2></div>${last.slice(0,3).map(k=>libraryRow(k)).join('')}`:''}
  <div class="rowHeading"><h2>All lectures</h2><input type="search" id="findLectures" placeholder="Find a lecture" aria-label="Search lectures"></div>
  <div id="shelfList"></div></div>`;
 };
 function libraryRow(k){
  const l=library.items[k];
- return `<a href="#lecture/${k}" class="item"><span class="skillLink">${k}</span><span class="grow">${esc(l.title)}<small>${esc(l.topic)}${l.reading?.marks?.length?' · '+l.reading.marks.length+' bookmarks':''}</small></span>${icon('right')}</a>`;
+ return `<div class="bookChoice"><a href="#lecture/${k}" class="item"><span class="skillLink">${k}</span><span class="grow">${esc(l.title)}<small>${esc(l.topic)}${l.reading?.marks?.length?' · '+l.reading.marks.length+' bookmarks':''}</small></span>${icon('right')}</a>${link('discover/'+k,'Try first','subtle')}</div>`;
 }
 mounts.library=()=>{
  const search=$('#findLectures');
@@ -42,7 +42,7 @@ function lectureBody(raw){
  const body=document.createElement('article');body.innerHTML=html;
  for(const a of body.querySelectorAll('a')){
   const url=a.getAttribute('href');
-  const id=url.match(/(?:^|\/)([HLA]\d{3})\.md(?:#.*)?$/)?.[1];
+  const id=url.match(/(?:^|\/)([CHLA]\d{3})\.md(?:#.*)?$/)?.[1];
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
   else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
   else if(url==='rounds/key.md')a.href='#practice/A130.3';
@@ -72,7 +72,7 @@ pageHandlers.lecture=async k=>{
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
- <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}</div>
+ <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>
  <details id="bookNotes"><summary>Personal notes</summary><textarea class="notes" id="readingNotes" maxlength="24000" rows="6" placeholder="What changed your mind?">${esc(book.notes)}</textarea>
@@ -80,6 +80,7 @@ pageHandlers.lecture=async k=>{
  </aside>
  <article class="chapter panel reader">${group(k+' · '+book.title)}
  <div class="actions">${book.requires.length?'Before this '+book.requires.map(lectureLink).join(''):''}</div>
+ ${bridgeIntro(book.bridges)}
  <div id="articleBody">${lectureBody(book.body)}</div>
  <div id="labs">${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
  <div class="actions">${book.related.length?'Continue with '+book.related.map(lectureLink).join(''):''}</div>

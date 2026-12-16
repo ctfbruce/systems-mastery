@@ -1,5 +1,6 @@
 """Append-only assessment index. Old rows remain the authority on answers."""
 import json
+import pathways
 from catalogue import REGISTRY, DISPLAY, freeze
 
 MIGRATIONS = [
@@ -27,7 +28,8 @@ MIGRATIONS = [
         'CREATE INDEX activity_day ON activity(day)',
         'CREATE INDEX by_date ON attempts(at)',
     ),
-    ('CREATE TABLE reflections(day TEXT PRIMARY KEY, body TEXT, revision INT)',)
+    ('CREATE TABLE reflections(day TEXT PRIMARY KEY, body TEXT, revision INT)',),
+    pathways.MIGRATION,
 ]
 
 

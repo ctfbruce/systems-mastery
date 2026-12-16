@@ -5,6 +5,7 @@ from pathlib import Path
 from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path, freeze
 from training import CATALOGUE, Problem, Conflict, stamp
 import studio
+import pathways
 
 
 def library(course):
@@ -26,6 +27,8 @@ def article(course,k):
     if k not in TOPICS or not (path:=lecture_path(k)):
         raise Problem('Lecture unavailable.')
     with course.db() as db:
+        bridges=pathways.connections(db,k)
+        intro=pathways.introduction(db,course,k)
         r=db.execute("SELECT * FROM reading WHERE topic=?",(k,)).fetchone()
         drafts={x['definition']:x for x in db.execute(
             "SELECT definition,id,revision,source FROM drafts WHERE kind='inline' AND closed=0")}
@@ -40,7 +43,7 @@ def article(course,k):
             d=drafts[key]
             check.update(copy=d['id'],revision=d['revision'],starter=d['source'])
         checks.append(check)
-    return dict(topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
+    return dict(intro=intro,bridges=bridges,topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
                 requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
                 checks=checks,section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],
                 notes=r['notes'] if r else '',revision=r['revision'] if r else 0)

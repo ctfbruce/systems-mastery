@@ -5,6 +5,7 @@ import json
 import sys
 import coach, studio, evolution, reading, interviews
 import traceback
+import recognition, pathways
 from urllib.parse import urlsplit
 from training import Course, ROOT, Problem, Conflict
 
@@ -25,7 +26,7 @@ FILES = {
 }
 
 
-for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css'):
+for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
 
 
@@ -94,6 +95,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.out(200,reading.article(store,route.split('/')[-1]))
             if route.startswith('/api/example/'):
                 return self.out(200,reading.companion(route.split('/')[-1]))
+            if route=='/api/recognition':
+                return self.out(200,recognition.overview(store))
+            if route=='/api/bridges':
+                with store.db() as db:
+                    return self.out(200,pathways.connections(db))
             if route=='/api/practice':
                 return self.out(200,studio.menu(store))
             if route.startswith('/api/draft/'):
@@ -139,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
         if route=='/api/prefs':
             with db.db() as conn:
                 return coach.settings(conn,p)
+        if route=='/api/recognition':
+            return recognition.change(db,p)
         if route=='/api/begin':
             return studio.begin(db,p)
         if route=='/api/offer':

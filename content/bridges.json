@@ -403,5 +403,14 @@
     "limit": "A socket read can contain the end of one record and the start of another, so filling a buffer does not imply a complete message.",
     "question": "A message header promises six payload bytes. You already hold four. The next read brings five bytes. How many belong to the following input?",
     "answer": "Three. Two finish the current payload, leaving three bytes to feed into the next parser state."
+  },
+  {
+    "from": "C118.4",
+    "to": "H107",
+    "title": "What if the middle slot finishes first?",
+    "link": "Take the ring buffer you use to pass work between threads. Keep its head and tail. Now give each occupied slot a done bit and let the workers finish in any order. You’ve just sketched the central idea of a reorder buffer.",
+    "question": "A, B and C enter in that order. B and C finish while A waits for a load. If two instructions can retire per clock, which may retire now? Which may retire together once A finishes successfully?",
+    "answer": "None yet. Once all three are complete and there are no faults, A and B may retire together. C waits for the next clock. Letting B finish early still helped because its result could feed younger work.",
+    "limit": "A queue consumer can usually trust a published entry. A processor can still have to discard completed work after a fault or a wrong branch. Completion alone never gives an instruction permission to make an irreversible change."
   }
 ]

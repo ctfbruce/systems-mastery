@@ -34,6 +34,8 @@ pageHandlers.practice=async id=>{
  const open=shelf.drafts.filter(d=>!d.closed);
  return `<div class="shell"><div class="pageHead"><div>${group('Independent training')}<h1>Practice</h1><p>Try a clean copy. Your course files stay where you left them.</p></div>
  <div class="actions">${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me','primary')}</div></div>
+ <div class="pathStrip panel"><div>${group('Fast practice')}<strong>Choose a strategy before you write code</strong></div>
+ ${link('recognition',icon('flash')+' Rapid recognition','primary')}${link('connections',icon('map')+' Connections')}</div>
  ${open.length?`<details class="panel mini"><summary>Continue a draft · ${open.length} open</summary>${open.map(d=>link('draft/'+d.id,esc(d.blind?'Blind challenge':shelf.tasks.find(t=>t.id===d.exercise)?.title||d.exercise)+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</details>`:''}
  <div class="panel filters" id="filters">
  ${picker('mode','Practice mode',modes,f.mode)}
@@ -112,12 +114,19 @@ pageHandlers.studio=async id=>{
 function drillFeedback(t){
  const r=t.outcome;
  if(!r)return '';
- return `${r.reduced?'<strong>Smaller failing input</strong><pre>'+esc(r.reduced.input+' → '+r.reduced.expected)+'</pre>':''}${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
+ if(t.placement||t.returnDay){
+  const hint=!t.done&&!r.ok&&t.placement?button('guide','Explore the idea','subtle'):'';
+  const next=t.done?link('today','See my plan '+icon('arrow'),'primary'):'';
+  return feedback(r,true)+(hint||next?'<div class="actions">'+hint+next+'</div>':'');
+ }
+ return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' independent solves':''}</p>`:''}
  ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('practice','Back to practice','subtle')}</div>`:''}`;
 }
 function drillHelp(){
+ if(ex.placement)return placementHelp(ex);
+ if(ex.returnDay&&ex.done)return `<details class="worked"><summary>Compare after solving</summary>${md(ex.explain)}<pre>${esc(ex.solution)}</pre></details>`;
  return `${ex.hints.map((h,i)=>'<div class="hint">'+group('Hint '+(i+1))+md(h)+'</div>').join('')}
  ${ex.done||ex.explain?`<div class="worked"><h3>${ex.kind==='journal'?'Self-check':'Compare your reasoning'}</h3>${ex.clocked?lectureBody(ex.explain):md(ex.explain)}${ex.solution?'<pre>'+esc(ex.solution)+'</pre>':''}${(ex.mistakes||[]).map(md).join('')}</div>`:
  `<div class="actions">${ex.hints.length<ex.maxHints?button('dhint','Next hint'):''}${ex.outcome?button('dreveal','Worked answer','subtle'):''}</div>
@@ -180,14 +189,18 @@ async function drillAction(op){
    $('#output').innerHTML=programOutput(r);return;
   }
   if(['check','submit'].includes(op))$('#output').innerHTML='<div class="idle">Checking…</div>';
-  const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds()});
+  const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds(),prediction:$('#pathPrediction')?.value});
   ex={...next,stdin:ex.stdin};
   if(['hint','reveal'].includes(op)){
-   $('#supports').innerHTML=drillHelp();return;
+   $('#supports').innerHTML=drillHelp();
+   if(ex.placement)$('#supports').scrollIntoView({block:'nearest'});
+   return;
   }
   beginFocus();clearInterval(activeTimer);
+  if(ex.done&&(ex.placement||ex.returnDay))await refresh();
   app.innerHTML=renderDraft();mounts.draft();
-  if(ex.done)await suggest($('#output'));
+  if(ex.done&&ex.placement){$('.pathFinish').scrollIntoView({block:'nearest'});return}
+  if(ex.done&&!ex.returnDay)await suggest($('#output'));
   $('#output').scrollIntoView({block:'nearest'});
  }catch(e){$('#output').innerHTML='<div class="bad">'+esc(e.message)+'</div>'}
  finally{if(box)box.readOnly=ex.done;}
@@ -244,6 +257,7 @@ Object.assign(actionHandlers,{
  },
  shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
  blind:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id,true):toast('No matching exercises.'),
+ guide:()=>$('#supports').scrollIntoView({block:'center'}),
  dhint:()=>drillAction('hint'),dreveal:()=>drillAction('reveal'),dsubmit:()=>drillAction('submit'),
  surprise:()=>suggest(null,true),accept:()=>startDraft(offerCache.id,false,true,offerCache.group),
  defer:()=>{dismiss();$('.quick')?.remove();sessionStorage.setItem('skip-'+data.today,1);toast('Deferred. No progress change.')},
@@ -284,6 +298,6 @@ function continuingDay(){
  <div class="board"><section><div class="rowHeading"><h2>Today’s plan</h2>${link('debrief','Write a reflection','subtle')}</div>
  ${dayPlan(p)}
  <div class="panel reader"><h2>Keep exploring</h2><p>Revisit an unfinished workshop, open a lecture or choose a challenge with the subject hidden.</p>
- <div class="actions">${link('library','Lectures')}${link('practice','Practice')}${link('evolution','See progress','subtle')}</div></div></section>${courseList(0)}</div></div>`;
+ <div class="actions">${link('recognition','Rapid recognition')}${link('connections','Connections')}${link('library','Lectures')}${link('practice','Practice')}${link('evolution','See progress','subtle')}</div></div></section>${courseList(0)}</div></div>`;
 }
 

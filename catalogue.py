@@ -25,7 +25,7 @@ REPAIRS = {'first-diagnostic','broken-tally','retire-the-constant','lab-1-clock'
 TRACES = {'whole-parties','copy-or-change','early-divergence','field-trace','count-the-rows',
           'sibling-test','one-worker','byte-map'}
 MULTI = {'ferry': {'C101.8':['implementation']}, 'last-bus': {'C101.4':['implementation']},
-         'gate-log': {'C101.4':['implementation']}, 'field-boundaries': {'C102.4':['implementation']}}
+         'gate-log': {'C101.4':['implementation']}, 'lab-6-escape': {'C102.4':['implementation']}}
 
 
 def lecture_path(topic):
@@ -212,6 +212,16 @@ def build(exercises, days, cards):
                      minutes=55 if label=='challenge' else 22,prompt=node[label],theory=node['goal'],
                      difficulty=LEVELS[2],evidence={topic+'.1':['transfer']},
                      explain='Compare against the goal and the checks on the skill map. Record one counterexample.'),'syllabus')
+    from week.challenges import entries
+    for t in entries(exercises):
+        add(t,'diagnostic')
+    from week.returns import RETURNS
+    for i,t in enumerate(RETURNS,1):
+        credit={t['skill']:['implementation']}
+        if i==6:
+            credit['C102.4']=['implementation']
+        add(dict(t,day=i,kind='code',type='Cold return',requires=[],
+                 transferFrom=f'placement-{i}', evidence=credit),'return')
     validate(items)
     return items
 

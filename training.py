@@ -10,6 +10,8 @@ import sqlite3
 import threading
 
 import coach
+import pathways
+import missteps
 import catalogue
 import evidence
 from pace import plan
@@ -154,7 +156,9 @@ class Course:
         return next((k for k in TASKS if k not in done), None)
 
     def allowed(self,db,k):
-        return self.allowed_cached(k,self.done(db))
+        passed=self.done(db)
+        self.allowed_cached(k,passed|pathways.covered(db))
+        return k in passed
 
     def allowed_cached(self,k,done):
         if k not in EXERCISES:
@@ -200,7 +204,11 @@ class Course:
     def state(self):
         with self.db() as db:
             passed=self.done(db)
-            nxt=self.first(passed)
+            optional=pathways.covered(db)-passed
+            route=passed|optional
+            nxt=self.first(route)
+            placement=pathways.placements(db,self.clock(),passed)
+            patterns=missteps.patterns(db)
             active=TASK_DAY.get(nxt,7)
             warmed={r[0] for r in db.execute('SELECT day FROM warmups')}
             notes={r['day']:r['body'] for r in db.execute('SELECT * FROM notes')}
@@ -226,20 +234,20 @@ class Course:
         for d in DAYS:
             tasks=[]
             practice=[]
-            unlocked=all(t['id'] in passed for t in d['tasks'])
+            unlocked=all(t['id'] in route for t in d['tasks'])
             for t in d['tasks'] + LABS[d['day']]:
                 k=t['id']
                 item={a:t[a] for a in ('id','title','minutes','skill','block','kind')}
-                item.update(done=k in passed, assisted=k in help_seen, ready=(k==nxt or k in passed))
+                item.update(done=k in passed, optional=k in optional, assisted=k in help_seen, ready=(k==nxt or k in route))
                 item.update(counts.get(k,{}))
                 if k in WORKSHOPS:
                     item.update(workshop=True,ready=unlocked)
                     practice.append(item)
                 else:
                     tasks.append(item)
-            days.append(dict(practice=practice,day=d['day'],title=d['title'],goal=d['goal'],label=TITLES[d['day']-1],
+            days.append(dict(placement=placement[d['day']],practice=practice,day=d['day'],title=d['title'],goal=d['goal'],label=TITLES[d['day']-1],
                              tasks=tasks,warm=d['day'] in warmed,note=notes.get(d['day'],'')))
-        plan(days, [r for r in rows if r['mode'] in ('check','submit')], adjustments)
+        plan(days, [r for r in rows if r['mode'] in ('check','submit') or r['exercise'].startswith('placement-')], adjustments)
         # The ferry is C101's return problem. The bus is the prerequisite
         # checkpoint for arrays and hardware in the middle of this week.
         for skill in {t['skill'] for t in TASKS.values()}:
@@ -247,7 +255,7 @@ class Course:
             if set(linked)<=passed and skill not in marks:
                 marks[skill]=dict(level=1,course=True,assisted=any(k in help_seen for k in linked))
         history=[dict(r,title=(CATALOGUE.get(r['exercise']) or {}).get('title','Recall question')) for r in rows[:120]]
-        return dict(days=days,active=active,next=nxt,done=len(passed & TASKS.keys()),total=len(TASKS),
+        return dict(days=days,optional=len(optional),patterns=patterns,active=active,next=nxt,done=len(passed & TASKS.keys()),total=len(TASKS),
                     labsDone=len(passed & WORKSHOPS.keys()),labsTotal=len(WORKSHOPS),home=str(self.home),
                     queue=queue[:DAILY_LIMIT],due=len(queue),upcoming=future[0] if future else None,
                     attempts=len(rows),history=history,marks=marks,today=str(self.clock()),
@@ -299,12 +307,15 @@ class Course:
 
     def log(self,db,k,mode,assisted,answer,result,seconds,*,task=None,run=None,verified=True):
         task=task or CATALOGUE[k]
+        signal=missteps.observe(db,task,result) if verified else None
         at=self.clock().isoformat()+stamp()[10:]
         cur=db.execute('INSERT INTO attempts(exercise,version,at,mode,ok,assisted,answer,result,seconds) VALUES (?,?,?,?,?,?,?,?,?)',
                    (k,task["version"],at,mode,int(result['ok']),int(assisted),answer,json.dumps(result),min(86400,max(int(seconds),0))))
 
         row=db.execute('SELECT * FROM attempts WHERE id=?',(cur.lastrowid,)).fetchone()
         evidence.index(db,row,task,run,verified)
+        if signal:
+            db.execute("INSERT INTO diagnostic_signals VALUES(?,?)",(cur.lastrowid,signal))
         return cur.lastrowid
 
     def try_input(self,k,source,revision,stdin):
@@ -332,7 +343,7 @@ class Course:
             if not RUN_SLOT.acquire(blocking=False):
                 raise Problem('Another check is running. Try again in a few seconds.')
             try:
-                result=grade(answer,t['cases'],t.get('harness',''))
+                result=grade(answer,t['cases'],t.get('harness',''),reducer=missteps.reducer(t))
             finally:
                 RUN_SLOT.release()
         else:
@@ -346,14 +357,17 @@ class Course:
             db.execute('BEGIN IMMEDIATE')
             assisted=bool(db.execute('SELECT 1 FROM help WHERE exercise=?',(k,)).fetchone())
             self.log(db,k,mode,assisted,answer,result,seconds)
-            passed=self.done(db)
-            d=TASK_DAY[k]
-            if k in TASKS and mode=='submit' and result['ok'] and all(t['id'] in passed for t in DAYS[d-1]['tasks']):
-                tomorrow=str(self.clock()+dt.timedelta(days=1))
-                for key,q in CARDS.items():
-                    if q['day']==d:
-                        db.execute('INSERT OR IGNORE INTO reviews(card,stage,due) VALUES(?,0,?)',(key,tomorrow))
+            if k in TASKS and mode=='submit' and result['ok']:
+                self.schedule_if_complete(db,TASK_DAY[k])
         return result
+
+    def schedule_if_complete(self,db,day):
+        route=self.done(db)|pathways.covered(db)
+        if all(t['id'] in route for t in DAYS[day-1]['tasks']):
+            tomorrow=str(self.clock()+dt.timedelta(days=1))
+            for key,q in CARDS.items():
+                if q['day']==day:
+                    db.execute('INSERT OR IGNORE INTO reviews(card,stage,due) VALUES(?,0,?)',(key,tomorrow))
 
     def review(self,k,answer=None):
         if k not in CARDS:

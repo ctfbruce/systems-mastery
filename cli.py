@@ -88,8 +88,11 @@ def main():
             d=status['days'][status['active']-1]
             print(f"Day {d['day']} · {d['title']}\n{d['goal']}\n")
             for t in d['tasks']:
-                print('[✓]' if t['done'] else '[ ]',t['id'], '·', t['title'], '·', t['minutes'],'min')
+                print('[✓]' if t['done'] else '[optional]' if t['optional'] else '[ ]',t['id'], '·', t['title'], '·', t['minutes'],'min')
             print(f"\n{status['done']}/{status['total']} passed · {status['due']} recall questions due")
+            slot=d['placement']
+            if slot['replaces'] and not slot.get('finished') and status['next']:
+                print(f"Optional diagnostic · {slot['title']} · #challenge/{d['day']}")
             print(f"Learn independently with ./mastery labs {max(1,d['day']-int(status['next'] is not None))}")
             print('Next exercise ·',status['next'] or 'week complete')
             return

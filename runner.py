@@ -9,6 +9,7 @@ from pathlib import Path
 
 import grader
 import isolation
+import missteps
 
 
 def generated(name):
@@ -71,7 +72,7 @@ def assess(task,source,stdin=None):
         known={x[1] for x in cases}
         cases.extend(x for x in generated(gen) if x[1] not in known)
     result=grader.grade(source,cases,task.get('harness',''),
-                        reducer=(lambda case:reduced(gen,case)) if gen else None,
+                        reducer=(lambda case:reduced(gen,case)) if gen else missteps.reducer(task),
                         environment=task.get('environment'),files=task.get('files'))
     if 'isolated' in result['error'] or 'could not start' in result['error'] or 'Another check' in result['error']:
         result['unavailable']=True

@@ -8,6 +8,7 @@ import time
 import catalogue
 import coach
 import evidence
+import pathways
 from grader import grade, experiment
 from training import CATALOGUE, Problem, Conflict, MAX_SOURCE, stamp
 
@@ -54,6 +55,12 @@ def begin(course,p):
     timer=task['minutes']*60 if task.get('clocked') else TIMERS.get(p.get('group'))
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
+        if task['origin'] in ('diagnostic','return'):
+            previous=pathways.start(course,db,task)
+            if previous:
+                return dict(id=previous)
+            p=dict(blind=task['origin']=='return')
+            timer=None
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
         if p.get('inline'):
@@ -90,6 +97,11 @@ def view(course,num):
         obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
                    timer=d['timer'],blind=d['blind'],done=bool(d['closed']),hints=t['hints'][:d['hints']],
                    maxHints=len(t['hints']),outcome=json.loads(d['outcome'] or 'null'))
+        if t['origin']=='diagnostic':
+            obj['placement']=pathways.info(d,t)
+            obj['attempted']=bool(db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone())
+        if t['origin']=='return':
+            obj['returnDay']=t['day']
         if d['closed'] or d['revealed']:
             obj.update(solution=t.get('solution',''),answer=t.get('answer'),explain=t['explain'],
                        variants=t.get('variants',[])+t.get('transfer',[]),mistakes=t.get('mistakes',[]))
@@ -114,6 +126,8 @@ def update(course,p):
             db.execute('UPDATE drafts SET source=?,revision=revision+1,outcome=NULL WHERE id=?',(text,num))
             return dict(revision=d['revision']+1)
         if op=='hint':
+            if t['origin']=='diagnostic':
+                pathways.probe(db,d,t,p)
             db.execute('UPDATE drafts SET hints=min(hints+1,?), revision=revision+1 WHERE id=?',(len(t['hints']),num))
         elif op=='reveal':
             if not db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone():
@@ -169,6 +183,8 @@ def update(course,p):
         result['attempt']=course.log(db,t['id'],'practice' if op=='submit' else 'trial',assisted,
                     answer,result,p.get('seconds',0),task=t,run=f'draft:{num}',
                     verified=verified)
+        if t['origin']=='diagnostic' and closed:
+            pathways.finish(course,db,t,result,num)
         db.execute('UPDATE drafts SET closed=?,outcome=?,revision=revision+1 WHERE id=?',
                    (int(bool(closed)),json.dumps(result),num))
     return view(course,num)

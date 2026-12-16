@@ -23,6 +23,9 @@ def plan(days, rows, adjustments):
     by_id = {t['id']: t for d in days for t in d['tasks'] + d['practice']}
     per_day = {d['day']: [] for d in days}
     for d in days:
+        if slot := d.get('placement'):
+            by_id[slot['id']] = dict(day=d['day'],seconds=0)
+    for d in days:
         for t in d['tasks'] + d['practice']:
             t['day'] = d['day']
             t['seconds'] = 0
@@ -76,7 +79,7 @@ def plan(days, rows, adjustments):
         for t in guided + labs:
             if not t['done']:
                 t['minutes'] = max(1, t['minutes'] - round(t['seconds']/60))
-        left = remaining - sum(t['minutes'] for t in guided if not t['done'])
+        left = remaining - sum(t['minutes'] for t in guided if not t['done'] and not t.get('optional'))
         available = [t for t in labs if not t['done']]
         # Resume a partially attempted lab first. Each other lab stands alone.
         available.sort(key=lambda t: not t.get('attempts'))

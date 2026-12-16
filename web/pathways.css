@@ -1,0 +1,37 @@
+.pathStrip{display:flex;align-items:center;gap:15px;padding:16px 20px;margin:0 0 14px;flex-wrap:wrap}
+a.pathStrip{border-color:#b8ddd1;background:linear-gradient(106deg,#f6fffa,#fff)}
+a.pathStrip:hover{border-color:var(--teal)}
+.pathStrip>div{flex:1 1 180px;min-width:0}
+.pathStrip strong,.pathStrip small,.bridge strong,.ladder small,.recognition small{display:block}
+.pathStrip strong{margin:1px 0 2px;font-size:18px}
+.pathStrip>.tile{color:var(--teal);background:var(--mint)}
+.pathStrip>svg{color:var(--teal)}
+.courseSteps,.roundStrip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:24px 0;color:var(--teal)}
+.courseSteps span,.roundStrip span{font-size:14px;font-weight:630;background:var(--soft);padding:9px 12px;border-radius:9px}
+.courseSteps .on,.roundStrip span{background:var(--mint)}
+.ladder small,.recognition small{margin-top:12px}
+.ladder input{width:100%;display:block;margin:6px 0 14px}
+.pathFinish,.ladder,.investigate,.bridgeStack{scroll-margin-top:105px}
+.pathFinish{border-left:4px solid var(--teal);padding:0 0 0 18px}
+.investigate{padding:8px 12px;border-radius:8px;background:var(--mint)}
+.investigate p{margin:6px 0}
+.bridgeStack{margin:18px 0}
+.bridge,.recap{border-top:1px solid var(--line);padding:16px 0}
+.bridgeStack .bridge{margin-top:8px}
+.bridgeStack .bridge,.bridge[open]{border:1px solid #c2ddcf;border-radius:12px;padding:18px;background:#f6fcf9}
+.bridge summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bridge[open]>summary>svg{transform:rotate(90deg)}
+.bridge .think{background:white;padding:12px 16px;border-left:3px solid var(--gold)}
+.bridge .actions{justify-content:space-between}
+.recognition .answers{margin-top:12px}
+.recognition .answer{text-align:left}
+.recognition .notes{margin-top:6px}
+#round{border-top:4px solid var(--teal)}
+@media(max-width:600px){.pathStrip{padding:14px;gap:9px}.courseSteps span,.roundStrip span{font-size:12px;padding:6px}.roundStrip{gap:3px}}
+.bookChoice{display:flex;align-items:center;border-top:1px solid var(--line);gap:12px;padding-right:14px}
+.bookChoice .item{flex:1;min-width:0;border-top:none;overflow-wrap:anywhere}
+.bookChoice .subtle{white-space:nowrap}
+#discovery{min-width:0;overflow-wrap:anywhere}
+#discovery>.subtle{margin-top:16px}
+#discovery .notes{margin-top:7px}
+@media(max-width:520px){.bookChoice{gap:5px}.bookChoice .item{padding:12px 4px;gap:8px}.bookChoice .subtle{font-size:12px}}
