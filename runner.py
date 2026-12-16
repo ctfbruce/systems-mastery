@@ -28,6 +28,10 @@ def generated(name):
         def case(a,k):
             expected=sum(x<k if name=='bounds' else x<=k for x in a)
             return ('Against a linear scan',' '.join(map(str,[len(a),k,*a])),str(expected))
+        # Binary keys cannot exercise a missing key strictly between two runs.
+        for a,k in [([1,3],2), ([1,1,3,3],2), ([-5,-5,-2,0,0],-3),
+                    ([-2147483648,2147483647],0)]:
+            yield case(a,k)
         for n in range(4):
             for a in itertools.combinations_with_replacement((0,1),n):
                 for k in (0,1):
@@ -64,14 +68,17 @@ def assess(task,source,stdin=None):
         return script(task,source,stdin)
     if kind!='code':
         return dict(ok=False,error='This environment is unavailable.',unavailable=True)
+    harness=task.get('harness','')
+    if task.get('environment')=='dp':
+        harness=(Path(__file__).parent / 'lectures/algorithms/checks/call_budget.c').read_text()
     if stdin is not None:
-        return grader.experiment(source,stdin,task.get('harness',''),environment=task.get('environment'),files=task.get('files'))
+        return grader.experiment(source,stdin,harness,environment=task.get('environment'),files=task.get('files'))
     cases=list(task['cases'])
     gen=task.get('generator')
     if gen:
         known={x[1] for x in cases}
         cases.extend(x for x in generated(gen) if x[1] not in known)
-    result=grader.grade(source,cases,task.get('harness',''),
+    result=grader.grade(source,cases,harness,
                         reducer=(lambda case:reduced(gen,case)) if gen else missteps.reducer(task),
                         environment=task.get('environment'),files=task.get('files'))
     if 'isolated' in result['error'] or 'could not start' in result['error'] or 'Another check' in result['error']:
