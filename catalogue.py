@@ -75,6 +75,11 @@ def validate(entries):
             if not url.startswith(('https://','http://')):
                 check(url.removeprefix('#map/') in TOPICS or url.removeprefix('#studio/') in entries,
                       'broken local link '+url)
+        if 'files' in t:
+            check(t['kind']=='code' and len(t['files'])<=12 and all(
+                (name=='main' or re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_-]{0,48}\.[ch]',name)) and
+                name not in ('solution.c','exercise') and isinstance(data,str) and len(data.encode())<65536
+                for name,data in t['files'].items()),'invalid supporting files')
         if t['kind']=='quiz':
             check(type(t['answer']) is int and 0<=t['answer']<len(t['choices']) and
                   len(set(t['choices']))==len(t['choices'])>=2, 'choices')
@@ -127,6 +132,14 @@ def build(exercises, days, cards):
             add(x,'studio')
     # Only reviewed bench contracts are enabled. Author scripts never run.
     benches={
+        'C119':(['2','3','4'],'Implement reserve for the C119 arena. Validate alignment, respect exact fits and preserve the cursor on failure.'),
+        'C120':(['3','4','5'],'Implement the bounded archive in C120. Preserve the ownership contract and survive failure at either allocation.'),
+        'C113':(['5'],'Implement next_record for a nine-byte input record. Distinguish RECORD, TAIL, END and IO_ERROR. Leave the output alone on failure.'),
+        'C114':(['5'],'Implement locate, put and remove_key for the five-slot table in C114. Handle collisions, duplicate updates, deleted slots and a full table.'),
+        'C115':(['2','3','4'],'Implement walk and order as in C115. Respect nested traversal, early stop and unsigned comparison at both extremes.'),
+        'C116':(['2','4','5'],'Implement send_pending as in C116. Respect the confirmed prefix across short transfers, interruptions and temporary failures.'),
+        'C117':(['5','6'],'Implement give, take and finish for the C117 mailbox. Wake both blocked readers and writers at close. Passing the schedules here cannot prove freedom from races.'),
+        'C118':(['4'],'Implement the single-producer, single-consumer ring with offer and poll_one. Preserve the unused slot. Executable checks cover functional behaviour only.'),
         'C104':(['6','7','8'],'Implement decode and encode for the nine-byte little-endian event in C104. Reject short records and invalid kinds before modifying the destination.'),
         'C105':(['1','6'],'Implement bool append(char *dst, size_t cap, size_t *length, const char *src, size_t n). Preserve the original string on failure. Allow overlap and reject embedded zeroes.'),
         'C106':(['4','5'],'Implement fits_image for the dimensions, stride and byte capacity in C106. Check all products without overflowing size_t.'),
@@ -150,13 +163,17 @@ def build(exercises, days, cards):
                 # The C111 executable checks decoding, not debugger proficiency.
                 if topic=='C111':
                     skills=['C104.7','C104.8']
+                extra={}
+                if topic=='C120':
+                    extra['files']={'main':'#include "archive.h"\n','archive.h':(ROOT/'lectures/c/examples/C120/archive.h').read_text()}
                 add(dict(id='bench-'+topic.lower(),skill=skills[0],lecture=topic,
                      requires=TOPICS[topic]['requires'],
                      title=TOPICS[topic]['title']+' · Bench',kind='code',type='Function',minutes=25,
+                     environment='scratch' if topic=='C113' else 'threads' if topic in ('C117','C118') else 'gcc',
                      prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,prelude=before,
                      hints=['Check the first invalid input and the final valid input.'],
                      explain='Compare the boundary conditions in the worked code with your own.',
-                     cases=[('Lecture assertions','','')],evidence={s:['implementation'] for s in skills}),'studio')
+                     cases=[('Lecture assertions','','')],evidence={s:['implementation'] for s in skills},**extra),'studio')
     rounds=ROOT/'lectures/algorithms/rounds'
     if (rounds/'key.md').is_file():
         guide=(rounds/'key.md').read_text()

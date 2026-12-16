@@ -64,14 +64,15 @@ def assess(task,source,stdin=None):
     if kind!='code':
         return dict(ok=False,error='This environment is unavailable.',unavailable=True)
     if stdin is not None:
-        return grader.experiment(source,stdin,task.get('harness',''))
+        return grader.experiment(source,stdin,task.get('harness',''),environment=task.get('environment'),files=task.get('files'))
     cases=list(task['cases'])
     gen=task.get('generator')
     if gen:
         known={x[1] for x in cases}
         cases.extend(x for x in generated(gen) if x[1] not in known)
     result=grader.grade(source,cases,task.get('harness',''),
-                        reducer=(lambda case:reduced(gen,case)) if gen else None)
+                        reducer=(lambda case:reduced(gen,case)) if gen else None,
+                        environment=task.get('environment'),files=task.get('files'))
     if 'isolated' in result['error'] or 'could not start' in result['error'] or 'Another check' in result['error']:
         result['unavailable']=True
     return result

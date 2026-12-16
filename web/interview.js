@@ -182,6 +182,12 @@ function reportPage(s){
  ${Object.entries(r.assessment).filter(([k])=>k!=='technical').map(([k,v])=>`<details><summary>${esc(k[0].toUpperCase()+k.slice(1))}</summary>${s.rubric[k]?'<small>'+esc(s.rubric[k])+'</small>':''}${md(v)}</details>`).join('')}
  <div class="actions">${r.skills.map(k=>link('map/'+k,esc(k),'skillLink')).join('')}</div>
  <h3>Revisit</h3>${r.recommend.map(t=>link('studio/'+t.id,esc(t.title),'item')).join('')}</div>
+ ${s.benchmark?`<div class="panel reader"><h2>Fixed benchmark · ${esc(s.benchmark.skill)}</h2>
+ <p>${s.benchmark.ok?'Passed':'Unsuccessful'} · ${s.benchmark.assisted?'assisted':'unaided'} · ${duration(s.benchmark.seconds||0)}</p>
+ <p>${s.benchmark.prior?s.benchmark.previousPasses+' passes from '+s.benchmark.prior+' earlier submissions under the same conditions. '+s.benchmark.previousHints+' used assistance.':'This submission sets the first reference point.'}</p>
+ ${s.benchmark.priorMedian?'<p>Previous median for independent passes · '+duration(s.benchmark.priorMedian)+'</p>':''}
+ ${s.benchmark.ids.map(n=>link('session/'+n,'Report '+n,'subtle')).join(' · ')}
+ ${s.provider!=='test'&&s.frontier!==null?'<p>Deepest adaptive follow-up · '+s.frontier+'. This reflects interviewer escalation, independently of the fixed benchmark.</p>':''}</div>`:''}
  ${s.comparison?`<div class="panel reader"><h2>Previous encounter</h2><p>${esc(s.comparison.text)}</p>
  ${s.comparison.pairs.map(x=>`<p>${esc(x.skill)} · ${x.same?'Same contract':'Equivalent variation'} · ${x.old?'pass':'miss'} → ${x.now?'pass':'miss'} · ${x.oldHint?'assisted':'unaided'} → ${x.hint?'assisted':'unaided'} ${x.seconds?x.seconds.map(duration).join(' → '):''}</p>`).join('')||'<small>Too little comparable executable evidence.</small>'}
  <div>${link('session/'+s.comparison.prior,'Original report','subtle')}</div></div>`:''}

@@ -114,10 +114,15 @@ def agenda(skills,level,minutes):
             if group:
                 scope.append(group.pop())
     stages=[]
-    for n in range(max(6,minutes//2)):
+    for n in range(max(8,minutes)):
         i=n//2
         skill=scope[i%len(scope)]
-        coding=n==1 and code
+        # Revisit implementation throughout a long panel, using only
+        # contracts with known answers. Keep equivalent rematch pairs.
+        assignment=pair if n==1 else next((b for b in ANCHORS if CATALOGUE[b[0]]['skill']==skill),None)
+        coding=(code if n==1 else assignment[0] if n%2 and assignment else None)
+        if n>1 and n%2 and not coding and skill in ('L106.2','H116.1'):
+            coding={'L106.2':'read-head'}.get(skill)
         seed,alt=CROSS.get(skill,(TOPICS[skill[:4]]['skills'][int(skill[5:])-1][1],
             'Design a discriminating test for this claim and justify your expected result. '+TOPICS[skill[:4]]['skills'][int(skill[5:])-1][1]))
         if coding:
@@ -127,8 +132,8 @@ def agenda(skills,level,minutes):
             seed='For your preceding claim, give the smallest counterexample to a tempting alternative. How would you test it?'
             alt='Change one assumption in your last answer. Predict the first observable difference and design a test.'
         stages.append(dict(skill=skill,seed=seed,alternative=alt,role='Lin' if n%2 else 'Ada',
-                     follow=bool(n%2),code=code if coding else None,
-                     variant=pair[1] if coding and pair else None,anchor=n<2))
+                     follow=bool(n%2),code=coding or None,
+                     variant=assignment[1] if coding and assignment else None,anchor=n<2))
     return stages
 
 
@@ -248,6 +253,29 @@ def comparison(s,old):
                 text='Only matching contracts with two independent passes support a timing comparison.')
 
 
+def benchmark_record(db,s):
+    """Use the same graded problem, scope, assistance and conditions only."""
+    q=next((q for q in s['questions'] if q['anchor'] and q.get('submission')),None)
+    if not q:
+        return None
+    history=[]
+    for row in db.execute("SELECT body FROM interviews WHERE state='complete' ORDER BY id"):
+        old=json.loads(row[0])
+        if old.get('disputes') or any(old[k]!=s[k] for k in ('level','scope','minutes','provider','model')):
+            continue
+        for item in old['questions']:
+            if (item.get('submission') and item.get('anchor') and item['code']==q['code']
+                and old['work'][item['code']]==s['work'][q['code']]):
+                history.append((old['id'],item))
+    clean=[x['seconds'] for _,x in history if x['submission']['result']['ok']
+           and not x.get('hint') and x.get('seconds',0)>0]
+    passed=q['submission']['result']['ok']
+    return dict(skill=q['skill'],seconds=q.get('seconds'),ok=passed,assisted=bool(q['hint']),
+                ids=[i for i,_ in history],prior=len(history),previousPasses=sum(x['submission']['result']['ok'] for _,x in history),
+                previousHints=sum(bool(x.get('hint')) for _,x in history),
+                priorMedian=round(median(clean)) if len(clean)>=2 and passed and not q.get('hint') else None)
+
+
 def complete(course,s,judgment,external):
     stop_clock(s)
     s.update(state='complete',pending='',error='',report=evaluate(s,judgment,external))
@@ -255,6 +283,8 @@ def complete(course,s,judgment,external):
     with course.db() as db:
         parent=read(db,s['parent']) if s['parent'] else None
         s['comparison']=comparison(s,parent)
+        s['benchmark']=benchmark_record(db,s)
+        s['frontier']=max((q['depth'] for q in s['questions'] if not q['anchor']),default=None)
         save(db,s)
         db.execute('INSERT INTO activity(day,kind,ref,seconds) VALUES(?,?,?,?)',
                    (str(course.clock()),'Interview',s['id'],s['elapsed']))
@@ -270,6 +300,7 @@ def prompt(s,stage,evaluation):
     return common+f" You are {stage['role']}. {ROLES[stage['role']]} Coordinate with your colleague using the shared record. "+(
         'Stay within the assigned skill and contract. Ask for concrete implementation when coding is specified. '
         'Use the seed to guide a single question, connecting to earlier answers. Follow up weak claims with counterexamples. '
+        'The target time for a question is a guide only. Change direction with the remaining time. If a rematch, ask a new equivalent problem, never repeat the prior question. '
         'As depth rises, introduce novel constraints, performance analysis and research questions. '
         'Return all assistance in the hint field. The test tool may only use the latest submitted code.')
 
@@ -291,7 +322,8 @@ def advance(course,s,local=False):
     # working context, with explicit truncation markers for the evaluator.
     context=dict(remaining=max(0,s['minutes']*60-elapsed(s)),target=stage,depth=s['depth'],
                  skill=SKILLS[stage['skill']] if stage else None,level=s['level'],
-                 rubric=providers.RUBRIC,questions=[])
+                 rubric=providers.RUBRIC,questions=[],mode=s['mode'],
+                 questionSeconds=min(max(15,s['minutes']*60-elapsed(s)),480 if stage and stage['code'] else 150))
     limit=min(1800,max(150,18000//max(1,index)))
     for num,q in enumerate(s['questions'],1):
         record={k:q.get(k) for k in ('skill','text','role','answer','seconds','hint','follow')}
@@ -346,10 +378,16 @@ def advance(course,s,local=False):
             return complete(course,s,answer,s['provider']!='test')
         if not answer['text'].strip():
             raise providers.Unavailable('The interviewer returned an empty question.')
+        if stage.get('code') and stage.get('contract') and stage['skill'] not in task['evidence']:
+            raise providers.Unavailable('An assigned contract no longer matches its skill.')
         if answer['depth']=='increase':
             s['depth']+=1
         elif answer['depth']=='revisit':
             s['depth']=max(0,s['depth']-1)
+            if s['mode']=='new' and index+1<len(s['agenda']) and not s['agenda'][index+1]['code']:
+                # Keep a difficult thread alive across the next hand-off.
+                s['agenda'][index+1].update(skill=stage['skill'],follow=True,
+                    seed='Revisit the previous assumption with one smaller discriminating example.')
         if answer['feedback']:
             event(s,'feedback',role=stage['role'],text=answer['feedback'])
         s.update(state='active',pending='',error='',since=time.time(),draft='')

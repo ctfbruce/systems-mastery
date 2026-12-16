@@ -24,7 +24,7 @@ _ENV = {"PATH": "/usr/bin", "LC_ALL": "C", "HOME": "/tmp", "TMPDIR": "/tmp"}
 _SLOT = threading.BoundedSemaphore(1)
 
 
-def _command(work: Path, compile_stage: bool) -> list[str]:
+def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
     # No Python preexec_fn here. The app can be serving other threads.
     bwrap, limits, cc = _TOOLCHAIN
     args = [
@@ -44,6 +44,8 @@ def _command(work: Path, compile_stage: bool) -> list[str]:
             cc, "-std=c17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
             "-fdiagnostics-color=never", "-fmax-errors=5", "solution.c", "-o", "exercise",
         ]
+        if environment=='threads':
+            target.insert(1,'-pthread')
         cpu, memory, output, processes = "3:4", 384 * _MIB, 4 * _MIB, 16
     else:
         # The learner program cannot modify the executable, any of the tests,
@@ -54,6 +56,10 @@ def _command(work: Path, compile_stage: bool) -> list[str]:
         args += ["--ro-bind", limits, "/limit", "--ro-bind", str(work / "exercise"), "/exercise"]
         limits, target = "/limit", ["/exercise"]
         cpu, memory, output, processes = "1:2", 128 * _MIB, _MAX_OUTPUT, 0
+        if environment=='scratch':
+            args+=['--size',str(4*_MIB),'--tmpfs','/tmp']
+        if environment=='threads':
+            processes=6
 
     return args + [
         "--remount-ro", "/", "--", limits, "--core=0", "--nofile=64",
@@ -106,20 +112,20 @@ def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | N
     return ""
 
 
-def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "", *, reducer=None) -> dict:
+def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "", *, reducer=None, environment='gcc', files=None) -> dict:
     """Return a JSON-ready report for (label, input, expected output) cases."""
-    return _suite(source, cases, harness, reducer=reducer)
+    return _suite(source, cases, harness, reducer=reducer, environment=environment, files=files)
 
 
-def experiment(source: str, stdin: str, harness: str = "") -> dict:
+def experiment(source: str, stdin: str, harness: str = "", *, environment='gcc', files=None) -> dict:
     """Run one learner-chosen input. There is no answer key or pass credit."""
-    result = _suite(source, [("Custom input", stdin, "")], harness, compare=False)
+    result = _suite(source, [("Custom input", stdin, "")], harness, compare=False, environment=environment, files=files)
     sample = next(iter(result["results"]), {})
     return dict(output=sample.get("actual", ""), diagnostics=result["diagnostics"],
                 error=result["error"] or sample.get("reason", ""))
 
 
-def _suite(source, cases, harness, compare=True, reducer=None):
+def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc', files=None):
     report = dict(ok=False, passed=0, total=len(cases), results=[], error="", diagnostics="")
     if not cases:
         report["error"] = "This exercise has no checks configured."
@@ -141,9 +147,16 @@ def _suite(source, cases, harness, compare=True, reducer=None):
     try:
         with tempfile.TemporaryDirectory(prefix="mastery-c-") as tmp:
             work = Path(tmp)
+            for name,body in (files or {}).items():
+                if name=='main':
+                    continue
+                if Path(name).name!=name or Path(name).suffix not in ('.h','.c') or name=='solution.c':
+                    report['error']='Invalid supporting file.'
+                    return report
+                (work/name).write_text(body,encoding='utf8')
             text = source + ('\n#line 1 "grader.c"\n' + harness if harness else "")
             (work / "solution.c").write_text(text, encoding="utf-8")
-            status, out, err = _run(_command(work, True), "", 6)
+            status, out, err = _run(_command(work, True, environment), "", 6)
             report["diagnostics"] = _text(err or out, _DIAGNOSTICS)
             if status is None:
                 report["error"] = "Compilation exceeded six seconds."
@@ -156,7 +169,7 @@ def _suite(source, cases, harness, compare=True, reducer=None):
                 )
                 return report
 
-            command = _command(work, False)
+            command = _command(work, False, environment)
             deadline = time.monotonic() + 12
             for label, stdin, expected in cases:
                 remaining = deadline - time.monotonic()

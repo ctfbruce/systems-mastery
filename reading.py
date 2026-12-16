@@ -56,7 +56,10 @@ def note(course,p):
 
 
 def companion(name):
-    base=ROOT/('lectures/c/checks' if name.startswith('C') else 'lectures/linux/examples')
+    if name in ('archive.h','client.c'):
+        base=ROOT/'lectures/c/examples/C120'
+    else:
+        base=ROOT/('lectures/c/checks' if name.startswith('C') else 'lectures/linux/examples')
     f=base/name
     if not re.fullmatch(r'[\w-]+\.(?:c|sh|h|txt)',name) or not f.is_file() or f.is_symlink() or f.stat().st_size>131072:
         raise Problem('Example unavailable.')

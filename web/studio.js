@@ -137,6 +137,7 @@ function renderDraft(){
  <div class="split"><article class="paper">${group(ex.type+' · v'+ex.version)}<h1>${esc(ex.title)}</h1>
  ${ex.done?`<div class="passnote">${ex.outcome.unverified?'Self-check saved':ex.outcome.assisted?'Passed with support':'Passed independently'}</div>`:''}
  <div class="taskBrief">${ex.clocked?lectureBody(ex.prompt):md(ex.prompt)}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
+ ${Object.entries(ex.files||{}).filter(([k])=>k!=='main').map(([k,v])=>'<details><summary>'+esc(k)+'</summary><pre>'+esc(v)+'</pre></details>').join('')}
  <div id="supports">${drillHelp()}</div>${ex.theory?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
  ${ex.harness?'<details><summary>Test driver</summary><pre>'+esc((ex.prelude||'')+ex.harness)+'</pre></details>':''}</article>
  <section class="work panel ${coded?'code':''}" id="work">${content}</section></div></div>`;
