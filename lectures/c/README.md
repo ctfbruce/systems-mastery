@@ -25,4 +25,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 
 | Topic | Bring | What to keep |
 |---|---|---|
+| [C101 · Did you just sell half a family?](C101.md) | Begin here | Capacity policy and independent ledger |
+| [C102 · How long is nothing?](C102.md) | C101 | Binary-safe field splitter |
 | [C103 · Which seven did you change?](C103.md) | C102 | A decimal parser that preserves both outputs on error |
