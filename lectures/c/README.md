@@ -28,3 +28,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C101 · Did you just sell half a family?](C101.md) | Begin here | Capacity policy and independent ledger |
 | [C102 · How long is nothing?](C102.md) | C101 | Binary-safe field splitter |
 | [C103 · Which seven did you change?](C103.md) | C102 | A decimal parser that preserves both outputs on error |
+| [C104 · Nine bytes walk into a compiler](C104.md) | C103 | Portable wire codec and independent fixtures |
+| [C105 · There is a B behind the silence](C105.md) | C103 | Failure-preserving text builder |
+| [C106 · The photograph that fits after multiplication](C106.md) | C104 | Checked image geometry |
