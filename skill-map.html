@@ -301,6 +301,7 @@ function topic(id,num=0,retain=false){
  const previous=modal.scrollTop;
  chosen=id+(center?'.'+center:'');
  let html=heading(t.title,id+' / '+lanes[k].title+' / '+group.title)+'<div class="mcontent"><p>'+rich(t.goal)+'</p>';
+ if(hosted&&window.parent.lectureIndex?.[id])html+='<div class="courseList"><a href="/#lecture/'+id+'" target="_parent">Read the lecture <small>Open →</small></a></div>';
  if(k==='L') html+='<small class="notice">Linux 6.12 reference · Use a disposable guest and scratch images for privileged, kernel and pressure labs.</small>';
  html+='<div class="dep"><div class="kicker">'+(t.requires.length?'Prerequisites':'No prerequisites')+'</div><div class="chips">'+t.requires.map(x=>chip(x)).join('')+'</div></div>';
  const contents=[...t.skills,['Integration challenge',t.challenge],['Return problem',t.return]];
@@ -316,6 +317,7 @@ function topic(id,num=0,retain=false){
      return '<a href="/#'+(t.ready?'learn':'preview')+'/'+esc(t.id)+'" target="_parent">'+esc(t.title)+'<small>'+state+' →</small></a>';
     }).join('')+'</div>';
    }
+   if(check&&hosted)html+='<div class="courseList"><a href="/#practice/'+item+'" target="_parent">Practise this skill →</a></div>';
    if(check) html+='<details><summary>Check your work</summary><p>'+rich(check)+'</p></details>'+action(item);
    if(n<contents.length) html+='<div class="actions"><button class="smallbtn" data-toggle="'+id+'.'+(n+1)+'">Next · '+esc(contents[n][0])+' →</button></div>';
    html+='</div>';

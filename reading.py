@@ -1,0 +1,84 @@
+"""Discover authored Markdown on demand. Never import or execute companion files."""
+import json
+import re
+from pathlib import Path
+from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path
+from training import CATALOGUE, Problem, Conflict, stamp
+import studio
+
+
+def library(course):
+    with course.db() as db:
+        seen={r['topic']:dict(section=r['section'],marks=json.loads(r['marks']),updated=r['updated'])
+              for r in db.execute('SELECT topic,section,marks,updated FROM reading')}
+    items={}
+    for k,t in TOPICS.items():
+        path=lecture_path(k)
+        if path:
+            with path.open(encoding='utf8') as f:
+                title=f.readline().strip().lstrip('# ').split(' · ',1)[-1]
+            items[k]=dict(title=title,topic=t['title'],pilot=PILOTS.get(k),requires=t['requires'],
+                          reading=seen.get(k))
+    return dict(items=items,subjects=SUBJECTS)
+
+
+def article(course,k):
+    if k not in TOPICS or not (path:=lecture_path(k)):
+        raise Problem('Lecture unavailable.')
+    with course.db() as db:
+        r=db.execute("SELECT * FROM reading WHERE topic=?",(k,)).fetchone()
+    checks=[]
+    for t in CATALOGUE.values():
+        if t.get('lecture')!=k:
+            continue
+        checks.append({a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes') if a in t})
+    return dict(topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
+                requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
+                checks=checks,section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],
+                notes=r['notes'] if r else '',revision=r['revision'] if r else 0)
+
+
+def note(course,p):
+    k=p['topic']
+    if k not in TOPICS or len(p['section'])>300 or not isinstance(p['notes'],str) or len(p['notes'])>24000 or not isinstance(p['marks'],list) or len(p['marks'])>250 or any(not isinstance(s,str) or len(s)>300 for s in p['marks']):
+        raise Problem('Check the note and bookmarks.')
+    with course.db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        rev=db.execute("SELECT revision FROM reading WHERE topic=?",(k,)).fetchone()
+        if (rev[0] if rev else 0)!=p['revision']:
+            raise Conflict('This lecture changed in another tab. Copy your notes before reloading.')
+        db.execute('INSERT OR REPLACE INTO reading VALUES(?,?,?,?,?,?)',(k,p['section'],p['notes'],
+            json.dumps(p['marks']),p['revision']+1,stamp()))
+        if p.get('seconds'):
+            db.execute('INSERT INTO activity(day,kind,ref,seconds) VALUES(?,?,?,?)',
+                       (str(course.clock()),'Reading',k,max(0,min(180,int(p['seconds'])))))
+    return dict(revision=p['revision']+1)
+
+
+def companion(name):
+    base=ROOT/('lectures/c/checks' if name.startswith('C') else 'lectures/linux/examples')
+    f=base/name
+    if not re.fullmatch(r'[\w-]+\.(?:c|sh|h|txt)',name) or not f.is_file() or f.is_symlink() or f.stat().st_size>131072:
+        raise Problem('Example unavailable.')
+    return dict(name=name,body=f.read_text())
+
+
+def validate():
+    problems=[]
+    for k in TOPICS:
+        path=lecture_path(k)
+        if not path:
+            continue
+        raw=path.read_text()
+        if not raw.startswith('# '+k+' '):
+            problems.append(f'{path.name} · identifier mismatch')
+        if raw.count('<details>')!=raw.count('</details>'):
+            problems.append(f'{path.name} · unbalanced details')
+        for href in re.findall(r'\]\(([^ )]+)',raw):
+            if href.startswith(('https://','http://','#')):
+                continue
+            target=(path.parent/href.split('#')[0]).resolve()
+            if not target.is_relative_to(ROOT) or not target.is_file():
+                problems.append(f'{k} · broken link {href}')
+    return problems
+

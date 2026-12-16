@@ -41,7 +41,7 @@ pageHandlers.practice=async id=>{
  ${picker('topic','Topic',{'':'All topics'})}${picker('skill','Skill',{'':'All skills'})}
  ${choices('level','Difficulty',['Foundation','Intermediate','Advanced'])}
  ${choices('format','Type',[...new Set(shelf.tasks.map(t=>t.type))].sort())}
- ${picker('duration','Time available',{'':'Any length',5:'Up to 5 min',15:'Up to 15 min',30:'Up to 30 min',60:'Up to 60 min'},f.duration)}
+ ${picker('duration','Time available',{'':'Any length',5:'Up to 5 min',15:'Up to 15 min',30:'Up to 30 min',60:'Up to 60 min'},f.duration||'')}
  ${choices('status','Previous work',['Failed','Assisted','Unseen','Rusty','Due','Independent','Ready'])}
  <div class="between full"><input id="query" type="search" aria-label="Search practice" placeholder="Find a task or skill" value="${esc(f.query)}">
  ${button('clearFilter','Clear filters','subtle')}<span class="line"></span>${button('shuffle','Pick at random')}${button('blind','Blind challenge '+icon('arrow'),'primary')}</div></div>
@@ -103,7 +103,7 @@ pageHandlers.studio=async id=>{
 function drillFeedback(t){
  const r=t.outcome;
  if(!r)return '';
- return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
+ return `${r.reduced?'<strong>Smaller failing input</strong><pre>'+esc(r.reduced.input+' → '+r.reduced.expected)+'</pre>':''}${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' independent solves':''}</p>`:''}
  ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('practice','Back to practice','subtle')}</div>`:''}`;
@@ -119,7 +119,7 @@ function drillHelp(){
 }
 function studioEditor(){
  let html=editor().replace('data-action="files"','data-action="draftInfo"').replace('Files ','Copy ');
- if(ex.kind==='shell')html=html.replace('main.c','task.sh').replace('C17 · GCC','Bash · private files').replace('C source code','Shell script');
+ if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':'Bash · private files').replace('C source code','Shell script');
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
  return html;
 }
@@ -127,7 +127,7 @@ function renderDraft(){
  const journal=['journal','experiment'].includes(ex.kind);
  const coded=!journal&&ex.kind!=='quiz';
  const content=coded?studioEditor():`<div class="quizBox">${ex.kind==='quiz'?answers(ex,selection,ex.done?ex.answer:null):
- `<label for="code">${journal&&ex.rubric?'Experiment record':'Your explanation'}</label><textarea class="notes" id="code" rows="13" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
+ `<label for="code">${journal&&ex.rubric?'Experiment record':'Your explanation'}</label>${ex.kind==="experiment"&&!ex.done?button("measure","Run local probe","btn"):""}<div id="samples"></div><textarea class="notes" id="code" rows="13" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
  ${ex.done?'':button('dsubmit',journal?'Save & compare':'Check answer','primary')}<div id="output" role="status"></div></div>`;
  return `<div class="study"><div class="studybar">${link('practice',icon('back')+' Practice','subtle')}
  ${ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
@@ -208,6 +208,16 @@ function preferences(){
  ${button('prefs','Update plan','primary')}</div>${link('history','Submission history & notes','subtle')}`;
 }
 Object.assign(actionHandlers,{
+ measure:async()=>{
+  const probe=await api('measure',{});
+  if(probe.error)throw Error(probe.error);
+  $('#samples').innerHTML='<p>'+esc(probe.units)+' · checksum '+probe.checksum+'</p><pre>'+esc('Rows '+probe.baseline.join(' ')+'\nColumns '+probe.variant.join(' '))+'</pre><details><summary>Probe source</summary><pre>'+esc(probe.source)+'</pre></details>';
+  const box=$('#code');
+  for(const name of ['baseline','variant','units']){
+   box.value=box.value.replace(new RegExp('^'+name+':[ \t]*$','im'),s=>s.trim()+' '+(name==='units'?probe.units:probe[name].join(' ')));
+  }
+  sourceChanged();
+ },
  choose:id=>chooseExercise(id),fresh:id=>startDraft(id),blank:id=>startDraft(id,true),
  mystery:id=>startDraft(id,false,true),mblank:id=>startDraft(id,true,true),
  moreTasks:()=>{pageSize+=24;filterMenu(false)},

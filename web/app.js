@@ -102,8 +102,9 @@ async function render(){
     html=lesson();
    }
   }else if(page==='map'){
+   window.lectureIndex=(await api('library')).items;
    const target=/^(?:review|overview|[CHLA](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
-   html=`<iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
+   html=`<div class="mapLinks">${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
   }else if(page==='review')html=reviewPage();
   else if(page==='history')html=historyPage();
   else if(page==='reflect'&&day)html=reflect(+id);

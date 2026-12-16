@@ -1,0 +1,110 @@
+"""Only outbound boundary. Pin providers, never log request bodies or error responses."""
+import http.client
+import json
+import os
+
+
+class Unavailable(Exception):
+    pass
+
+
+def config():
+    name=os.getenv('MASTERY_INTERVIEW_PROVIDER','')
+    model=os.getenv('MASTERY_INTERVIEW_MODEL','')
+    key={'openai':'OPENAI_API_KEY','anthropic':'ANTHROPIC_API_KEY'}.get(name)
+    enabled=name in ('openai','anthropic') and model and os.getenv(key)
+    return dict(live=name if enabled else '',model=model if enabled else '',
+                calls=max(2,min(100,int(os.getenv('MASTERY_INTERVIEW_CALLS','18')))),
+                maxOutput=1600,maxBytes=48000)
+
+
+def schema(fields):
+    return dict(type='object',properties={k:dict(type='string',description=v) for k,v in fields.items()},
+                additionalProperties=False,required=list(fields))
+
+
+RUBRIC={
+ 'recall':'Specific factual claims, precision and omissions',
+ 'implementation':'Executable results and correspondence with the contract',
+ 'reasoning':'Invariant, derivation, assumptions and counterexample',
+ 'diagnosis':'First divergence and discriminating test',
+ 'communication':'Clear definitions and explanation of trade-offs',
+ 'pressure':'Accuracy under the recorded time conditions'
+}
+REPORT_FIELDS={**RUBRIC,'strengths':'Supported strengths','mistakes':'Incorrect steps',
+    'gaps':'Remaining knowledge gaps','assumptions':'Unsupported assumptions',
+    'unresolved':'Unresolved questions','uncertainty':'Limits of the evidence and confidence',
+    'technical':'Technical assessment with references to numbered questions',
+    'revision':'Recommended focused practice'}
+
+
+def functions(evaluate,can_inspect):
+    if evaluate:
+        return [('evaluate','Deliver an independent assessment using the evidence and rubric.',schema(REPORT_FIELDS))]
+    allowed=[('present','Ask exactly one question within the supplied skill and problem.',schema({
+        'text':'A precise question or follow-up. No answer key.',
+        'feedback':'Concise feedback about the preceding response, or an empty string.',
+        'hint':'Any assistance given, otherwise empty.',
+        'depth':'increase, hold or revisit, according to the evidence.'}))]
+    if can_inspect:
+        allowed.extend([('inspect_code','Read only the most recent submitted interview snapshot.',schema({})),
+                        ('approved_tests','Run only the assigned deterministic tests on that snapshot.',schema({}))])
+    return allowed
+
+
+def invoke(session,instruction,context,tools):
+    cfg=config()
+    provider=session['provider']
+    if provider!=cfg['live'] or session['model']!=cfg['model']:
+        raise Unavailable('The configured provider or model changed. Restore the original settings to resume.')
+    user=json.dumps(context,ensure_ascii=False)
+    if provider=='openai':
+        host,path='api.openai.com','/v1/responses'
+        headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY']}
+        body=dict(model=cfg['model'],instructions=instruction,input=user,store=False,
+            tools=[dict(type='function',name=n,description=d,parameters=s,strict=True) for n,d,s in tools],
+            tool_choice='required',parallel_tool_calls=False,max_output_tokens=cfg['maxOutput'])
+    else:
+        host,path='api.anthropic.com','/v1/messages'
+        headers={'x-api-key':os.environ['ANTHROPIC_API_KEY'],
+                 'anthropic-version':os.getenv('MASTERY_ANTHROPIC_VERSION','2023-06-01')}
+        body=dict(model=cfg['model'],system=instruction,messages=[dict(role='user',content=user)],
+            max_tokens=cfg['maxOutput'],tools=[dict(name=n,description=d,input_schema=s) for n,d,s in tools],
+            tool_choice=dict(type='any',disable_parallel_tool_use=True))
+    encoded=json.dumps(body,ensure_ascii=False).encode()
+    if len(encoded)>cfg['maxBytes']:
+        raise Unavailable('Context exceeds the interview request limit. Finish with the local evidence report.')
+    headers['Content-Type']='application/json'
+    conn=http.client.HTTPSConnection(host,timeout=40)
+    try:
+        conn.request('POST',path,encoded,headers)
+        response=conn.getresponse()
+        if response.status!=200:
+            raise Unavailable(f'The provider returned HTTP {response.status}. Check model access, tool support and budget.')
+        obj=json.loads(response.read(256*1024))
+        if provider=='openai':
+            call=next(x for x in obj['output'] if x['type']=='function_call')
+            args=json.loads(call['arguments'])
+        else:
+            call=next(x for x in obj['content'] if x['type']=='tool_use')
+            args=call['input']
+        expected={n:s['properties'] for n,_,s in tools}.get(call['name'])
+        if expected is None or not isinstance(args,dict) or set(args)!=set(expected) or any(
+                not isinstance(x,str) or len(x)>6000 for x in args.values()):
+            raise ValueError()
+        return call['name'],args
+    except (OSError,http.client.HTTPException,StopIteration,KeyError,TypeError,ValueError):
+        raise Unavailable('No valid tool response. Your work is saved. Check connectivity and model compatibility.') from None
+    finally:
+        conn.close()
+
+
+def deterministic(s,ctx,evaluation):
+    if evaluation:
+        result={k:'Unassessed in deterministic test mode.' for k in REPORT_FIELDS}
+        result.update(technical='Local test provider. Only the recorded executable results are graded.',
+                      uncertainty='Human review is required for written answers and reasoning.',
+                      unresolved='Review the transcript against the problem statements.')
+        return 'evaluate',result
+    return 'present',dict(text=ctx['target']['seed'],feedback='',hint='',depth='hold')
+

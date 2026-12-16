@@ -1,0 +1,103 @@
+// Real HTTP, Chromium and isolated GCC. Never point this test at a running server.
+const fs=require('node:fs'),os=require('node:os'),cp=require('node:child_process');
+const path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const cwd=path.resolve(__dirname,'..'), home=fs.mkdtempSync(path.join(os.tmpdir(),'mastery-ui-'));
+const env={...process.env,MASTERY_HOME:home,MASTERY_INTERVIEW_PROVIDER:'',PYTHONDONTWRITEBYTECODE:'1'};
+const script=`from server import make_server
+from training import CATALOGUE
+import json,os
+http=make_server(0)
+assert str(http.course.home)==os.environ["MASTERY_HOME"]
+print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words']}]),flush=True)
+http.serve_forever()`;
+const server=cp.spawn('python3',['-B','-u','-c',script],{cwd,env,stdio:['ignore','pipe','inherit']});
+let browser,page;
+(async()=>{
+ const [port,sol]=await new Promise((res,rej)=>{
+  require('node:readline').createInterface({input:server.stdout}).once('line',x=>res(JSON.parse(x)));
+  server.once('exit',()=>rej(Error('server exited')));
+ });
+ const base='http://127.0.0.1:'+port+'/';
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+ const p=page=await browser.newPage({viewport:{width:1366,height:880}});
+ const errors=[];
+ p.setDefaultTimeout(6000);
+ p.on('pageerror',e=>{errors.push(e.message); console.log('PAGE ERROR',e)});
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+ p.on('console',m=>{if(m.type()==='error')console.error(m.text())});
+ const act=a=>p.locator('[data-action="'+a+'"]').first().click();
+ const wait=q=>p.locator(q).first().waitFor();
+ const go=async(hash,q)=>{await p.goto(base+'#'+hash);await wait(q)};
+ const shot=async name=>{
+  const overflow=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
+  if(overflow[1]>overflow[0]+1)console.error('overflow',name,overflow);
+  if(process.env.SM_SHOTS)await p.screenshot({path:path.join(process.env.SM_SHOTS,name+'.png')});
+  assert.ok(overflow[1]<=overflow[0]+1,name+' overflow');
+ };
+ await go('today','.hero');await shot('today');
+ assert.equal(await p.locator('nav>a').count(),6);
+ await act('settings');await p.selectOption('#frequency','Often');await act('prefs');
+ await p.locator('dialog').waitFor({state:'hidden'});
+ await go('practice','#matches .item');await shot('practice');
+ for(const i of [1,2,3,4,5,6,7,8,9,0])await p.selectOption('#mode',String(i));
+ await p.selectOption('#subject','C');await p.selectOption('#topic','C101');await p.selectOption('#skill','C101.5');
+ await p.selectOption('#level','Foundation');await p.selectOption('#format','Debugging');
+ await p.selectOption('#duration','5');await p.selectOption('#status','Unseen');
+ await act('choose/repair-round');await act('blank/repair-round');
+ await wait('#code');assert.equal(await p.inputValue('#code'),'');
+ await p.fill('#code',sol['repair-round']);await act('check');await wait('#output .good');await act('submit');
+ await wait('.passnote');await wait('.quick');await act('defer');
+ await go('practice','#matches');await act('surprise');await wait('dialog .quick');await act('accept');
+ await wait('#timer');await go('evolution','.evolution');await shot('evolution');
+ await p.locator('.domain>summary').first().click();await p.selectOption('#span','180');await wait('.evolution');
+ await go('library','.pilots');await shot('library');
+ for(const [id,expected] of [['A119','Store 6'],['L106','ABAFCA'],['H116','Read 2']]){
+  await go('lecture/'+id,'.trace');await act('traceJump');await p.click('[data-step=last]');
+  const trace=await p.innerText('.traceState');
+  assert.ok(trace.includes(expected),id+' '+trace);
+  await p.click('[data-step=prev]');await p.click('[data-step=next]');
+  assert.equal(await p.innerText('.traceState'),trace);
+  await shot(id);
+  await p.click('[data-step=first]');
+  if(id==='A119'){
+   await p.fill('[name=closed]','1,3');await p.click('[data-step=last]');
+   assert.match(await p.innerText('.traceState'),/Store 0/);
+   await p.click('#bookNotes summary');await p.fill('#readingNotes','Check the empty route.');
+   await act('bookmark/1');await act('saveNotes');
+   await p.reload();await wait('.trace');assert.equal(await p.inputValue('#readingNotes'),'Check the empty route.');
+   await act('inlineTest/step-six/1');await wait('.inlineCheck .good');
+   await p.fill('[data-id=step-count] textarea',sol['step-count']);await act('inlineTest/step-count');
+   await wait('[data-id=step-count] .good');
+  }else if(id==='L106'){
+   await p.fill('[name=ops]','a b c');await p.click('[data-step=last]');assert.match(await p.innerText('.traceState'),/output ABA/);
+  }else{
+   await p.selectOption('[name=layout]','split');await p.click('[data-step=last]');assert.match(await p.innerText('.traceState'),/0 invalidations/);
+  }
+ }
+ await go('studio/two-words','[data-action="fresh/two-words"]');await act('fresh/two-words');await wait('#code');
+ await p.fill('#code',sol['two-words']);await act('submit');await wait('.passnote');
+ await go('studio/row-lab','[data-action="fresh/row-lab"]');await act('fresh/row-lab');await act('measure');await wait('#samples pre');
+ await go('interview','#level');await shot('interview');
+ await act('launch/new');await wait('#reply');await shot('room');
+ await p.fill('#reply','Count complete rows and add one for a nonzero remainder.');
+ await p.press('#reply','Control+Enter');await wait('[data-action="iv/submit"]');
+ await p.fill('#code',sol['repair-round']);await act('iv/test');await wait('#output .good');
+ await act('iv/submit');await wait('.problem small');await act('iv/pause');await wait('[data-action="iv/resume"]');
+ await p.reload();await act('iv/resume');await wait('#reply');assert.equal(await p.inputValue('#code'),sol['repair-round']);
+ await p.fill('#reply','Zero and exact multiples need no extra carton.');await act('iv/answer');
+ await p.locator('#messages .turn').nth(4).waitFor();await act('iv/finish');await wait('#replay');await shot('report');
+ await act('replay');await wait('#replay li');await p.fill('#dispute','Can we verify this assumption?');await act('dispute');
+ await p.getByText('Unresolved · Can we verify this assumption?').waitFor();
+ await act('again/retry');await act('launch/retry');await wait('#reply');await act('iv/finish');await wait('#replay');
+ await go('session/1','#replay');await act('again/rematch');await act('launch/rematch');await wait('#reply');
+ assert.match(await p.innerText('#messages'),/pages/);
+ await p.setViewportSize({width:390,height:844});
+ for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
+  await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
+ }
+ assert.deepEqual(errors,[]);console.log('PASS desktop, mobile, drafts, filters, grading, surprises, notes, traces, interviews and reports');
+})().catch(async e=>{
+ console.error(e);if(page){console.error(page.url(),(await page.innerText('body')).slice(-1600))}
+ process.exitCode=1;
+}).finally(async()=>{if(browser)await browser.close();server.kill();fs.rmSync(home,{recursive:true,force:true})});
+

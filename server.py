@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
 import sys
-import coach, studio
+import coach, studio, evolution, reading, interviews
 import traceback
 from urllib.parse import urlsplit
 from training import Course, ROOT, Problem, Conflict
@@ -25,8 +25,14 @@ FILES = {
 }
 
 
-for name in ('studio.js','extensions.css'):
+for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
+
+
+for path in (ROOT/'web/vendor').rglob('*'):
+    if path.suffix in ('.js','.css','.woff2') and path.is_file() and not path.is_symlink():
+        FILES['/'+str(path.relative_to(ROOT/'web'))]=(str(path.relative_to(ROOT)),{
+            '.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'}[path.suffix])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -73,6 +79,18 @@ class Handler(BaseHTTPRequestHandler):
                 rel,mime=FILES[route]
                 return self.out(200,(ROOT/rel).read_bytes(),mime)
             store=self.server.course
+            if route.startswith('/api/evolution/'):
+                return self.out(200,evolution.report(store,int(route.split('/')[-1])))
+            if route=='/api/interviews':
+                return self.out(200,interviews.listing(store))
+            if route.startswith('/api/interview/'):
+                return self.out(200,interviews.get(store,route.split('/')[-1]))
+            if route=='/api/library':
+                return self.out(200,reading.library(store))
+            if route.startswith('/api/lecture/'):
+                return self.out(200,reading.article(store,route.split('/')[-1]))
+            if route.startswith('/api/example/'):
+                return self.out(200,reading.companion(route.split('/')[-1]))
             if route=='/api/practice':
                 return self.out(200,studio.menu(store))
             if route.startswith('/api/draft/'):
@@ -102,6 +120,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def action(self,route,p):
         db=self.server.course
+        if route=='/api/interview':
+            return interviews.change(db,p)
+        if route=='/api/measure':
+            from runner import benchmark
+            return benchmark()
+        if route=='/api/reading':
+            return reading.note(db,p)
         if route=='/api/prefs':
             with db.db() as conn:
                 return coach.settings(conn,p)

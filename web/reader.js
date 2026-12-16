@@ -1,0 +1,174 @@
+'use strict';
+let library,article,chapter,readPending,readingDirty=false,readTimer,readTick,readSeconds=0;
+const lectureLink=k=>link((library.items[k]?'lecture/':'map/')+k,esc(k),'skillLink');
+pageHandlers.library=async()=>{
+ library=await api('library');
+ const keys=Object.keys(library.items);
+ const last=keys.filter(k=>library.items[k].reading).sort((a,b)=>library.items[b].reading.updated.localeCompare(library.items[a].reading.updated));
+ return `<div class="shell"><div class="pageHead"><div>${group('Skill map · '+keys.length+' lectures')}<h1>Lecture shelf</h1>
+ <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div>${link('map','Skill map '+icon('map'))}</div>
+ <div class="pilots">${['A119','L106','H116'].filter(k=>library.items[k]).map(k=>`<a class="panel" href="#lecture/${k}">${group(k+' · Interactive')}<h3>${esc(library.items[k].title)}</h3><span class="subtle">Open lecture ${icon('arrow')}</span></a>`).join('')}</div>
+ ${last.length?`<div class="rowHeading"><h2>Continue reading</h2></div>${last.slice(0,3).map(k=>libraryRow(k)).join('')}`:''}
+ <div class="rowHeading"><h2>All lectures</h2><input type="search" id="findLectures" placeholder="Find a lecture" aria-label="Search lectures"></div>
+ <div id="shelfList"></div></div>`;
+};
+function libraryRow(k){
+ const l=library.items[k];
+ return `<a href="#lecture/${k}" class="item"><span class="skillLink">${k}</span><span class="grow">${esc(l.title)}<small>${esc(l.topic)}${l.reading?.marks?.length?' · '+l.reading.marks.length+' bookmarks':''}</small></span>${icon('right')}</a>`;
+}
+mounts.library=()=>{
+ const search=$('#findLectures');
+ function fill(){
+  const keys=Object.keys(library.items).filter(k=>(k+' '+library.items[k].topic+' '+library.items[k].title).toLowerCase().includes(search.value.toLowerCase()));
+  $('#shelfList').innerHTML=['C','A','L','H'].map(s=>{
+   const list=keys.filter(k=>k[0]===s);
+   if(!list.length)return '';
+   return `<details class="panel shelfGroup" ${search.value?'open':''}><summary>${esc(library.subjects[s])} · ${list.length}</summary>${list.map(libraryRow).join('')}</details>`;
+  }).join('')||'<p>No matching lectures.</p>';
+ }
+ search.oninput=fill;fill();
+};
+const markdown=markdownit({
+ html:false,linkify:false,
+ highlight:(s,l)=>l&&hljs.getLanguage(l)?hljs.highlight(s,{language:l,ignoreIllegals:true}).value:esc(s)
+}).disable('image');
+function lectureBody(raw){
+ // Only the three exact disclosure tokens are allowed through from HTML.
+ const sections=raw.split(/^(<details>(?:<summary>.*?<\/summary>)?|<\/details>|<summary>.*?<\/summary>)\s*$/gm);
+ const html=sections.map((part,i)=>{
+  if(i%2===0)return markdown.render(part);
+  return part.replace(/<summary>(.*?)<\/summary>/,(_,title)=>'<summary>'+markdown.renderInline(title)+'</summary>');
+ }).join('');
+ const body=document.createElement('article');body.innerHTML=html;
+ for(const a of body.querySelectorAll('a')){
+  const url=a.getAttribute('href');
+  const id=url.match(/(?:^|\/)([HLA]\d{3})\.md(?:#.*)?$/)?.[1];
+  if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
+  else if(/^(?:examples|checks)\/[\w.-]+$/.test(url)){
+   const b=document.createElement('button');b.textContent=a.textContent;b.className='subtle';b.dataset.action='example/'+url.split('/')[1];a.replaceWith(b);
+  }else if(/^https?:\/\//.test(url)){a.target='_blank';a.rel='noopener noreferrer';a.title='External reference'}
+  else a.href=url.includes('syllabi')||url.includes('skill-map')?'#map':'#library';
+ }
+ for(const t of body.querySelectorAll('table')){
+  const box=document.createElement('div');box.className='scrollTable';t.replaceWith(box);box.append(t);
+ }
+ for(const pre of body.querySelectorAll('pre'))pre.className='hljs';
+ return body.innerHTML;
+}
+function checkBox(q){
+ const code=q.kind==='code';
+ return `<section class="inlineCheck" data-id="${q.id}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
+ ${md(q.prompt)}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
+ <div class="actions">${button('inlineTest/'+q.id,'Submit code','primary')}${button('fresh/'+q.id,'Full editor')}</div>`:
+ q.choices.map((c,i)=>button('inlineTest/'+q.id+'/'+i,inline(c),'btn')).join(' ')}
+ <div role="status"></div></section>`;
+}
+pageHandlers.lecture=async k=>{
+ [library,article]=await Promise.all([api('library'),api('lecture/'+k)]);
+ const book=article;
+ const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>t.kind==='code');
+ return `<div class="shell book"><aside class="contents panel mini">
+ ${link('library',icon('back')+' Lecture shelf','subtle')}
+ <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}</div>
+ ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
+ <div id="outline"></div>
+ <details id="bookNotes"><summary>Personal notes</summary><textarea class="notes" id="readingNotes" maxlength="24000" rows="6" placeholder="What changed your mind?">${esc(book.notes)}</textarea>
+ ${button('saveNotes','Save notes','subtle')} ${button('copyNotes','Export','subtle')}</details><small id="readState">Saved locally</small>
+ </aside>
+ <article class="chapter panel reader">${group(k+' · '+book.title)}
+ <div class="actions">${book.requires.length?'Before this '+book.requires.map(lectureLink).join(''):''}</div>
+ <div id="articleBody">${lectureBody(book.body)}</div>
+ <div id="labs">${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
+ <div class="actions">${book.related.length?'Continue with '+book.related.map(lectureLink).join(''):''}</div>
+ <div class="actions">${button('finishSection','Finish reading','primary')}${link('practice/'+k,'Practise this topic')}</div><div id="endOffer"></div>
+ </article></div>`;
+};
+function tableOfContents(){
+ $('#outline').innerHTML=chapter.map((h,i)=>`<div class="outlineRow ${article.section===h.dataset.key?'selected':''}">
+ ${button('section/'+i,esc(i?h.textContent:'Introduction'),'toc')}
+ <button aria-label="Bookmark section ${i+1}" aria-pressed="${article.marks.includes(h.dataset.key)}" data-action="bookmark/${i}">${article.marks.includes(h.dataset.key)?'★':'☆'}</button></div>`).join('');
+}
+function readTime(){
+ const now=performance.now();
+ if(readTick!=null)readSeconds+=Math.min(180,(now-readTick)/1000);
+ readTick=document.hidden?null:now;
+}
+function readChange(){
+ readingDirty=true;
+ $('#readState').textContent='Saving…';clearTimeout(readTimer);
+ readTimer=setTimeout(()=>saveReading().catch(e=>toast(e.message)),600);
+}
+async function saveReading(){
+ clearTimeout(readTimer);
+ if(readPending)await readPending;
+ if(!readingDirty)return;
+ readTime();
+ const seconds=Math.floor(readSeconds);
+ readingDirty=false;
+ readPending=api('reading',{topic:article.topic,section:article.section,notes:$('#readingNotes').value,marks:article.marks,revision:article.revision,seconds});
+ try{
+  const r=await readPending;article.revision=r.revision;readSeconds-=seconds;
+  $('#readState').textContent=readingDirty?'Saving…':'Saved locally';
+ }catch(e){
+  readingDirty=true;$('#readState').textContent=e.message;throw e;
+ }finally{readPending=null}
+ if(readingDirty)return saveReading();
+}
+mounts.lecture=()=>{
+ readSeconds=0;readTick=document.hidden?null:performance.now();
+ const body=$('#articleBody');
+ const lab=$('#labs');
+ if(article.pilot){
+  const heads=body.querySelectorAll('h2');
+  const pos=article.topic==='A119'?5:1;
+  if(heads[pos])heads[pos].before(lab);
+  const prediction=lab.querySelector('.inlineCheck'),opener=body.querySelector('details');
+  if(prediction&&opener&&article.topic!=='H116')opener.before(prediction);
+  wireTrace($('.trace'));
+ }
+ for(const el of body.querySelectorAll('p,li,td,th'))renderMathInElement(el,{throwOnError:false,trust:false,maxExpand:500,delimiters:[
+  {left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});
+ chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2').filter(h=>!h.closest('details'));
+ chapter.forEach(h=>h.dataset.key=h.textContent.trim().slice(0,300));
+ const current=chapter.find(h=>h.dataset.key===article.section);
+ if(current)current.scrollIntoView();
+ else article.section=chapter[0]?.dataset.key||'';
+ tableOfContents();readChange();
+ $('#readingNotes').oninput=readChange;
+ const track=()=>{
+  const h=chapter.filter(h=>h.getBoundingClientRect().top<170).at(-1)||chapter[0];
+  if(h&&article.section!==h.dataset.key){article.section=h.dataset.key;tableOfContents();readChange()}
+ };
+ addEventListener('scroll',track,{passive:true});
+ document.addEventListener('visibilitychange',readTime);
+ leaveView=async()=>{
+  readChange();await saveReading();
+  removeEventListener('scroll',track);document.removeEventListener('visibilitychange',readTime);
+ };
+};
+window.addEventListener('beforeunload',e=>{if(readingDirty||readPending){e.preventDefault();e.returnValue=true}});
+Object.assign(actionHandlers,{
+ section:id=>chapter[+id].scrollIntoView(),traceJump:()=>$('.trace').scrollIntoView(),
+ bookmark:id=>{
+  const k=chapter[+id].dataset.key;
+  article.marks=article.marks.includes(k)?article.marks.filter(x=>x!==k):[...article.marks,k];
+  tableOfContents();readChange();
+ },
+ saveNotes:async()=>{readChange();await saveReading();toast('Reading position and notes saved.')},
+ copyNotes:()=>saveBlob(article.topic+'.md',$('#readingNotes').value),
+ example:async id=>{const r=await api('example/'+id);show(id,'<pre>'+esc(r.body)+'</pre>')},
+ finishSection:async()=>{readChange();await saveReading();toast('Reading position saved.');$('#endOffer').innerHTML='';await suggest($('#endOffer'))},
+ inlineTest:async(id,action)=>{
+  const box=$('.inlineCheck[data-id="'+id+'"]'),target=box.querySelector('[role=status]');
+  const code=box.querySelector('textarea');
+  if(!box.dataset.copy)box.dataset.copy=(await api('begin',{id})).id;
+  const draft=+box.dataset.copy;
+  let revision=(await api('draft/'+draft)).revision;
+  if(code)revision=(await api('draft',{op:'save',draft,revision,source:code.value})).revision;
+  target.textContent='Checking…';
+  const r=await api('draft',{op:'submit',draft,revision,choice:+action.split('/')[2]});
+  target.innerHTML=feedback(r.outcome)+(r.done?md(r.explain):'')+link('draft/'+draft,'Open this copy '+icon('arrow'),'subtle');
+  if(r.done)box.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
+ }
+});
+

@@ -1,0 +1,212 @@
+'use strict';
+let panelMenu,session,writer,saveDelay,dirtyInterview=false,interviewPending=false,flight=0;
+const people={Ada:'Ada · Theoretician',Lin:'Lin · Engineer'};
+const providerLabel=i=>i.provider==='test'?'Deterministic test · No AI':i.provider+' · '+(i.model||'live');
+function setupPanel(old=null,mode='new'){
+ const c=panelMenu.config;
+ return `<div class="panel reader setup">
+ ${old?'<p>'+esc(old.level+' · '+old.minutes+' minutes · '+old.scope)+'</p>':`<div class="setupGrid">
+ ${picker('level','Difficulty',asMap(panelMenu.levels),'Technical')}
+ <label class="field">Duration in minutes<input id="minutes" type="number" min="5" max="180" value="45" required></label>
+ ${picker('scope','Question pool',{all:'Entire curriculum',studied:'Studied material'})}</div>`}
+ <div class="setupGrid">${picker('provider','Interviewers',c.live?{test:'Deterministic test', [c.live]:c.live+' · '+c.model}:{test:'Deterministic test'})}
+ <label class="field" id="budgetCalls" hidden>Request limit<input type="number" id="requests" required min="2" max="${c.calls}" value="${c.calls}"></label></div>
+ <p class="testNote">This local rehearsal uses scripted questions and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a model and API credentials on the server.':''}</p>
+ <div id="consentPanel" hidden><p>${esc(c.live)} will receive the assigned questions, your answers, relevant submitted code and test evidence. The provider’s fees and data policy apply. Every request is capped at ${c.maxBytes} bytes and ${c.maxOutput} output tokens. One call is reserved for the assessment.</p>
+ <label class="confirm"><input type="checkbox" id="consent">I agree to send this interview material to ${esc(c.live)}.</label></div>
+ <div class="actions">${button('launch/'+mode,(mode==='new'?'Begin interview':mode==='retry'?'Retry questions':'Start rematch')+' '+icon('arrow'),'primary')}</div>
+ </div>`;
+}
+pageHandlers.interview=async()=>{
+ panelMenu=await api('interviews');
+ return `<div class="shell panelHome"><div class="pageHead"><div>${group('Two interviewers · One conversation')}<h1>Interview</h1><p>Explain an idea, put it into code, then defend the trade-offs.</p></div></div>
+ <div class="board"><section><div class="interviewers"><div><b>A</b><div><h3>Ada</h3><p>Theoretician · mechanisms, proofs and counterexamples</p></div></div>
+ <div><b>L</b><div><h3>Lin</h3><p>Engineer · working code, tests and real constraints</p></div></div></div>
+ ${setupPanel()}
+ <details class="panel mini"><summary>What changes with difficulty?</summary><p><b>Technical</b> covers fundamentals with moderate follow-ups. <b>Advanced</b> adds constraints, diagnosis and limited help. <b>Elite</b> pursues deeper mechanisms with no unsolicited hints.</p><p>Opening benchmarks are fixed. Live follow-ups can grow harder. These exercises carry no prediction of hiring outcomes.</p></details></section>
+ <aside class="panel mini"><h2>Past sessions</h2>${panelMenu.sessions.map(i=>link('session/'+i.id,`<span class="grow">${esc(i.level)} · ${i.minutes} min<small>${esc(i.started.slice(0,10)+' · '+i.provider+' · '+i.state)}</small></span>${icon('right')}`,'item')).join('')||'<p>Start a session to save a timestamped transcript, code and test results here.</p>'}</aside></div></div>`;
+};
+document.addEventListener('change',e=>{
+ if(e.target.id==='provider'){
+  const live=e.target.value!=='test';
+  $('#consentPanel').hidden=$('#budgetCalls').hidden=!live;$('.testNote').hidden=live;
+ }
+});
+function talk(e){
+ const name=e.role?people[e.role]:e.kind==='answer'?'You':e.kind;
+ return `<div class="turn ${e.kind==='answer'?'yourTurn':''}"><small>${esc(name)} · ${duration(e.elapsed)}</small>
+ ${md(e.text)}${e.hint?'<p class="hint">'+inline(e.hint)+'</p>':''}</div>`;
+}
+function sessionBar(s){
+ return `<div class="studybar">
+ ${link('interview',icon('back')+' Interviews','subtle')}${group(s.level+' · '+providerLabel(s))}
+ <span class="line"></span>${s.provider!=='test'?'<small>'+s.calls+' / '+s.budget+' requests</small>':''}
+ ${s.state==='active'?'<strong id="timer"></strong>'+button('iv/pause','Pause')+button('iv/finish','Finish','primary'):group(s.state)}</div>`;
+}
+function sessionBody(s){
+ if(s.state==='complete')return reportPage(s);
+ if(s.state!=='active')return `<div class="narrow panel reader"><h2>${s.state==='waiting'?'Awaiting provider':'Interview paused'}</h2>
+ <p>${esc(s.error||'Your transcript and code are saved.')}</p><p>${duration(s.spent)} used · ${s.questions.length} questions</p>
+ <div class="actions">${s.state==='waiting'?button('iv/pause','Cancel pending turn'):button('iv/resume','Resume','primary')}
+ ${button('iv/local','Finish locally')} ${s.provider!=='test'?button('iv/finish','Request evaluation'):''}</div></div>`;
+ const q=s.questions.at(-1);
+ const ran=[...s.events].reverse().find(e=>['test','run','submit'].includes(e.kind)&&e.elapsed>=q.elapsed);
+ return `<div class="split interviewRoom"><section>
+ <div class="panel conversation"><div id="messages">${s.events.filter(e=>['question','answer','hint','feedback'].includes(e.kind)).map(talk).join('')}</div>
+ <div class="reply"><label class="field" for="reply">Your response · Ctrl + Enter to send</label>
+ <textarea class="notes" rows="4" id="reply" spellcheck="false" maxlength="8000">${esc(s.draft)}</textarea>
+ <div class="actions">${button('iv/answer','Send answer '+icon('arrow'),'primary')}
+ ${q.code&&!q.submission?button('iv/skip','Skip code','subtle'):''}${q.code&&!q.hint?button('iv/hint','Request hint','subtle'):''}</div></div></div>
+ <small>Alt + E focuses code. Alt + A returns to your answer. Your draft saves locally.</small>
+ </section>
+ <section><div class="panel mini problem">${group('Question '+s.questions.length+' · '+(q.anchor?'Benchmark':'Follow-up depth '+q.depth))}
+ ${q.contract?md(q.contract):'<p>Scratch program · C17. Use Run to explore an idea.</p>'}
+ ${q.driver?'<details><summary>Test driver</summary><pre>'+esc(q.driver)+'</pre></details>':''}
+ ${q.submission?'<small>Code submitted · '+q.submission.result.passed+' / '+q.submission.result.total+' checks</small>':''}</div>
+ <div class="work panel code"><div class="editor"><div class="edtop"><span class="file">${icon('code')}main.c</span><small id="saved">Saved locally</small>${button('ivcopy','Save copy','edbutton')}</div>
+ <div class="editing"><div id="gutter"><pre id="lines"></pre></div><div class="codearea"><pre id="hi" aria-hidden="true"></pre>
+ <textarea id="code" autocomplete="off" aria-label="Interview C source" spellcheck="false" wrap="off"></textarea></div></div>
+ <div class="runbar">${button('ivinput','Input','edbutton')}${button('iv/run','Run','btn runbtn')}
+ ${q.code?button('iv/test','Test','btn darkbtn')+button('iv/submit','Submit code','cta'):''}</div></div>
+ <div class="feedback" id="output">${ran?(ran.kind==='run'?programOutput(ran.result):feedback(ran.result)):'Ctrl + Enter runs approved checks. Ctrl + Shift + Enter runs your input.'}</div></div></section></div>`;
+}
+let customInput='';
+pageHandlers.session=async id=>{
+ session=await api('interview/'+id);customInput='';
+ return `<div class="study" id="session">${sessionBar(session)}${sessionBody(session)}</div>`;
+};
+function ivDirty(){
+ dirtyInterview=true;$('#saved').textContent='Unsaved';
+ clearTimeout(saveDelay);
+ saveDelay=setTimeout(()=>ivSave().catch(e=>toast(e.message)),550);
+}
+async function ivSave(){
+ clearTimeout(saveDelay);
+ if(writer)await writer;
+ if(!dirtyInterview)return;
+ const source=$('#code').value,draft=$('#reply').value;
+ $('#saved').textContent='Saving…';
+ writer=api('interview',{op:'save',id:session.id,rev:session.rev,source,draft});
+ try{
+  const r=await writer;
+  Object.assign(session,{rev:r.rev,code:source,draft});
+  dirtyInterview=$('#code').value!==source||$('#reply').value!==draft;
+  $('#saved').textContent=dirtyInterview?'Unsaved':'Saved locally';
+ }catch(e){
+  $('#saved').textContent='Conflict · save copy';
+  throw e;
+ }finally{writer=null}
+ if(dirtyInterview)return ivSave();
+}
+window.addEventListener('beforeunload',e=>{if(dirtyInterview){e.preventDefault();e.returnValue=true}});
+document.addEventListener('keydown',e=>{
+ if(!$('#session')||dialog.open||interviewPending)return;
+ if(e.altKey&&['a','e'].includes(e.key.toLowerCase())){
+  e.preventDefault();$(e.key.toLowerCase()==='a'?'#reply':'#code')?.focus();
+ }
+});
+mounts.session=()=>{
+ dirtyInterview=false;
+ if(session.state!=='active')return;
+ countdown(Date.now()+(session.minutes*60-session.spent)*1000);
+ leaveView=ivSave;
+ const box=$('#code'),reply=$('#reply');
+ box.value=session.code;paint();box.onscroll=syncScroll;
+ box.oninput=()=>{paint();ivDirty()};reply.oninput=ivDirty;
+ const shortcut=e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
+   e.preventDefault();
+   const name=e.target===reply?'answer':e.shiftKey||!session.questions.at(-1).code?'run':'test';
+   $('[data-action="iv/'+name+'"]').click();
+  }else if(e.target===box&&e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){
+   e.preventDefault();box.setRangeText('    ',box.selectionStart,box.selectionEnd,'end');box.oninput();
+  }
+ };
+ box.onkeydown=reply.onkeydown=shortcut;
+ $('#messages').scrollTop=$('#messages').scrollHeight;
+ reply.focus({preventScroll:true});
+};
+function redrawSession(s){
+ clearInterval(activeTimer);session=s;leaveView=null;
+ $('#session').innerHTML=sessionBar(s)+sessionBody(s);
+ mounts.session();
+}
+async function turn(op){
+ if(interviewPending)return;
+ const ticket=++flight;
+ const savedScroll=scrollY;
+ interviewPending=true;
+ try{
+  await ivSave();
+  const payload={op:op==='skip'?'answer':op,id:session.id,rev:session.rev,skip:op==='skip',stdin:customInput};
+  if(['answer','skip','finish','resume'].includes(op)&&session.provider!=='test'){
+   show('Interview in progress','<p>The provider is responding. Cancelling stops this turn. A request already sent may incur a charge.</p><button id="cancelTurn" class="btn">Cancel and pause</button>');
+   $('#cancelTurn').onclick=async()=>{
+    ++flight;
+    try{const paused=await api('interview',{id:session.id,op:'pause'});dismiss();redrawSession(paused)}
+    catch(e){dismiss();toast(e.message)}
+    finally{working=false;interviewPending=false}
+   };
+  }
+  $$('#session textarea').forEach(t=>t.readOnly=true);
+  const s=await api('interview',payload);
+  if(ticket!==flight)return;
+  dismiss();redrawSession(s);
+  if(['run','test','submit'].includes(op)){
+   scrollTo(0,savedScroll);$('#output').scrollIntoView({block:'nearest'});
+  }else scrollTo(0,0);
+ }finally{
+  if(ticket===flight){
+   dismiss();interviewPending=false;
+   $$('#session textarea').forEach(t=>t.readOnly=false);
+  }
+ }
+}
+function replayEvent(e,n){
+ return `<li><small>${num(n+1)} · ${esc(e.at)} · ${duration(e.elapsed)}</small>
+ ${e.text?talk(e):'<h3>'+esc(e.kind)+'</h3>'}
+ ${e.contract?md(e.contract):''}${e.draft?'<p>'+esc(e.draft)+'</p>':''}
+ ${e.source!==undefined?'<details><summary>Code snapshot</summary><pre>'+esc(e.source)+'</pre></details>':''}
+ ${e.result?'<details><summary>Evidence</summary>'+(e.kind==='tool'?'<pre>'+esc(JSON.stringify(e.result,null,2))+'</pre>':e.kind==='run'?programOutput(e.result):feedback(e.result))+'</details>':''}</li>`;
+}
+function reportPage(s){
+ const r=s.report;
+ return `<section class="narrow report"><div class="pageHead"><div>${group('Interview report · '+s.started.slice(0,10))}<h1>${esc(s.level)} · ${duration(s.spent)}</h1>
+ <small>${s.questions.length} questions · ${esc(providerLabel(s))}</small></div>
+ <div class="actions">${button('replay','Replay','primary')}${button('again/retry','Retry')}${button('again/rematch','Rematch')}${button('ivexport','Export')}</div></div>
+ <div class="panel reader"><h2>Technical assessment</h2>${md(r.assessment.technical)}
+ <small>${esc(r.evidence)}</small>
+ ${r.verifiedStrengths.map(x=>'<p class="good">'+esc(x)+'</p>').join('')}
+ ${r.verifiedMistakes.map(x=>'<p class="bad">'+esc(x)+'</p>').join('')}
+ ${r.unanswered.length?'<p>Open questions · '+r.unanswered.join(', ')+'</p>':''}
+ ${Object.entries(r.assessment).filter(([k])=>k!=='technical').map(([k,v])=>`<details><summary>${esc(k[0].toUpperCase()+k.slice(1))}</summary>${s.rubric[k]?'<small>'+esc(s.rubric[k])+'</small>':''}${md(v)}</details>`).join('')}
+ <div class="actions">${r.skills.map(k=>link('map/'+k,esc(k),'skillLink')).join('')}</div>
+ <h3>Revisit</h3>${r.recommend.map(t=>link('studio/'+t.id,esc(t.title),'item')).join('')}</div>
+ ${s.comparison?`<div class="panel reader"><h2>Previous encounter</h2><p>${esc(s.comparison.text)}</p>
+ ${s.comparison.pairs.map(x=>`<p>${esc(x.skill)} · ${x.same?'Same contract':'Equivalent variation'} · ${x.old?'pass':'miss'} → ${x.now?'pass':'miss'} · ${x.oldHint?'assisted':'unaided'} → ${x.hint?'assisted':'unaided'} ${x.seconds?x.seconds.map(duration).join(' → '):''}</p>`).join('')||'<small>Too little comparable executable evidence.</small>'}
+ <div>${link('session/'+s.comparison.prior,'Original report','subtle')}</div></div>`:''}
+ <details class="panel reader" id="replay"><summary>Chronological replay · ${s.events.length} events</summary>
+ <ol>${s.events.map(replayEvent).join('')}</ol></details>
+ <div class="panel reader"><h2>Challenge the assessment</h2><p>Unresolved disputes suspend revision signals from this session. Your original report remains intact.</p>
+ ${s.disputes.map(d=>'<p>Unresolved · '+esc(d.text)+'</p>').join('')}
+ <textarea id="dispute" rows="3" maxlength="4000" class="notes" placeholder="Which result or claim needs review?"></textarea>${button('dispute','Record dispute')}</div></section>`;
+}
+Object.assign(actionHandlers,{
+ launch:async mode=>{
+  if(!$('#requests').reportValidity()||($('#minutes')&&!$('#minutes').reportValidity()))return;
+  const p={op:'new',mode,provider:$('#provider').value,consent:$('#consent').checked,calls:+$('#requests').value};
+  if(mode==='new')Object.assign(p,{minutes:+$('#minutes').value,scope:$('#scope').value,level:$('#level').value});
+  else p.parent=session.id;
+  if(p.provider!=='test'&&!p.consent){$('#consent').focus();return toast('Confirm the external transfer to begin.')}
+  const s=await api('interview',p);dismiss();location.hash='session/'+s.id;
+ },
+ iv:turn,
+ ivinput:()=>show('Standard input',`<textarea class="notes" rows="5" id="ivstdin">${esc(customInput)}</textarea>${button('ivrun','Run example','primary')}`),
+ ivrun:()=>{customInput=$('#ivstdin').value;dismiss();return turn('run')},
+ ivcopy:()=>saveBlob('interview-draft.txt',$('#reply').value+'\n\n'+$('#code').value),
+ replay:()=>{$('#replay').open=true;$('#replay').scrollIntoView()},
+ again:async mode=>{panelMenu=await api('interviews');show(mode==='retry'?'Repeat the original questions':'New prompts, equivalent skills',setupPanel(session,mode))},
+ dispute:async()=>{redrawSession(await api('interview',{op:'dispute',id:session.id,text:$('#dispute').value}));toast('Dispute saved.')},
+ ivexport:()=>saveBlob('interview-'+session.id+'.json',JSON.stringify(session,null,2))
+});
+
