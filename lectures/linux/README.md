@@ -24,14 +24,14 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
 - Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
-- Local checks passed for L101, L102, L105 through L109, L111, L112 and L116 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations.
+- Local checks passed for L101, L102, L105 through L109, L111, L112, L116 and L120 through L122 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator.
 - L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
 
 ## Route
 
 <!-- lane index -->
 
-**22 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**24 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
@@ -57,8 +57,8 @@ These are standalone lesson sources. They don't modify the app, learner state or
 | [L120 · Virtual addresses, faults and TLBs](L120.md) | L114, L111 | 1. Read a memory map · 2. Walk a page table · 3. Separate reserve from touch · 4. Follow a fault · 5. Force copy-on-write · 6. Invalidate translations · 7. Classify fault outcomes |
 | [L121 · What malloc owns](L121.md) | L120, C107 | 1. Record an allocation trace · 2. Find backing requests · 3. Build a small arena · 4. Split and coalesce · 5. Measure fragmentation · 6. See retained memory · 7. Study thread-local reuse |
 | [L122 · Physical pages and the buddy allocator](L122.md) | L120 | 1. Map memory topology · 2. Decode buddy orders · 3. Split a block · 4. Merge buddies · 5. Follow allocation · 6. Observe a real request · 7. Explain fragmentation |
-| L123 · Kernel allocation and SLUB | L122, L118 | Planned |
-| L124 · Reclaim, pressure and memory budgets | L121, L122 | Planned |
+| [L123 · Kernel allocation and SLUB](L123.md) | L122, L118 | 1. Choose an API · 2. Respect sleep constraints · 3. Trace SLUB · 4. Inspect a cache · 5. Exercise failure paths · 6. Check lifetime |
+| [L124 · Reclaim, pressure and memory budgets](L124.md) | L121, L122 | 1. Read memory accounts · 2. Separate page types · 3. Trace reclaim · 4. Measure pressure · 5. Test reuse distance · 6. Read a failure record |
 | L125 · Mounts and the virtual filesystem | L104, L106, L114 | Planned |
 | L126 · Page cache, writeback and block requests | L125, L120 | Planned |
 | L127 · Asynchronous files and completion ownership | L126 | Planned |
