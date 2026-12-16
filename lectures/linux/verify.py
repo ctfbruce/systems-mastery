@@ -1,4 +1,5 @@
 """Check lesson structure and a whitelist of tiny, ordinary-user Linux probes."""
+import json
 import os
 from pathlib import Path
 import re
@@ -18,6 +19,17 @@ def require(ok, problem):
 def structure():
     units = sorted(here.glob("L[0-9][0-9][0-9].md"))
     table = (here / "README.md").read_text()
+    skills = json.loads((here / "../../map/ids.json").read_text())
+    linux = {k: v["name"] for k, v in skills.items() if k.startswith("L")}
+    expected = {k.split(".")[0] for k in linux}
+    require({u.stem for u in units} == expected, "lecture files disagree with Linux map")
+    for unit in expected:
+        rows = [line for line in table.splitlines() if line.startswith(f"| [{unit} ·")]
+        require(len(rows) == 1, f"missing or repeated table row for {unit}")
+        for key, name in linux.items():
+            topic, index = key.split(".")
+            if topic == unit:
+                require(f"{index}. {name}" in rows[0], f"missing map skill {key}")
     for page in units + [here / "README.md"]:
         body = page.read_text()
         require(body.count("```") % 2 == 0, f"{page} broken fence")
@@ -27,11 +39,14 @@ def structure():
             require(f"]({page.name})" in table, f"{page} unlisted")
             require(body.startswith("# " + page.stem), f"{page} wrong title")
             require("## Surprise round" in body, f"{page} missing return check")
+            cold = body.split("## Surprise round", 1)[1]
+            require("<details>" in cold and "3. " in cold, f"{page} incomplete cold check")
+            require("https://" in body, f"{page} missing references")
         for name in re.findall(r"\]\(([^)]+)\)", body):
             if name.startswith(("https:", "http:", "#")):
                 continue
             require((here / name.split("#")[0]).is_file(), f"{page} missing {name}")
-    print(f"{len(units)} lecture files: structure and local links OK")
+    print(f"{len(units)} lecture files, {len(linux)} mapped skills: structure and local links OK")
 
 
 def probes(directory):
@@ -46,6 +61,9 @@ def probes(directory):
     for program in ("L105", "L106", "L106_copy", "L107", "L108", "L109", "L111", "L112", "L116",
                     "L120", "L121", "L122", "L125", "L127", "L128", "L131", "L132", "L134"):
         run("cc", *flags, examples / f"{program}.c", "-o", program)
+    for program in ("L110", "L113"):
+        run("cc", *flags, "-fsyntax-only", examples / f"{program}.c")
+    run("bash", "-n", examples / "L101.sh")
     a = run("bash", examples / "L101.sh", "two words", "", "*")
     require("arg[1]=two\\ words" in a and "arg[2]=''" in a and "arg[3]=\\*" in a, a)
     a = run("env", "-i", "PATH=/missing", "/bin/bash", examples / "L101.sh")

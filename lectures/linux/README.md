@@ -23,7 +23,7 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 
 These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
-- Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
+- Run `python3 verify.py` for structure, local links and the 260 subskill mappings against the course map. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
 - Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125, L127, L128, L131, L132 and L134 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring. L128 exercises a synthetic extent-tree fragment, excluding full image recovery. L131 and L132 check in-memory models of a bounded byte stream and split virtqueue. L134 checks 512 partitions of a ten-byte stream without opening a network socket.
 - L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
 
@@ -31,7 +31,7 @@ These are standalone lesson sources. They don't modify the app, learner state or
 
 <!-- lane index -->
 
-**37 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**37 of 37 lectures drafted.** Each includes three cold checks and an answer key. The route indexes 260 subskills. A lecture bundles related skills into larger labs, so the index does not imply an individual automated grader for every skill. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
