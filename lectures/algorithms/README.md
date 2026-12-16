@@ -22,7 +22,7 @@ Status here describes authored Markdown. The live course and its automated gradi
 | A104 · Two pointers and windows | A103 | 6 | [Permission to forget](A104.md) |
 | A105 · Sorting and selection | A102, C107 | 6 | [Two clocks strike twelve](A105.md) |
 | A106 · Binary search and feasibility | A103 | 6 | [The test that costs an afternoon](A106.md) |
-| A107 · Hashing and counting | A103, C107 | 6 | [A postbox is not a name](A107.md) |
+| A107 · Hashing and counting | A103, C107 | 6 | [Check the name on the envelope](A107.md) |
 | A108 · Linked structures and caches | A107 | 6 | [Save the bridge before you saw it off](A108.md) |
 | A109 · Stacks, queues and deques | A104, C107 | 6 | [Who is still waiting?](A109.md) |
 | A110 · Heaps and event sweeps | A105 | 6 | [Release the earliest train](A110.md) |

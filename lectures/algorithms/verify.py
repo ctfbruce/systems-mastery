@@ -522,8 +522,67 @@ def a112():
         return 1+max(h,k),max(a,b,h+k+2)
     assert measure('R')==(3,4)
     assert measure('P')==(2,4)
-    assert all(sorted(s)==[1,2,3] and sorted(s)[1]==2 for s in
-               [(3,2,1),(3,1,2),(1,2,3),(1,3,2)])
+    # Rebuild subtree summaries from the actual children after each rotation.
+    class Node:
+        def __init__(self, key):
+            self.key = key
+            self.sides = [None, None]
+            self.height = 0
+            self.size = 1
+
+    def height(node):
+        return -1 if node is None else node.height
+
+    def size(node):
+        return 0 if node is None else node.size
+
+    def pull(node):
+        node.height = max(map(height, node.sides)) + 1
+        node.size = sum(map(size, node.sides)) + 1
+
+    def promote(node, side):
+        child = node.sides[side]
+        node.sides[side] = child.sides[1-side]
+        child.sides[1-side] = node
+        pull(node)
+        pull(child)
+        return child
+
+    def insert(node, key):
+        if node is None:
+            return Node(key)
+        side = int(key > node.key)
+        node.sides[side] = insert(node.sides[side], key)
+        pull(node)
+        heavy = node.sides[side]
+        if height(heavy) - height(node.sides[1-side]) > 1:
+            if height(heavy.sides[side]) < height(heavy.sides[1-side]):
+                node.sides[side] = promote(heavy, 1-side)
+            return promote(node, side)
+        return node
+
+    def order(node):
+        if node is None:
+            return []
+        l, r = node.sides
+        assert abs(height(l)-height(r)) <= 1
+        assert height(node) == max(height(l), height(r))+1
+        result = order(l) + [node.key] + order(r)
+        assert node.size == len(result)
+        return result
+
+    def select(node, k):
+        l, r = node.sides
+        if k == size(l):
+            return node.key
+        return select(l, k) if k < size(l) else select(r, k-size(l)-1)
+
+    for keys in permutations(range(6)):
+        root = None
+        for i, key in enumerate(keys, 1):
+            root = insert(root, key)
+            assert order(root) == sorted(keys[:i])
+            assert [select(root, k) for k in range(i)] == sorted(keys[:i])
 
 
 def flood(grid,extra=False,guard=False):
