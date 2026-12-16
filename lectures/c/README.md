@@ -45,3 +45,5 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C118 · Who gave you permission to write there again?](C118.md) | C117, C109 | Publication and safe ring reuse |
 | [C119 · How much memory does forgetting cost?](C119.md) | C109, C112 | Aligned arena and rollback |
 | [C120 · Your colleague changed every field](C120.md) | C114, C115 | Opaque library and linked clients |
+| [C121 · Faster from where to where?](C121.md) | C119, C120 | Verified workload and timing plan |
+| [C122 · The bug that survived the rewrite](C122.md) | C116, C120 | Inherited relay and reduced regression |
