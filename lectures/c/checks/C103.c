@@ -63,4 +63,13 @@ int main(void) {
     record("A,07,120,", 3);
     record("A,07,65536", 3);
     record("A,07,120", 0);
+
+    const unsigned char slice[] = {'A',',','0',',','6','5','5','3','5',0};
+    uint16_t channel = 15, units = 16;
+    assert(parse_add(slice, sizeof slice, &channel, &units) == 3);
+    assert(channel == 15 && units == 16);
+    assert(parse_add(slice, sizeof slice - 1, &channel, &units) == 0);
+    assert(channel == 0 && units == 65535);
+    assert(parse_add((const unsigned char *)"A,65535,0", 9, &channel, &units) == 0);
+    assert(channel == 65535 && units == 0);
 }

@@ -3,7 +3,13 @@
 #include <stdatomic.h>
 #include <sched.h>
 static atomic_int waits;
+static atomic_int wake_early;
 static int observed_wait(pthread_cond_t *cond, pthread_mutex_t *mutex) {
+    if (atomic_exchange(&wake_early, 0)) {
+        /* A legal return from wait with the predicate still false. */
+        assert(pthread_mutex_unlock(mutex) == 0);
+        return pthread_mutex_lock(mutex);
+    }
     atomic_fetch_add(&waits, 1);
     return pthread_cond_wait(cond, mutex);
 }
@@ -19,6 +25,7 @@ static void *blocked(void *arg) {
         int out = 52;
         assert(!take(job->m, &out) && out == 52);
     }
+    assert(atomic_load(&waits) && "an early wakeup must recheck the predicate");
     return NULL;
 }
 static void *producer(void *arg) {
@@ -38,6 +45,7 @@ int main(void) {
             if (k)
                 assert(give(&m, 42));
             atomic_store(&waits, 0);
+            atomic_store(&wake_early, 1);
             assert(pthread_create(&th, NULL, blocked, &job) == 0);
             while (!atomic_load(&waits))
                 sched_yield();

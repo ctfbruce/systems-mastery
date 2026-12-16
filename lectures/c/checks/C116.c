@@ -42,4 +42,15 @@ int main(void) {
     actions[2] = 0;
     assert(send_pending(17, payload, total, &sent) == FAILED && sent == 2);
     assert(send_pending(17, payload, total, &sent) == FAILED && sent == 2);
+    step = confirmed = sent = 0;
+    actions[0] = -EAGAIN;
+    actions[1] = -EINTR;
+    actions[2] = -EINTR;
+    actions[3] = 3;
+    actions[4] = 7;
+    actions[5] = 8;
+    assert(send_pending(17, payload, total, &sent) == WAIT && sent == 0 && step == 1);
+    assert(send_pending(17, payload, total, &sent) == SENT && sent == total && step == 6);
+    step = confirmed = sent = total = 0;
+    assert(send_pending(17, payload, total, &sent) == SENT && !sent && !step);
 }

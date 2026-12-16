@@ -36,4 +36,12 @@ int main(void) {
     memset(line, '\t', sizeof line);
     assert(split(line, 256, '\t', starts, lengths, 257) == 257);
     assert(starts[256] == 256 && lengths[256] == 0);
+    const unsigned char binary[] = {255, ',', 0, 'A', 0};
+    assert(split(binary, 5, 0, starts, lengths, 3) == 3);
+    assert(starts[0] == 0 && lengths[0] == 2);
+    assert(starts[1] == 3 && lengths[1] == 1);
+    assert(starts[2] == 5 && lengths[2] == 0);
+    assert(split(binary, 5, 255, starts, lengths, 2) == 2);
+    assert(starts[0] == 0 && lengths[0] == 0);
+    assert(starts[1] == 1 && lengths[1] == 4);
 }

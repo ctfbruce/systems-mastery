@@ -21,7 +21,10 @@ int main(void) {
     }
     FILE *bad = fopen(".", "rb");
     assert(bad);
-    unsigned char out[9] = {7};
-    assert(next_record(bad, out) == IO_ERROR && out[0] == 7);
+    unsigned char out[9];
+    memset(out, 7, sizeof out);
+    assert(next_record(bad, out) == IO_ERROR);
+    for (size_t i = 0; i < sizeof out; ++i)
+        assert(out[i] == 7);
     assert(fclose(bad) == 0);
 }

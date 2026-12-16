@@ -22,6 +22,7 @@ int main(void) {
             }
     a.used = 1;
     assert(!reserve(&a,0,1) && !reserve(&a,2,0) && !reserve(&a,2,3));
+    assert(!reserve(&a,1,2 * _Alignof(max_align_t)) && a.used == 1);
     assert(!reserve(&a,SIZE_MAX,2) && !reserve(&a,1,SIZE_MAX) && a.used == 1);
     a.cap = 16;
     assert(reserve(&a,6,4) == a.base + 4);

@@ -10,6 +10,13 @@ int main(void) {
     assert(put(a,17,4) && put(a,22,5) && put(a,27,6));
     assert(locate(a,32) == -1 && !put(a,32,7));
     assert(put(a,27,88));
+    int updated = locate(a,27);
+    assert(updated >= 0 && updated < 5 && a[updated].value == 88);
+    const unsigned expected[] = {9, 100, 4, 5, 88};
+    for (unsigned k = 7; k <= 27; k += 5) {
+        int slot = locate(a, k);
+        assert(slot >= 0 && slot < 5 && a[slot].value == expected[(k - 7) / 5]);
+    }
     for (unsigned k = 7; k <= 27; k += 5)
         assert(remove_key(a,k));
     assert(!remove_key(a,12));
