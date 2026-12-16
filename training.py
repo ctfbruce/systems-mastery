@@ -206,7 +206,8 @@ class Course:
             notes={r['day']:r['body'] for r in db.execute('SELECT * FROM notes')}
             help_seen={r['exercise']:r for r in db.execute('SELECT * FROM help')}
             adjustments={r['day']:r for r in db.execute('SELECT * FROM adjustments')}
-            rows=list(db.execute('SELECT id,exercise,at,mode,ok,assisted,seconds FROM attempts ORDER BY id DESC'))
+            rows=list(db.execute("""SELECT a.id,a.exercise,a.at,a.mode,a.ok,a.assisted,a.seconds,o.verified
+                       FROM attempts a LEFT JOIN observations o ON o.attempt=a.id ORDER BY a.id DESC"""))
             queue=coach.recall_queue(db,self.clock(),CARDS)
             future=[r[0] for r in db.execute('SELECT due FROM reviews WHERE due>? ORDER BY due',(self.clock().isoformat(),))]
             marks={DISPLAY[r[0]]:dict(level=r[1],when=r[2]) for r in db.execute('SELECT * FROM map_marks') if r[0] in DISPLAY}
@@ -433,8 +434,9 @@ class Course:
 
     def archive(self,offset):
         with self.db() as db:
-            rows=db.execute("""SELECT a.id,a.at,a.mode,a.ok,a.assisted,a.exercise,a.version
-                    FROM attempts a ORDER BY id DESC LIMIT 120 OFFSET ?""",(max(0,offset),))
+            rows=db.execute("""SELECT a.id,a.at,a.mode,a.ok,a.assisted,a.exercise,a.version,o.verified
+                    FROM attempts a LEFT JOIN observations o ON o.attempt=a.id
+                    ORDER BY a.id DESC LIMIT 120 OFFSET ?""",(max(0,offset),))
             return [dict(r,title=CATALOGUE.get(r['exercise'],{}).get('title',r['exercise'])) for r in rows]
 
     def snapshot(self,n):

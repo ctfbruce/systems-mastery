@@ -3,7 +3,6 @@ from collections import defaultdict, Counter
 from datetime import date, timedelta
 import json
 from statistics import median
-import calendar
 
 import coach
 import evidence
@@ -36,13 +35,14 @@ def progress(rows,asof):
 
 def changes(rows,asof):
     diffs=[]
-    by=defaultdict(list)
+    by=defaultdict(dict)
     for r in rows:
         if r['counted']:
             for f in r['facets']:
-                by[f].append(r)
+                by[f][r['run']]=r
     cutoff=str(asof-timedelta(days=30))
-    for (skill,dim),series in by.items():
+    for (skill,dim),attempts in by.items():
+        series=sorted(attempts.values(),key=lambda r:(r['day'],r['id']))
         before=[r for r in series if r['day']<cutoff][-10:]
         after=[r for r in series if r['day']>=cutoff][-10:]
         if min(len(before),len(after))<2:
@@ -104,6 +104,14 @@ def report(course,span=0):
                 sessions.append(dict(id=num,state=state,started=i['started'],level=i['level'],provider=i['provider']))
     rows=[r for r in all_rows if r['day']>=start]
     skills=progress(all_rows,today)
+    open_work=defaultdict(lambda:defaultdict(list))
+    prior_runs=set()
+    for r in all_rows:
+        if r['day']<start:
+            prior_runs.add(r['run'])
+        if not r['verified'] and not r['legacy']:
+            for skill,dimension in r['facets']:
+                open_work[skill][dimension].append(r['id'])
     metrics=defaultdict(list)
     buckets=defaultdict(lambda:dict(seconds=0,passed=0,ids=[]))
     times=defaultdict(int)
@@ -128,7 +136,7 @@ def report(course,span=0):
             b['passed']+=1
             metrics['passed'].append(num)
             metrics['assisted' if r['assisted'] else 'solo'].append(num)
-            if (not r['assisted'] and times[r['run']]>0 and
+            if (not r['assisted'] and r['run'] not in prior_runs and times[r['run']]>0 and
                     any(d=='implementation' for s,d in r['facets'])):
                 speed[r['exercise'],r['version']].append((times[r['run']],num))
         if not r['ok']:
@@ -154,7 +162,7 @@ def report(course,span=0):
                   median=round(median(x for x,_ in pairs)),samples=pairs) for (k,v),pairs in speed.items()]
     return dict(start=start,asof=str(today),rows=rows,activity=activity,metrics=metrics,domains=domains,
         weakest=low,seconds=sum(x['seconds'] for x in buckets.values()),buckets=dict(sorted(buckets.items())),
-        skills=skills,dimensions=DIMENSIONS,registry=SKILLS,topics={k:v['title'] for k,v in TOPICS.items()},
+        skills=skills,openWork=open_work,dimensions=DIMENSIONS,registry=SKILLS,topics={k:v['title'] for k,v in TOPICS.items()},
         changes=changes(all_rows,today),speed=speed_rows,summaries=list(reversed(sorted(stored.values(),key=lambda v:v['period']))),
         sessions=sessions,completed=len({r['exercise'] for r in rows if r['ok'] and r['counted'] and r['mode']!='review'}))
 

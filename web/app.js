@@ -17,7 +17,7 @@ function historyPage(offset=0){
  ${effort.length?`<div class="panel attempts"><h2>Worth another try</h2><p>These tasks took help or several attempts. Try to describe the rule and a case that breaks it before reopening your source.</p>${effort.map(taskLink).join('')}</div>`:''}
  <div class="actions">${offset?link('history/'+Math.max(0,offset-120),'Newer attempts'):''}${data.attempts>offset+120?link('history/'+(offset+120),'Older attempts'):''}</div>
  <div class="panel attempts"><h2>${offset?'Earlier':'Recent'} attempts</h2>
- ${data.history.length?data.history.map(r=>`<button class="item" data-action="record/${r.id}"><span class="tile ${r.ok?'yes':'no'}">${icon(r.ok?'check':'x')}</span><span class="grow">${esc(r.title)}<small>${r.mode} · ${new Date(r.at).toLocaleString()}${r.assisted?' · Assisted':''}</small></span>${icon('right',16)}</button>`).join(''):`<p>Your first check will appear here. Every attempt keeps its code and results.</p>${link('today','Open Today','primary')}`}</div>
+ ${data.history.length?data.history.map(r=>`<button class="item" data-action="record/${r.id}"><span class="tile ${r.verified?(r.ok?'yes':'no'):''}">${icon(r.verified?(r.ok?'check':'x'):'list')}</span><span class="grow">${esc(r.title)}<small>${r.verified?r.mode:'Ungraded record'} · ${new Date(r.at).toLocaleString()}${r.assisted?' · Assisted':''}</small></span>${icon('right',16)}</button>`).join(''):`<p>Your first check will appear here. Every attempt keeps its code and results.</p>${link('today','Open Today','primary')}`}</div>
  ${(data.reflections||[]).map(d=>`<div class="panel reader">${group(d.day+' · Reflection')}<p class="preserve">${esc(d.body)}</p></div>`).join('')}
  ${data.days.filter(d=>d.note).map(d=>`<div class="panel reader">${group('Day '+d.day+' · Debrief')}<p class="preserve">${esc(d.note)}</p>${link('reflect/'+d.day,'Open note','subtle')}</div>`).join('')}</section>`;
 }
@@ -28,7 +28,7 @@ async function inspectAttempt(n){
  ${md(r.result.prompt||r.prompt)}<small>Version ${r.version} · ${r.legacy?'Original record':r.verified?'Graded attempt':'Practice record'}</small>
  ${r.result.question?`<p><b>${inline(r.result.question)}</b></p>`:''}
  ${r.mode==='review'?`<p class="${r.ok?'good':'bad'}">${r.ok?'Correct':'Missed'}</p>`:r.result.unverified?'Self-check':feedback(r.result)}
- ${typeof r.answer==='string'?`<h3>Saved source</h3><pre>${esc(r.answer)}</pre>`:`<p>Your choice · ${inline((r.result.choices||r.result.options||[])[r.answer]??Number(r.answer)+1)}</p>`}
+ ${typeof r.answer==='string'?`<h3>${r.verified?'Saved source':'Saved work'}</h3><pre>${esc(r.answer)}</pre>`:`<p>Your choice · ${inline((r.result.choices||r.result.options||[])[r.answer]??Number(r.answer)+1)}</p>`}
  ${r.result.explain?md(r.result.explain):''}
  ${r.run?.startsWith('draft:')?link('draft/'+r.run.split(':')[1],'Open saved copy','primary'):t?link('learn/'+t.id,'Open exercise','primary'):''}`);
 }

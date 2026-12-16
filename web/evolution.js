@@ -19,8 +19,8 @@ function domainView(k,lane){
  ${topics.map(t=>`<details class="branch"><summary>${esc(trend.topics[t])} <small>${ids.filter(s=>s.startsWith(t)&&trend.skills[s]).length} / ${ids.filter(s=>s.startsWith(t)).length} assessed</small></summary>
  ${ids.filter(s=>s.startsWith(t)).map(s=>`<details class="branch"><summary>${esc(trend.registry[s])} <small>${Object.keys(trend.skills[s]||{}).length} / 8</small></summary>
  ${trend.dimensions.map(d=>{
-  const f=trend.skills[s]?.[d];
-  return `<div class="facet"><b>${d}</b><span>${f?esc(f.status):'Unseen'}</span>${f?inspectIds(f.ids,f.n+' encounters'):''}</div>${f?`<small>Last seen ${f.last} · Revisit ${f.next}</small>`:''}`;
+  const f=trend.skills[s]?.[d],notes=trend.openWork?.[s]?.[d];
+  return `<div class="facet"><b>${d}</b><span>${f?esc(f.status):notes?'No verified evidence':'Unseen'}</span>${f?inspectIds(f.ids,f.n+' encounters'):''}${notes?inspectIds(notes,notes.length+' ungraded'):''}</div>${f?`<small>Last seen ${f.last} · Revisit ${f.next}</small>`:''}`;
  }).join('')}<div class="actions">${link('practice/'+s,'Practise','primary')}${link('map/'+s,'Map','subtle')}</div></details>`).join('')}</details>`).join('')}</details>`;
 }
 function evidenceTrend(changes){

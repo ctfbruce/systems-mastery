@@ -132,6 +132,13 @@ let browser,page;
  const data=JSON.parse(fs.readFileSync(await exported.path(),'utf8'));
  assert.ok(data.completed>=3);
  assert.ok(data.rows.some(r=>r.exercise==='repair-round'&&r.counted&&r.ok));
+ const note=data.rows.find(r=>r.exercise==='row-lab');
+ assert.ok(note&&!note.counted&&!note.verified);
+ assert.ok(data.openWork['H109.7'].communication.includes(note.id));
+ assert.ok(!data.skills['H109.7']?.communication);
+ await go('history','[data-action="record/'+note.id+'"]');
+ assert.match(await p.locator('[data-action="record/'+note.id+'"]').innerText(),/Ungraded record/);
+ await act('record/'+note.id);await wait('dialog pre');await act('dismiss');
  await p.setViewportSize({width:390,height:844});
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
   await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
