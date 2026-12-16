@@ -31,3 +31,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C104 · Nine bytes walk into a compiler](C104.md) | C103 | Portable wire codec and independent fixtures |
 | [C105 · There is a B behind the silence](C105.md) | C103 | Failure-preserving text builder |
 | [C106 · The photograph that fits after multiplication](C106.md) | C104 | Checked image geometry |
+| [C107 · Was the chair still yours?](C107.md) | C106 | Growable archive with allocation failure tests |
+| [C108 · A map of the map](C108.md) | C107 | Ragged rows and partial cleanup |
+| [C109 · Did you ask C?](C109.md) | C107 | Object model audit and bounded deletion |
