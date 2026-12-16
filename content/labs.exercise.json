@@ -1,6 +1,6 @@
 [
   {
-    "id":"two-words","version":1,"title":"Two arguments, one line each","kind":"shell","type":"Shell","skill":"L101.3",
+    "id":"two-words","version":2,"exactOutput":true,"title":"Two arguments, one line each","kind":"shell","type":"Shell","skill":"L101.3",
     "minutes":4,"evidence":{"L101.3":["implementation"]},
     "prompt":"Read one whole input line into a Bash variable. Pass its value twice to printf as two separate arguments, printing one per line. Preserve spaces, backslashes, empty lines and literal asterisks.",
     "starter":"IFS= read -r line\n","solution":"IFS= read -r line\nprintf '%s\\n' \"$line\" \"$line\"\n",

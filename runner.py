@@ -89,7 +89,7 @@ def script(task,source,stdin):
         for label,inp,want in cases:
             with tempfile.TemporaryDirectory(prefix='mastery-lab-') as tmp:
                 status,out,err=run(Path(tmp),source+(task.get('suffix','') if stdin is None else ''),inp)
-            error=grader._failure(status,out,err,want)
+            error=grader._failure(status,out,err,want,exact=task.get('exactOutput',False))
             if err.startswith((b'bwrap:',b'prlimit:')):
                 raise OSError('Isolated runner unavailable.')
             if stdin is not None:

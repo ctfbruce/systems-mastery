@@ -46,6 +46,8 @@ def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
         ]
         if environment=='threads':
             target.insert(1,'-pthread')
+        if environment=='dp':
+            target.insert(1,'-finstrument-functions')
         cpu, memory, output, processes = "3:4", 384 * _MIB, 4 * _MIB, 16
     else:
         # The learner program cannot modify the executable, any of the tests,
@@ -96,7 +98,7 @@ def _lines(data: bytes) -> list[bytes]:
     return [line.strip() for line in data.splitlines()]
 
 
-def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | None) -> str:
+def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | None, *, exact=False) -> str:
     # Bubblewrap usually translates a fatal signal to 128 + signum.
     sig = -status if status and status < 0 else (status or 0) - 128
     if status is None or sig in (signal.SIGXCPU, signal.SIGKILL):
@@ -107,6 +109,8 @@ def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | N
         return f"Program stopped with status {status} (possible {signal.Signals(sig).name})."
     if status:
         return f"Program exited with status {status}. Expected a successful exit."
+    if exact and expected is not None and stdout != expected.encode():
+        return "Output mismatch. Compare every byte, including spaces and final newlines."
     if expected is not None and _lines(stdout) != _lines(expected.encode()):
         return "Output mismatch. Compare the expected and actual lines."
     return ""
