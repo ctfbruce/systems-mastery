@@ -44,7 +44,7 @@ def probes(directory):
 
     flags = "-std=c17 -Wall -Wextra -Werror -Wpedantic -O2 -pthread".split()
     for program in ("L105", "L106", "L106_copy", "L107", "L108", "L109", "L111", "L112", "L116",
-                    "L120", "L121", "L122", "L125", "L127", "L128", "L131", "L132"):
+                    "L120", "L121", "L122", "L125", "L127", "L128", "L131", "L132", "L134"):
         run("cc", *flags, examples / f"{program}.c", "-o", program)
     a = run("bash", examples / "L101.sh", "two words", "", "*")
     require("arg[1]=two\\ words" in a and "arg[2]=''" in a and "arg[3]=\\*" in a, a)
@@ -115,7 +115,9 @@ def probes(directory):
     require("accepted=7 delivered=6 dropped=1 pending=0" in a, a)
     a = run("./L132")
     require("retired=196608 index wraps=3" in a, a)
-    print("L101, L102, L105–109, L111–112, L116, L120–122, L125, L127–128, L131–132: local probes OK. Guest labs excluded.")
+    a = run("./L134")
+    require("partitions=512 complete=2 truncated=1" in a, a)
+    print("L101, L102, L105–109, L111–112, L116, L120–122, L125, L127–128, L131–132, L134: local probes OK. Guest labs excluded.")
 
 
 if __name__ == "__main__":
