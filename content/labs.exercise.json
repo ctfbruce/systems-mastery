@@ -1,0 +1,36 @@
+[
+  {
+    "id":"two-words","version":1,"title":"Two arguments, one line each","kind":"shell","type":"Shell","skill":"L101.3",
+    "minutes":4,"evidence":{"L101.3":["implementation"]},
+    "prompt":"Read one whole input line into a Bash variable. Pass its value twice to printf as two separate arguments, printing one per line. Preserve spaces, backslashes, empty lines and literal asterisks.",
+    "starter":"IFS= read -r line\n","solution":"IFS= read -r line\nprintf '%s\\n' \"$line\" \"$line\"\n",
+    "cases":[["Two words","x y\n","x y\nx y\n"],["Literal","*\\a\n","*\\a\n*\\a\n"],["Empty","\n","\n\n"],["Edges"," a  \n"," a  \n a  \n"]],
+    "hints":["Keep expansion inside double quotes."],"explain":"Read without splitting and pass each expansion as a single word."
+  },
+  {
+    "id":"private-streams","version":1,"title":"The missing log","kind":"shell","type":"Filesystem","skill":"L101.4",
+    "minutes":8,"environment":"Bash · fresh 4 MiB scratch directory","evidence":{"L101.4":["implementation"]},
+    "prompt":"In a disposable directory, call the supplied emit function once. Save its stdout to out and stderr to err. Print the contents of err and then out using cat. The checker also inspects each stored stream.",
+    "starter":"emit() { IFS= read -r x; printf 'ok %s\\n' \"$x\"; printf 'bad %s\\n' \"$x\" >&2; }\n",
+    "solution":"emit() { IFS= read -r x; printf 'ok %s\\n' \"$x\"; printf 'bad %s\\n' \"$x\" >&2; }\nemit >out 2>err\ncat err out\n",
+    "suffix":"\nprintf 'saved\\n'\ncat out err\n",
+    "cases":[["Message","A\n","bad A\nok A\nsaved\nok A\nbad A\n"],["Space","a b\n","bad a b\nok a b\nsaved\nok a b\nbad a b\n"]],
+    "hints":["Redirect descriptor 2 explicitly."],"explain":"Separate redirects keep the streams independent. A new sandbox starts for each case."
+  },
+  {
+    "id":"guest-identity","version":1,"title":"Find the first process","kind":"guest","type":"Kernel lab","skill":"L101.1",
+    "minutes":12,"environment":"Disposable QEMU guest · BusyBox","evidence":{"L101.1":["implementation"]},
+    "prompt":"Run inside a disposable Linux guest. Print the kernel name, the first token of /proc/1/status, and the process ID field of PID 1, each on its own line. Read the fields directly in the guest. The checker verifies output only.",
+    "starter":"uname -s\n","solution":"uname -s\nawk 'NR==1 {print $1} $1==\"Pid:\" {print $2}' /proc/1/status\n",
+    "cases":[["Guest identity","","Linux\nName:\n1\n"]],"hints":["Match the Pid field exactly."],"explain":"PID 1 belongs to the initramfs in this guest. The filesystem disappears on poweroff."
+  },
+  {
+    "id":"row-lab","version":1,"title":"Walk the same matrix twice","kind":"experiment","type":"Hardware experiment","skill":"H109.7",
+    "minutes":25,"difficulty":"Intermediate","evidence":{"H109.7":["optimisation","communication"]},
+    "prompt":"Measure identical sums over a 512 × 512 array of volatile 32-bit words. Compare row and column scans. The local probe alternates orders and checks a checksum before reporting CPU clock ticks. Keep repeated samples, record the controls and give an alternative explanation. Enter one labelled field per line.",
+    "rubric":["Hypothesis","Controls","Correctness","Reproduce","Units","Baseline","Variant","Interpretation","Alternative"],
+    "starter":"Hypothesis: \nControls: \nCorrectness: \nReproduce: \nUnits: \nBaseline: \nVariant: \nInterpretation: \nAlternative: ",
+    "hints":["Compare the address stride in bytes. Account for compiler options and timer resolution."],
+    "explain":"A different access order changes spatial locality. Equal checksums establish comparable output. Test another size or layout before attributing the difference to a cache level."
+  }
+]

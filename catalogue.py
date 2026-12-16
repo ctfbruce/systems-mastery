@@ -122,6 +122,24 @@ def build(exercises, days, cards):
     for p in sorted((ROOT/'content').glob('*.exercise.json')):
         for x in json.loads(p.read_text()):
             add(x,'studio')
+    # Only reviewed bench contracts are enabled. Author scripts never run.
+    benches={
+        'C101':(['4'],'Implement int fits(int count, int change, int capacity). Return 1 if the new count is in [0, capacity], else 0. Capacity is 1–100 and change is −100 through 100.'),
+        'C102':(['3','4','5'],'Implement size_t split(const unsigned char line[], size_t n, unsigned char sep, size_t starts[], size_t lengths[], size_t cap). Store each field range, including empty fields. Return the number of fields or zero if cap is insufficient.'),
+        'C103':(['1','4','5','6','7'],'Implement change_copy, change_object, find_byte, parse_u16 and parse_add as specified in C103. Preserve outputs on malformed input. The driver shows each interface.')}
+    for topic,(indexes,prompt) in benches.items():
+        check=ROOT/'lectures/c/checks'/(topic+'.c')
+        if check.is_file() and lecture_path(topic):
+            body=lecture_path(topic).read_text()
+            driver=check.read_text().replace('#include "answer.c"','')
+            parts=re.findall(r'^```c\n(.*?)^```$',body,re.M|re.S)
+            if parts:
+                add(dict(id='bench-'+topic.lower(),skill=topic+'.'+indexes[0],lecture=topic,
+                     title=TOPICS[topic]['title']+' · Bench',kind='code',type='Function',minutes=25,
+                     prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,
+                     hints=['Check the first invalid input and the final valid input.'],
+                     explain='Compare the boundary conditions in the worked code with your own.',
+                     cases=[('Lecture assertions','','')],evidence={topic+'.'+d:['implementation'] for d in indexes}),'studio')
     # Open work is useful across the whole curriculum. A learner's own check
     # can never establish executable correctness or satisfy a prerequisite.
     for topic,node in TOPICS.items():

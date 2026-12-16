@@ -106,9 +106,9 @@ def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | N
     return ""
 
 
-def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "") -> dict:
+def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "", *, reducer=None) -> dict:
     """Return a JSON-ready report for (label, input, expected output) cases."""
-    return _suite(source, cases, harness)
+    return _suite(source, cases, harness, reducer=reducer)
 
 
 def experiment(source: str, stdin: str, harness: str = "") -> dict:
@@ -119,7 +119,7 @@ def experiment(source: str, stdin: str, harness: str = "") -> dict:
                 error=result["error"] or sample.get("reason", ""))
 
 
-def _suite(source, cases, harness, compare=True):
+def _suite(source, cases, harness, compare=True, reducer=None):
     report = dict(ok=False, passed=0, total=len(cases), results=[], error="", diagnostics="")
     if not cases:
         report["error"] = "This exercise has no checks configured."
@@ -176,6 +176,15 @@ def _suite(source, cases, harness, compare=True):
                     expected=_text(expected.encode()), actual=_text(out), reason=reason,
                 ))
                 if reason:
+                    if reducer and reason.startswith("Output mismatch"):
+                        for shorter in reducer((label,stdin,expected)):
+                            left=deadline-time.monotonic()
+                            if left<=0:
+                                break
+                            code,actual,_=_run(command,shorter[1],min(2,left))
+                            if code==0 and _lines(actual)!=_lines(shorter[2].encode()):
+                                report['reduced']=dict(input=shorter[1],expected=shorter[2],actual=_text(actual))
+                                break
                     if err:
                         report["diagnostics"] = _text(err, _DIAGNOSTICS)
                     return report
