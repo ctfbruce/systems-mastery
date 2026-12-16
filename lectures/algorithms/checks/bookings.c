@@ -11,6 +11,10 @@ int main(void) {
     struct job jobs[60] = {0}, input[60] = {0};
     int n;
     if (scanf("%d", &n) != 1 || n < 0 || n > 60) return 1;
+#ifdef EXACT_QUOTA
+    int k;
+    if (scanf("%d", &k) != 1 || k < 0 || k > 60) return 1;
+#endif
     for (int i = 0; i < n; ++i) {
         struct job j;
         if (scanf("%d%d%d%d", &j.start, &j.end, &j.clean, &j.reward) != 4 ||
@@ -19,7 +23,16 @@ int main(void) {
             return 1;
         input[i] = jobs[i] = j;
     }
+#ifdef EXACT_QUOTA
+    struct plan p = transmit(input, n, k);
+    if (p.length != (p.ways ? k : 0)) {
+        printf("Claimed %llu schedules with witness length %d for quota %d.\n",
+               p.ways, p.length, k);
+        return 0;
+    }
+#else
     struct plan p = schedule(input, n);
+#endif
     if (p.length < 0 || p.length > n) {
         printf("Illegal schedule length %d for %d jobs.\n", p.length, n);
         return 0;

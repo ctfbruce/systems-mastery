@@ -77,3 +77,18 @@ class AlgorithmContracts(unittest.TestCase):
                               ('unsigned long long ways', 'unsigned int ways')]:
             with self.subTest(before=before):
                 self.check_source('clean-calendar', src.replace(before, after), False)
+
+    def test_delayed_quota_requires_exact_length_and_unreachable_state(self):
+        key = 'radio-quota'
+        task = CATALOGUE[key]
+        self.assertEqual(task['transferFrom'], 'clean-calendar')
+        self.assertEqual(task['requires'], ['clean-calendar'])
+        self.assertEqual(task['skill'], CATALOGUE['clean-calendar']['skill'])
+        self.assertNotIn('lecture', task)
+        self.assertTrue(task['privateChecks'])
+        src = task['solution']
+        self.check_source(key, src)
+        self.check_source(key, src.replace('!ways[i][b] || ', ''), False)
+        self.check_source(key, src.replace('.length = k', '.length = 0'), False)
+        self.check_source(key, src.replace('ways[0][0] = 1;', 'ways[0][0] = ways[0][1] = 1;'), False)
+        self.check_source(key, src.replace('unsigned long long ways', 'unsigned int ways'), False)

@@ -1,5 +1,6 @@
 """Algorithm lab contracts and independent expected results for the isolated C runner."""
 from itertools import combinations
+from math import comb
 from pathlib import Path
 import random
 
@@ -7,8 +8,13 @@ CHECKS = Path(__file__).parent / "lectures/algorithms/checks"
 
 
 def lab(name, *, skills, cases, **metadata):
-    before, driver = (CHECKS / f"{name}.c").read_text().split('#include "answer.c"')
-    return dict(kind='code', type='Function', skill=skills[0], lecture=skills[0][:4],
+    contract = "bookings" if name == "quota" else name
+    before, driver = (CHECKS / f"{contract}.c").read_text().split('#include "answer.c"')
+    if name == 'quota':
+        driver = '#define EXACT_QUOTA\n' + driver
+    if 'transferFrom' not in metadata:
+        metadata['lecture'] = skills[0][:4]
+    return dict(kind='code', type='Function', skill=skills[0],
                 evidence={s: ['implementation'] for s in skills},
                 solution=(CHECKS / f"{name}.answer.c").read_text(),
                 prelude=before, harness=driver, privateChecks=True,
@@ -37,23 +43,45 @@ def merge_cases():
         yield case(f'Interleaved batches {i + 1}', left, right)
 
 
-def booking_cases():
-    def case(label, jobs, expected=None):
+def booking_cases(exact=False):
+    def case(label, jobs, expected=None, quota=None):
         if expected is None:
             # Enumerate labelled subsets in start order. No prefix recurrence or search.
-            best, ways = 0, 1
-            for size in range(1, len(jobs) + 1):
+            best, ways = None, 0
+            for size in (range(len(jobs)+1) if quota is None else [quota]):
                 for chosen in combinations(sorted(jobs), size):
                     if any(a[1] + a[2] > b[0] for a, b in zip(chosen, chosen[1:])):
                         continue
                     reward = sum(j[3] for j in chosen)
-                    if reward > best:
+                    if best is None or reward > best:
                         best, ways = reward, 1
                     elif reward == best:
                         ways += 1
-            expected = best, ways
-        inp = [str(len(jobs)), *(' '.join(map(str, j)) for j in jobs)]
+            expected = best or 0, ways
+        header = str(len(jobs)) if quota is None else f'{len(jobs)} {quota}'
+        inp = [header, *(' '.join(map(str, j)) for j in jobs)]
         return label, '\n'.join(inp), '%d %d' % expected
+
+    if exact:
+        yield case('Required loss', [(3, 5, 0, -2), (0, 1, 2, 9), (0, 5, 0, 20)], quota=2)
+        yield case('Empty and done', [], quota=0)
+        yield case('Empty but required', [], quota=1)
+        yield case('All conflict', [(0, 2, 1, 7), (2, 3, 0, 4)], quota=2)
+        yield case('Stay silent', [(0, 2, 1, 7)], quota=0)
+        yield case('Only losses', [(0, 1, 0, -3), (3, 4, 0, -7)], quota=1)
+        yield case('Twin offers', [(1, 3, 1, 5), (4, 5, 0, 1)] * 2, quota=2)
+        yield case('Trimming a full plan fails', [(0, 1, 0, 6), (1, 2, 0, 6), (0, 2, 0, 9)], quota=1)
+        rng = random.Random(307)
+        for i in range(14):
+            jobs = []
+            for _ in range(10):
+                s = rng.randrange(16)
+                jobs.append((s, s + rng.randint(1, 5), rng.randrange(4), rng.randint(-5, 4)))
+            yield case(f'Exact subset comparison {i + 1}', jobs, quota=i % 5 + 1)
+        chain = [(i, i+1, 0, -1) for i in reversed(range(60))]
+        yield case('Many tied choices', chain, (-30, comb(60, 30)), 30)
+        yield case('Last possible quota', chain, (-60, 1), 60)
+        return
 
     yield case('Room ready at a tie', [(3, 4, 0, 5), (0, 2, 1, 4), (0, 4, 2, 9)])
     yield case('Empty', [])
@@ -122,3 +150,18 @@ Run takes n, then start end clean reward for each job. 0 ≤ n ≤ 60, 0 ≤ sta
                      'Compare optimal schedules that include the last job with those that omit it. Do those sets overlap?'],
               explain='Sort by release time, keeping the original ID. On equal rewards add counts from two disjoint decisions but save one decision to reconstruct. Exactly one subset of zero jobs attains score zero.',
               cases=list(booking_cases()))
+    yield lab('quota', id='radio-quota', title='A promise to the radio crews',
+              skills=['A120.4', 'A120.6'], minutes=50, difficulty='Advanced',
+              transferFrom='clean-calendar', requires=['clean-calendar'],
+              prompt="""A relay must transmit exactly k of n offers. An offer occupies the half-open interval [start, end + clean) including its reset time. Selected intervals cannot overlap. Rewards can be negative and the contract still holds. Find the largest possible total reward, the exact number of distinct optimal subsets, and one such schedule of original zero-based IDs in chronological order. Identical offers have different IDs. Input is unsorted.
+
+Return score, ways and length with the chosen ids. If impossible return all three numbers zero. For k=0 one empty plan is feasible. Run reads n k followed by n groups of start end clean reward. Both n and k are in 0…60. Use 0 ≤ start < end ≤ 1000, 0 ≤ clean ≤ 1000, −1000 ≤ reward ≤ 1000. The driver checks the schedule and prints score and ways. Give a time and memory bound for your own solution.""",
+              starter="""struct plan transmit(const struct job jobs[], int n, int k) {
+    (void)jobs; (void)n; (void)k;
+    return (struct plan){0};
+}
+""",
+              hints=['Which two schedules could earn the same reward and still leave you with different obligations?',
+                     'What does zero ways mean? Can a feasible negative reward beat an impossible zero?'],
+              explain='Track exactly how many offers each prefix serves. Only zero offers on an empty prefix are feasible. Taking an offer consumes one obligation. Count tied legal choices and trace one of them using the original IDs.',
+              cases=list(booking_cases(exact=True)))
