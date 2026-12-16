@@ -3,10 +3,22 @@
 import unittest
 
 from training import CATALOGUE
+from lectures.c import check_pipeline
 import runner
 
 
 class CContractTests(unittest.TestCase):
+    def test_independent_transcript_uses_wire_order_and_reports_the_tail(self):
+        # Hand-encode an add, a refused removal, a bad kind and a bad channel.
+        data = bytes.fromhex('04030201 0700 01 0001  01000000 0700 02 0101 '
+                             '01000000 0700 04 0000  02000000 4000 01 0000  abcd')
+        self.assertEqual(b''.join(check_pipeline.transcript(data)),
+                         b'0 16909060 APPLIED 256\n1 1 REFUSED 256\n'
+                         b'2 1 INVALID 256\n3 2 INVALID -\nTAIL 2\n')
+        self.assertEqual(list(check_pipeline.transcript(b'')), [])
+        streams = dict(check_pipeline.feeds(17))
+        self.assertEqual({len(feed) % 9 for feed in streams.values()}, set(range(9)))
+
     def test_lecture_examples_pass_in_the_editor(self):
         for number in range(101, 124):
             with self.subTest(lecture=number):
