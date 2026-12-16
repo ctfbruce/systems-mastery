@@ -48,3 +48,14 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C121 · Faster from where to where?](C121.md) | C119, C120 | Verified workload and timing plan |
 | [C122 · The bug that survived the rewrite](C122.md) | C116, C120 | Inherited relay and reduced regression |
 | [C123 · Who owns the last event?](C123.md) | C118, C121, C122 | Concurrent event processor and shutdown tests |
+
+## How far does each check go?
+
+The chapter headings follow all 175 C skill numbers on the [map](../../skill-map.html). That's a reading route. A green program check covers **one implementation contract** per lecture. It can't grade the quality of your ownership argument, infer the timing of your machine or certify a concurrency proof.
+
+* C101–C106 check decisions, field splitting, decimal parsing, binary decoding, string preservation and size arithmetic. C103 tries every decimal value from 0 through 65536.
+* C107–C112 exercise movement and failure of allocations, partial cleanup, deletion, error priority, field extraction and comparison of complete traces. The C111 debugging task uses a separate, intentionally broken build in a scratch copy.
+* C113–C118 exercise short files, collisions, reentrant traversal, simulated writes and real POSIX threads. C117 waits for an observable condition-variable wait before closing a capacity-one mailbox. C118 sends 4,096 ordered items through a three-slot ring.
+* C119–C123 exercise alignment, allocation failure, static and shared linking, equivalent queries, delivery state and a two-thread replay. C120 requires the `ar` utility. C123 checks 10,000 arithmetic steps, every trailing fragment length, and cancellation in two controlled schedules. The full performance experiment is yours to run.
+
+The checks for allocation, writes and wakeups intercept the named operations to force unusual cases. Use the interfaces and function names specified by the lesson for the bench. Implement a different design in your independent build and keep an equivalent external test. Local checker timeouts guard against hangs. They are never a speed score.
