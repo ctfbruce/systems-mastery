@@ -25,6 +25,9 @@ def run(topic, cc, candidate=None):
             api = ROOT / "examples" / topic
             for name in ("archive.h", "client.c"):
                 (p / name).write_bytes((api / name).read_bytes())
+        if topic == "C123":
+            fixture = ROOT / "examples" / topic / "pipeline.c"
+            (p / "pipeline.c").write_bytes(fixture.read_bytes())
         src = candidate.read_text() if candidate else "\n".join(blocks)
         (p / "answer.c").write_text(src + "\n")
         (p / "test.c").write_text((ROOT / "checks" / f"{topic}.c").read_text())

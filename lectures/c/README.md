@@ -47,3 +47,4 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C120 · Your colleague changed every field](C120.md) | C114, C115 | Opaque library and linked clients |
 | [C121 · Faster from where to where?](C121.md) | C119, C120 | Verified workload and timing plan |
 | [C122 · The bug that survived the rewrite](C122.md) | C116, C120 | Inherited relay and reduced regression |
+| [C123 · Who owns the last event?](C123.md) | C118, C121, C122 | Concurrent event processor and shutdown tests |
