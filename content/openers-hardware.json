@@ -1,0 +1,272 @@
+{
+  "H101": [
+    {
+      "question": "A register is a box that remembers a number. Box A holds 3, box B holds 5. On one clock tick each copies the other’s value simultaneously. What’s in each box afterward?",
+      "theory": "A holds 5 and B holds 3. Imagine taking a photograph just before the tick. Each box reads its new number from that photograph. Neither can see the other’s update yet."
+    },
+    {
+      "question": "Box A holds 3 and box B holds 5. This time A copies B first. Only after A has updated does B copy A. What’s in each box afterward?",
+      "theory": "Both hold 5. By the time B looks, the only copy of 3 is gone. To imitate simultaneous register updates in a sequential program, save the old values before overwriting them."
+    }
+  ],
+  "H102": [
+    {
+      "question": "Linux reports two physical cores. Logical CPUs 0 and 4 share one core, 2 and 6 share the other. Your process may use 0, 2 and 4. One worker runs on 0. Where can the second get a different core?",
+      "theory": "Only CPU 2. CPU 4 shares the first worker’s core. CPU 6 would give you a different core too, but the process lacks permission to use it."
+    },
+    {
+      "question": "Logical CPUs 0 and 4 share one physical core, 2 and 6 another. A worker runs on 0. If the process may use only CPUs 0 and 4, where can a second worker get a different core?",
+      "theory": "Nowhere within that allowance. The second worker can run on 4 and share core resources. Counting the available CPU numbers alone would overstate how many separate cores you can use."
+    }
+  ],
+  "H103": [
+    {
+      "question": "A toy CPU has bytes 0 through 19, initially zero. An instruction that goes out of bounds faults without changing memory. A store attempts to put 1 into four consecutive bytes starting at 16. Which bytes change?",
+      "theory": "Bytes 16, 17, 18 and 19 each become 1. Starting at 16 leaves exactly four bytes available. A store of width four ends three addresses beyond its starting point."
+    },
+    {
+      "question": "A toy CPU has bytes 0 through 19, initially zero. An instruction that goes out of bounds faults without changing memory. A store attempts to put 1 into four consecutive bytes starting at 17. Which bytes change?",
+      "theory": "All twenty bytes stay zero. The last byte would land at address 20. The CPU must validate the whole access before making any part visible, even when the first three writes would fit."
+    }
+  ],
+  "H104": [
+    {
+      "question": "An x86-64 Linux function using System V receives seven ordinary 64-bit integer arguments. On entry, how many bytes above the current stack pointer does the seventh argument begin?",
+      "theory": "Eight bytes. The first six integers arrive in registers. The call placed an eight-byte return address at the top of the stack, immediately below the first argument passed in memory."
+    },
+    {
+      "question": "An x86-64 Linux function using System V receives seven ordinary 64-bit integer arguments. It pushes one 64-bit register immediately on entry. How many bytes above the current stack pointer does the seventh argument now begin?",
+      "theory": "Sixteen bytes. The saved register and return address each occupy eight bytes. The argument stayed exactly where the caller left it. Moving the stack pointer changes how you reach that address."
+    }
+  ],
+  "H105": [
+    {
+      "question": "Two search routines process the same 1,000 queries. A needs 30 microseconds to prepare a table, then 20 nanoseconds per query. B needs no preparation and 40 nanoseconds per query. Which finishes first?",
+      "theory": "B finishes in 40 microseconds. A spends 30 preparing and 20 searching, for 50 total. A stopwatch started after preparation would award the victory to A."
+    },
+    {
+      "question": "Run 10,000 queries against one table. A costs 30 microseconds to prepare once and 20 nanoseconds per query. B needs no preparation and 40 nanoseconds per query. Which finishes first?",
+      "theory": "A takes 230 microseconds against B’s 400. Each query saves 20 nanoseconds, so the 30-microsecond setup pays for itself at 1,500 queries. A fair benchmark needs a realistic table lifetime."
+    }
+  ],
+  "H106": [
+    {
+      "question": "A load enters execute in cycle 4. Its value is ready at the end of cycle 5. The next instruction needs that value at execute entry, scheduled for cycle 5. With immediate forwarding, how many bubbles are needed?",
+      "theory": "One. At the start of cycle 5 the value is still missing. Forwarding delivers it at the start of cycle 6. A wire can bypass the register file but cannot deliver tomorrow’s answer today."
+    },
+    {
+      "question": "A load enters execute in cycle 4 and produces its value at the end of cycle 5. One independent instruction fills execute in cycle 5 before the dependent instruction. With immediate forwarding, how many bubbles are needed?",
+      "theory": "Zero. The independent instruction spends the waiting cycle doing useful work. The dependent instruction still enters execute in cycle 6. Scheduling improves throughput here without making the load itself any faster."
+    }
+  ],
+  "H107": [
+    {
+      "question": "Only two instructions await retirement. The older load succeeds at the end of cycle 6. A younger add finished in cycle 2. Retire up to two in order starting the cycle after completion. When does this add retire?",
+      "theory": "Cycle 7, alongside the load. The add can finish early and even supply a speculative consumer. Its place in program order determines when the result becomes permanent."
+    },
+    {
+      "question": "Only two instructions await retirement. The older load reports a precise fault at the end of cycle 6. A younger add finished in cycle 2. Retire up to two in order starting the cycle after completion. When does this add retire?",
+      "theory": "Never. The trap must expose the state just before the faulting load, so the younger add is discarded. A retry may execute it afresh. Finishing an operation and committing it answer different questions."
+    }
+  ],
+  "H108": [
+    {
+      "question": "A counter starts at 1. Predict T at 2 or 3, otherwise N. Each actual T increments it, each N decrements it, stopping at 0 and 3. How many misses on T N T N T N T N?",
+      "theory": "Eight. Each T catches the counter at 1 and pushes it to 2. Each N catches it at 2 and pushes it back to 1. The predictor is wrong every time."
+    },
+    {
+      "question": "A predictor starts at 1, guessing T at 2 or 3 and N otherwise. Each T increments it, each N decrements it, bounded by 0 and 3. How many misses on T T T T N N N N?",
+      "theory": "Three. It misses the first T, then needs two unexpected Ns to leave its strong T preference. Two traces with equal outcome frequencies can have wildly different predictability."
+    }
+  ],
+  "H109": [
+    {
+      "question": "A cache has four sets, two slots each. Line number modulo four picks the set. A full set evicts its least recently used line. Starting empty, read lines 0, 4, 8 twice in order. How many second-pass hits?",
+      "theory": "Zero. All three lines queue for set zero. At the end of the first pass it holds 4 and 8. Reading 0 evicts 4 just before you need it. Six other slots sit empty."
+    },
+    {
+      "question": "A cache has four sets of two slots. Line number modulo four picks the set. A full set evicts its least recently used line. Starting empty, read lines 0, 4, 9 twice in order. How many second-pass hits?",
+      "theory": "All three hit. Line 9 lands in set one, leaving 0 and 4 together in set zero. Moving one line can rescue a whole access pattern without increasing cache capacity."
+    }
+  ],
+  "H110": [
+    {
+      "question": "Virtual addresses P and Q map to the same physical byte, currently 7. Both mappings allow reads and writes. You store 42 through P, then read through Q on the same thread. What value appears?",
+      "theory": "Q reads 42. Two virtual addresses can name one physical location. The translation hardware can remember two different routes while the program has only one byte of underlying storage."
+    },
+    {
+      "question": "Virtual addresses P and Q map to the same physical byte, currently 7. P is read-only. Q permits reads and writes. You attempt to store 42 through P. After the fault handler skips any failed store, what does Q read?",
+      "theory": "Q reads 7. Permission is checked on the route you actually use. P forbids this write even though a different mapping would allow a write to the same physical byte."
+    }
+  ],
+  "H111": [
+    {
+      "question": "A replay needs 60 milliseconds of decoding and an independent 100-millisecond calculation. They run one after the other. You halve decoding time. How many milliseconds do you save on the whole replay?",
+      "theory": "Thirty. The original replay takes 160 milliseconds and the improved one takes 130. Halving one stage trims only the time it occupied in the original schedule."
+    },
+    {
+      "question": "A replay needs 60 milliseconds of decoding and an independent 100-millisecond calculation. They now start together and the replay waits for both. You halve decoding time. How many milliseconds do you save on the whole replay?",
+      "theory": "Zero. The 100-millisecond calculation still sets the finish time. A function can occupy much of a profile while contributing no extra elapsed time on the critical path."
+    }
+  ],
+  "H112": [
+    {
+      "question": "Array a holds [3, 8, 1, 6, 2]. For i from 0 through 3 in order, write a[i] + 1 into b[i] in a separate array. Would four simultaneous lanes reading their inputs together give the same b?",
+      "theory": "Yes. Both produce [4, 9, 2, 7]. Writing b leaves every later input in a untouched. Each lane can calculate its answer independently."
+    },
+    {
+      "question": "Array a holds [3, 8, 1, 6, 2]. Now write a[i] + 1 into a[i+1] for i from 0 through 3. Would four simultaneous lanes reading their inputs together produce the same final array as increasing-order execution?",
+      "theory": "No. In order, each step consumes the previous answer, producing [3, 4, 5, 6, 7]. Four simultaneous reads produce [3, 4, 9, 2, 7]. The destination alone created a dependency between iterations."
+    }
+  ],
+  "H113": [
+    {
+      "question": "Your calculator keeps 24 significant binary digits, rounding each result to nearest with ties to even. You enter 16,777,216, add 1 and then subtract 16,777,216. What number survives?",
+      "theory": "Zero. In binary, 2²⁴ is a one followed by 24 zeros. With 24 significant digits, the next larger number is two units away. Adding one lands halfway. The lower choice wins because its last retained bit is zero."
+    },
+    {
+      "question": "Your calculator keeps 24 significant binary digits, rounding each result to nearest with ties to even. Start at 16,777,216, subtract 16,777,216 and then add 1. What number survives?",
+      "theory": "One. The large terms cancel exactly before the small value arrives. A parallel sum can change the result simply by grouping terms differently, even when it includes every input once."
+    }
+  ],
+  "H114": [
+    {
+      "question": "A matrix multiply takes 10 milliseconds with the original layout. Packing its right operand costs 8 milliseconds once and lowers each multiply to 7 milliseconds. Two products share that operand. Which layout finishes sooner?",
+      "theory": "The original layout wins, 20 milliseconds against 22. Packing reduces the inner loop’s work, but two products save only 6 milliseconds toward an 8-millisecond bill."
+    },
+    {
+      "question": "A matrix multiply takes 10 milliseconds with the original layout. Packing the right operand once costs 8 milliseconds and lowers each multiply to 7 milliseconds. Three products share that operand. Which layout finishes sooner?",
+      "theory": "Packing wins, 29 milliseconds against 30. Three uses save 9 milliseconds. Count only uses while the packed operand remains valid. If the operand changes between products, you may be paying for packing each time."
+    }
+  ],
+  "H115": [
+    {
+      "question": "Two workers on memory nodes A and B each read four private pages once. Every page lives on the node that first wrote it. A initialised all eight. A local read costs 1 unit, a remote read 3. What’s the total read cost?",
+      "theory": "Sixteen units. A spends four units locally. B spends twelve crossing to A’s memory. Giving each worker private pages settles who uses them. First touch determines where they live in this model."
+    },
+    {
+      "question": "Workers on nodes A and B each read four private pages once. Each worker now initialises its own four pages. Pages stay on the first writer’s node. Local reads cost 1 unit and remote reads 3. What’s the total read cost?",
+      "theory": "Eight units, all local. This first-touch model predicts half the total access cost. Actual elapsed time also depends on overlap, placement policy and whether pages stayed where you expected."
+    }
+  ],
+  "H116": [
+    {
+      "question": "Core A writes an eight-byte counter at byte address 0 and B another at 8. Starting with empty caches, writes alternate A, B, A, B. Each 64-byte line permits one writer. Without evictions, how often does ownership switch cores?",
+      "theory": "Three times. A gets the line, B takes it, A takes it back, then B takes it again. Distinct counters can still compete because permission covers all 64 bytes together."
+    },
+    {
+      "question": "Core A writes an eight-byte counter at byte address 0 and B another at 64. Starting with empty caches, writes alternate A, B, A, B. Each 64-byte line permits one writer. Without evictions, how often does ownership switch cores?",
+      "theory": "Zero times. Each core acquires its own line and keeps it. Initial acquisitions cost something too. A timing improvement would support the contention explanation without identifying the machine’s exact coherence protocol."
+    }
+  ],
+  "H117": [
+    {
+      "question": "C atomics data and ready start at zero. A writer stores 42 into data (relaxed), then 1 into ready (release). A reader sees ready equal 1 with an acquire load. Can its next relaxed read of data return zero?",
+      "theory": "No. The acquire reads the value stored by the release. This connects the earlier write of data to its later read, so the reader gets 42 even with relaxed operations on data itself."
+    },
+    {
+      "question": "C atomics data and ready start at zero. A writer stores 42 into data (relaxed), then 1 into ready (release). A reader sees ready equal 1 with a relaxed load. Can its next relaxed read of data return zero?",
+      "theory": "Yes, the C model permits zero. The relaxed flag read observes the flag without acquiring the earlier data write. Some machines may always show 42 in your tests. That observation cannot establish a portable guarantee."
+    }
+  ],
+  "H118": [
+    {
+      "question": "Four workers start together on sixteen records. Records 0 through 3 cost nine ticks each, the rest one tick each. Give each worker four consecutive records in order. With no other costs, when does the last worker finish?",
+      "theory": "Tick 36. The first worker gets all four expensive records. The others finish at tick 4 and wait. Equal numbers of records can hide a ninefold difference in work."
+    },
+    {
+      "question": "Four workers start together on sixteen records. Records 0 through 3 cost nine ticks each, the rest one tick each. Assign record i to worker i modulo four. With no other costs, when does the last worker finish?",
+      "theory": "Tick 12. Each worker gets one expensive record and three cheap ones. Cyclic assignment spreads this cluster beautifully. Put the expensive records four places apart and the same policy would collect them on one unlucky worker."
+    }
+  ],
+  "H119": [
+    {
+      "question": "An infinite grid starts at zero except for one cell at 8. Each tick replaces every cell with (4 × its old value + sum of its four direct neighbours’ old values) divided by eight. What’s two cells east after one tick?",
+      "theory": "Zero. The hot cell contributes to its immediate eastern neighbour, which reaches 1. The cell beyond still reads that neighbour’s old zero. Heat can travel only one grid edge per tick."
+    },
+    {
+      "question": "An infinite grid starts at zero except for one cell at 8. Each tick replaces every cell with (4 × its old value + sum of its four direct neighbours’ old values) divided by eight. What’s two cells east after two ticks?",
+      "theory": "One eighth. On the second tick the target finally sees its western neighbour at 1. A program showing heat there after one tick may be reading freshly written neighbours during the same sweep."
+    }
+  ],
+  "H120": [
+    {
+      "question": "A ring has four slots numbered 0 to 3. One slot must stay empty. The next write position is 3 and the next read position is 0. Can the producer insert one more record?",
+      "theory": "No. Records occupy 0, 1 and 2. Writing slot 3 would wrap the write position onto the read position, the very pattern the queue uses to mean empty."
+    },
+    {
+      "question": "A ring has four slots numbered 0 to 3. One slot must stay empty. The next write position is 3 and the next read position has advanced to 1. Can the producer insert one more record?",
+      "theory": "Yes. It writes slot 3 and wraps to 0, leaving slot 0 spare. On a ring, fullness depends on where the next step lands. Comparing cursor magnitudes alone loses the wraparound."
+    }
+  ],
+  "H121": [
+    {
+      "question": "Two transfers run in opposite directions between accounts A and B. Each transfer needs both locks and holds the first while requesting the second. Each locks its source first. Can both transfers wait forever?",
+      "theory": "Yes. One transfer takes A while the other takes B. Each then needs the lock held by the other, and neither reaches the point where it releases its own."
+    },
+    {
+      "question": "Two transfers run in opposite directions between accounts A and B. Each transfer needs both locks and holds the first while requesting the second. Both now acquire A before B. Can they deadlock with each other?",
+      "theory": "No. The loser of the race for A waits without holding B, so the winner can proceed. A consistent lock order prevents this circular wait. It gives no guarantee of fair scheduling."
+    }
+  ],
+  "H122": [
+    {
+      "question": "A child writes eight bytes to a pipe and exits. The parent has consumed all eight, expects nine per record and still holds a duplicate write end. No more writes occur. What happens on its next blocking one-byte read?",
+      "theory": "It waits. The pipe is empty, but a writer still exists in the parent itself. The kernel tracks open write ends. It cannot know that nobody intends to use them."
+    },
+    {
+      "question": "A child writes eight bytes to a pipe and exits. The parent has consumed all eight, expects nine per record and closes the last remaining write end. What happens on its next blocking one-byte read?",
+      "theory": "The read returns zero, signalling end of stream. The decoder can now report a truncated record. Until that final writer disappears, a quiet pipe and a permanently incomplete message can look identical."
+    }
+  ],
+  "H123": [
+    {
+      "question": "A TCP server accepts only complete 12-byte requests and sends one reply per accepted request. A client sends 12 bytes, shuts down its sending direction and keeps reading. How many replies should the server send?",
+      "theory": "One. The client finished sending but can still receive. The server should process the complete request and drain its reply before closing its own sending direction."
+    },
+    {
+      "question": "A TCP server accepts only complete 12-byte requests and sends one reply per accepted request. A client sends 11 bytes, shuts down its sending direction and keeps reading. How many replies should the server send?",
+      "theory": "Zero. When the server reaches end of stream, the request is one byte short. A short read alone can mean more bytes are coming. End of stream makes the missing byte final."
+    }
+  ],
+  "H124": [
+    {
+      "question": "A server using edge-triggered notifications wakes for three complete requests in a socket. It reads exactly two, then waits again with read interest enabled. The client sends nothing more. Is another readable notification guaranteed?",
+      "theory": "No. The socket stayed readable throughout, so another edge need never arrive. A fair two-request quota needs a way to remember unfinished work and give it another turn."
+    },
+    {
+      "question": "A server using level-triggered notifications wakes for three complete requests in a socket. It reads exactly two, then waits again with read interest enabled. The client sends nothing more. Is another readable notification guaranteed?",
+      "theory": "Yes. One request remains in the socket, and level triggering reports that continuing condition. If you already copied the third request into a user-space buffer, socket readiness alone cannot remind you to process it."
+    }
+  ],
+  "H125": [
+    {
+      "question": "A network card has four posted buffers and needs one per packet. Arrivals without a buffer are dropped. Six packets arrive. No buffers return. The application queue has ten free slots. How many packets are dropped?",
+      "theory": "Two. Four packets take all four posted buffers. Empty application slots cannot receive a hardware transfer on their own. Each stage has its own supply of storage."
+    },
+    {
+      "question": "A network card has four posted buffers and needs one per packet. Arrivals without a buffer are dropped. Six packets arrive. One buffer returns just before packet five. The application queue has ten free slots. How many packets are dropped?",
+      "theory": "One. Packet five uses the recycled buffer and packet six finds none. Avoiding a copy can actually increase losses if it leaves a scarce receive buffer tied up for longer."
+    }
+  ],
+  "H126": [
+    {
+      "question": "Requests due at 0, 10, 20 and 30 milliseconds are all submitted at 40. One server immediately processes them in order, taking 2 milliseconds each. Which request looks slowest measured from scheduled arrival to completion?",
+      "theory": "The first. Completions at 42, 44, 46 and 48 give scheduled latencies of 42, 34, 26 and 18 milliseconds. The oldest appointment absorbed the biggest share of the generator’s delay."
+    },
+    {
+      "question": "Requests due at 0, 10, 20 and 30 milliseconds are all submitted at 40. One server immediately processes them in order, taking 2 milliseconds each. Which request looks slowest measured from actual submission to completion?",
+      "theory": "The fourth. Submission-to-completion times are 2, 4, 6 and 8 milliseconds. Moving the start of the stopwatch changes the apparent worst request and removes the generator’s lateness from every sample."
+    }
+  ],
+  "H127": [
+    {
+      "question": "Start at zero. Add 65,535 units, add one, then remove one. Reject any update that would leave the range 0 through 65,535, keeping the previous balance. What final balance and rejection count do you report?",
+      "theory": "The balance ends at 65,534 with one rejection. The first addition fills the account, the second cannot fit, and the removal still applies. Summing the three changes first would erase the rejection."
+    },
+    {
+      "question": "Start at zero. Add 65,535 units, remove one, then add one. Reject any update that would leave the range 0 through 65,535, keeping the previous balance. What final balance and rejection count do you report?",
+      "theory": "The balance ends at 65,535 with zero rejections. The removal opened room for the final addition. The very same requests, reordered, can change both the decisions and the stored result."
+    }
+  ]
+}
