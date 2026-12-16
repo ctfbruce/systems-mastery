@@ -1,0 +1,3234 @@
+{
+  "C101.1": {
+    "id": "c101-first-executable",
+    "name": "First executable"
+  },
+  "C101.2": {
+    "id": "c101-reading-a-diagnostic",
+    "name": "Reading a diagnostic"
+  },
+  "C101.3": {
+    "id": "c101-names-and-assignment",
+    "name": "Names and assignment"
+  },
+  "C101.4": {
+    "id": "c101-branching-on-a-rule",
+    "name": "Branching on a rule"
+  },
+  "C101.5": {
+    "id": "c101-integer-expressions",
+    "name": "Integer expressions"
+  },
+  "C101.6": {
+    "id": "c101-functions-by-value",
+    "name": "Functions by value"
+  },
+  "C101.7": {
+    "id": "c101-short-circuit-evaluation",
+    "name": "Short-circuit evaluation"
+  },
+  "C101.8": {
+    "id": "c101-loops-and-termination",
+    "name": "Loops and termination"
+  },
+  "C102.1": {
+    "id": "c102-zero-based-indexing",
+    "name": "Zero-based indexing"
+  },
+  "C102.2": {
+    "id": "c102-length-versus-capacity",
+    "name": "Length versus capacity"
+  },
+  "C102.3": {
+    "id": "c102-half-open-ranges",
+    "name": "Half-open ranges"
+  },
+  "C102.4": {
+    "id": "c102-empty-fields",
+    "name": "Empty fields"
+  },
+  "C102.5": {
+    "id": "c102-bounds-before-writes",
+    "name": "Bounds before writes"
+  },
+  "C102.6": {
+    "id": "c102-bytes-versus-end-of-input",
+    "name": "Bytes versus end of input"
+  },
+  "C102.7": {
+    "id": "c102-finding-a-bad-test",
+    "name": "Finding a bad test"
+  },
+  "C103.1": {
+    "id": "c103-values-and-addresses",
+    "name": "Values and addresses"
+  },
+  "C103.2": {
+    "id": "c103-pointer-arithmetic",
+    "name": "Pointer arithmetic"
+  },
+  "C103.3": {
+    "id": "c103-array-parameters",
+    "name": "Array parameters"
+  },
+  "C103.4": {
+    "id": "c103-read-only-input",
+    "name": "Read-only input"
+  },
+  "C103.5": {
+    "id": "c103-an-explicit-slice",
+    "name": "An explicit slice"
+  },
+  "C103.6": {
+    "id": "c103-bounded-accumulation",
+    "name": "Bounded accumulation"
+  },
+  "C103.7": {
+    "id": "c103-one-final-write",
+    "name": "One final write"
+  },
+  "C103.8": {
+    "id": "c103-lifetime-of-a-view",
+    "name": "Lifetime of a view"
+  },
+  "C104.1": {
+    "id": "c104-grouping-related-facts",
+    "name": "Grouping related facts"
+  },
+  "C104.2": {
+    "id": "c104-named-alternatives",
+    "name": "Named alternatives"
+  },
+  "C104.3": {
+    "id": "c104-tags-and-variants",
+    "name": "Tags and variants"
+  },
+  "C104.4": {
+    "id": "c104-field-layout",
+    "name": "Field layout"
+  },
+  "C104.5": {
+    "id": "c104-masks-and-shifts",
+    "name": "Masks and shifts"
+  },
+  "C104.6": {
+    "id": "c104-little-endian-integers",
+    "name": "Little-endian integers"
+  },
+  "C104.7": {
+    "id": "c104-decoding-from-bytes",
+    "name": "Decoding from bytes"
+  },
+  "C104.8": {
+    "id": "c104-validation-before-publication",
+    "name": "Validation before publication"
+  },
+  "C104.9": {
+    "id": "c104-independent-fixtures",
+    "name": "Independent fixtures"
+  },
+  "C105.1": {
+    "id": "c105-text-or-bytes",
+    "name": "Text or bytes"
+  },
+  "C105.2": {
+    "id": "c105-find-the-terminator",
+    "name": "Find the terminator"
+  },
+  "C105.3": {
+    "id": "c105-searching",
+    "name": "Searching"
+  },
+  "C105.4": {
+    "id": "c105-comparing",
+    "name": "Comparing"
+  },
+  "C105.5": {
+    "id": "c105-character-classes",
+    "name": "Character classes"
+  },
+  "C105.6": {
+    "id": "c105-overlap",
+    "name": "Overlap"
+  },
+  "C105.7": {
+    "id": "c105-bounded-formatting",
+    "name": "Bounded formatting"
+  },
+  "C105.8": {
+    "id": "c105-readonly-storage",
+    "name": "Readonly storage"
+  },
+  "C106.1": {
+    "id": "c106-promotions",
+    "name": "Promotions"
+  },
+  "C106.2": {
+    "id": "c106-mixed-signs",
+    "name": "Mixed signs"
+  },
+  "C106.3": {
+    "id": "c106-narrowing",
+    "name": "Narrowing"
+  },
+  "C106.4": {
+    "id": "c106-overflow-boundaries",
+    "name": "Overflow boundaries"
+  },
+  "C106.5": {
+    "id": "c106-subranges",
+    "name": "Subranges"
+  },
+  "C106.6": {
+    "id": "c106-signed-limits",
+    "name": "Signed limits"
+  },
+  "C106.7": {
+    "id": "c106-floating-point-choices",
+    "name": "Floating-point choices"
+  },
+  "C107.1": {
+    "id": "c107-storage-duration",
+    "name": "Storage duration"
+  },
+  "C107.2": {
+    "id": "c107-an-empty-object",
+    "name": "An empty object"
+  },
+  "C107.3": {
+    "id": "c107-allocation-size",
+    "name": "Allocation size"
+  },
+  "C107.4": {
+    "id": "c107-growth-and-failure",
+    "name": "Growth and failure"
+  },
+  "C107.5": {
+    "id": "c107-borrowing-rules",
+    "name": "Borrowing rules"
+  },
+  "C107.6": {
+    "id": "c107-copy-versus-transfer",
+    "name": "Copy versus transfer"
+  },
+  "C107.7": {
+    "id": "c107-partial-construction",
+    "name": "Partial construction"
+  },
+  "C108.1": {
+    "id": "c108-read-a-declaration",
+    "name": "Read a declaration"
+  },
+  "C108.2": {
+    "id": "c108-matrix-indexing",
+    "name": "Matrix indexing"
+  },
+  "C108.3": {
+    "id": "c108-pitch-and-subviews",
+    "name": "Pitch and subviews"
+  },
+  "C108.4": {
+    "id": "c108-changing-the-caller-s-pointer",
+    "name": "Changing the caller's pointer"
+  },
+  "C108.5": {
+    "id": "c108-ragged-rows",
+    "name": "Ragged rows"
+  },
+  "C108.6": {
+    "id": "c108-indirection-as-an-index",
+    "name": "Indirection as an index"
+  },
+  "C108.7": {
+    "id": "c108-const-at-each-level",
+    "name": "Const at each level"
+  },
+  "C109.1": {
+    "id": "c109-a-portability-ledger",
+    "name": "A portability ledger"
+  },
+  "C109.2": {
+    "id": "c109-alignment",
+    "name": "Alignment"
+  },
+  "C109.3": {
+    "id": "c109-object-representation",
+    "name": "Object representation"
+  },
+  "C109.4": {
+    "id": "c109-effective-type-and-aliasing",
+    "name": "Effective type and aliasing"
+  },
+  "C109.5": {
+    "id": "c109-overlapping-storage",
+    "name": "Overlapping storage"
+  },
+  "C109.6": {
+    "id": "c109-sequencing",
+    "name": "Sequencing"
+  },
+  "C109.7": {
+    "id": "c109-equality-and-initialization",
+    "name": "Equality and initialization"
+  },
+  "C109.8": {
+    "id": "c109-limits-of-observation",
+    "name": "Limits of observation"
+  },
+  "C110.1": {
+    "id": "c110-names-that-carry-units",
+    "name": "Names that carry units"
+  },
+  "C110.2": {
+    "id": "c110-separating-policy-and-effects",
+    "name": "Separating policy and effects"
+  },
+  "C110.3": {
+    "id": "c110-guard-clauses",
+    "name": "Guard clauses"
+  },
+  "C110.4": {
+    "id": "c110-an-error-vocabulary",
+    "name": "An error vocabulary"
+  },
+  "C110.5": {
+    "id": "c110-type-names",
+    "name": "Type names"
+  },
+  "C110.6": {
+    "id": "c110-comments-that-earn-their-place",
+    "name": "Comments that earn their place"
+  },
+  "C110.7": {
+    "id": "c110-composition",
+    "name": "Composition"
+  },
+  "C110.8": {
+    "id": "c110-review-by-changing-a-rule",
+    "name": "Review by changing a rule"
+  },
+  "C111.1": {
+    "id": "c111-translation-stages",
+    "name": "Translation stages"
+  },
+  "C111.2": {
+    "id": "c111-header-hygiene",
+    "name": "Header hygiene"
+  },
+  "C111.3": {
+    "id": "c111-linkage",
+    "name": "Linkage"
+  },
+  "C111.4": {
+    "id": "c111-failure-classification",
+    "name": "Failure classification"
+  },
+  "C111.5": {
+    "id": "c111-separate-compilation",
+    "name": "Separate compilation"
+  },
+  "C111.6": {
+    "id": "c111-incremental-builds",
+    "name": "Incremental builds"
+  },
+  "C111.7": {
+    "id": "c111-stack-frames",
+    "name": "Stack frames"
+  },
+  "C111.8": {
+    "id": "c111-watchpoints",
+    "name": "Watchpoints"
+  },
+  "C111.9": {
+    "id": "c111-runtime-diagnostics",
+    "name": "Runtime diagnostics"
+  },
+  "C112.1": {
+    "id": "c112-table-driven-examples",
+    "name": "Table-driven examples"
+  },
+  "C112.2": {
+    "id": "c112-boundary-partitions",
+    "name": "Boundary partitions"
+  },
+  "C112.3": {
+    "id": "c112-a-deliberately-simple-oracle",
+    "name": "A deliberately simple oracle"
+  },
+  "C112.4": {
+    "id": "c112-generated-cases",
+    "name": "Generated cases"
+  },
+  "C112.5": {
+    "id": "c112-properties",
+    "name": "Properties"
+  },
+  "C112.6": {
+    "id": "c112-fault-injection",
+    "name": "Fault injection"
+  },
+  "C112.7": {
+    "id": "c112-reduction",
+    "name": "Reduction"
+  },
+  "C112.8": {
+    "id": "c112-testing-the-tests",
+    "name": "Testing the tests"
+  },
+  "C113.1": {
+    "id": "c113-arguments-and-exit-status",
+    "name": "Arguments and exit status"
+  },
+  "C113.2": {
+    "id": "c113-opening-and-cleanup",
+    "name": "Opening and cleanup"
+  },
+  "C113.3": {
+    "id": "c113-bounded-text-lines",
+    "name": "Bounded text lines"
+  },
+  "C113.4": {
+    "id": "c113-conversions-with-evidence",
+    "name": "Conversions with evidence"
+  },
+  "C113.5": {
+    "id": "c113-binary-reads",
+    "name": "Binary reads"
+  },
+  "C113.6": {
+    "id": "c113-formatted-output",
+    "name": "Formatted output"
+  },
+  "C113.7": {
+    "id": "c113-delayed-errors",
+    "name": "Delayed errors"
+  },
+  "C113.8": {
+    "id": "c113-actionable-diagnostics",
+    "name": "Actionable diagnostics"
+  },
+  "C114.1": {
+    "id": "c114-vector-deletion",
+    "name": "Vector deletion"
+  },
+  "C114.2": {
+    "id": "c114-linked-ownership",
+    "name": "Linked ownership"
+  },
+  "C114.3": {
+    "id": "c114-a-bounded-ring",
+    "name": "A bounded ring"
+  },
+  "C114.4": {
+    "id": "c114-a-binary-heap",
+    "name": "A binary heap"
+  },
+  "C114.5": {
+    "id": "c114-hash-collisions",
+    "name": "Hash collisions"
+  },
+  "C114.6": {
+    "id": "c114-rehashing",
+    "name": "Rehashing"
+  },
+  "C114.7": {
+    "id": "c114-representation-review",
+    "name": "Representation review"
+  },
+  "C115.1": {
+    "id": "c115-reading-a-declaration",
+    "name": "Reading a declaration"
+  },
+  "C115.2": {
+    "id": "c115-context-ownership",
+    "name": "Context ownership"
+  },
+  "C115.3": {
+    "id": "c115-early-termination",
+    "name": "Early termination"
+  },
+  "C115.4": {
+    "id": "c115-comparators",
+    "name": "Comparators"
+  },
+  "C115.5": {
+    "id": "c115-untyped-storage",
+    "name": "Untyped storage"
+  },
+  "C115.6": {
+    "id": "c115-macro-evaluation",
+    "name": "Macro evaluation"
+  },
+  "C115.7": {
+    "id": "c115-selective-genericity",
+    "name": "Selective genericity"
+  },
+  "C115.8": {
+    "id": "c115-preprocessor-restraint",
+    "name": "Preprocessor restraint"
+  },
+  "C116.1": {
+    "id": "c116-descriptor-ownership",
+    "name": "Descriptor ownership"
+  },
+  "C116.2": {
+    "id": "c116-return-types",
+    "name": "Return types"
+  },
+  "C116.3": {
+    "id": "c116-short-reads",
+    "name": "Short reads"
+  },
+  "C116.4": {
+    "id": "c116-short-writes",
+    "name": "Short writes"
+  },
+  "C116.5": {
+    "id": "c116-temporary-failures",
+    "name": "Temporary failures"
+  },
+  "C116.6": {
+    "id": "c116-readiness-and-pressure",
+    "name": "Readiness and pressure"
+  },
+  "C116.7": {
+    "id": "c116-peer-shutdown",
+    "name": "Peer shutdown"
+  },
+  "C117.1": {
+    "id": "c117-starting-and-joining",
+    "name": "Starting and joining"
+  },
+  "C117.2": {
+    "id": "c117-partitioning",
+    "name": "Partitioning"
+  },
+  "C117.3": {
+    "id": "c117-recognizing-a-data-race",
+    "name": "Recognizing a data race"
+  },
+  "C117.4": {
+    "id": "c117-mutex-boundaries",
+    "name": "Mutex boundaries"
+  },
+  "C117.5": {
+    "id": "c117-condition-predicates",
+    "name": "Condition predicates"
+  },
+  "C117.6": {
+    "id": "c117-closing-a-queue",
+    "name": "Closing a queue"
+  },
+  "C117.7": {
+    "id": "c117-lock-ordering",
+    "name": "Lock ordering"
+  },
+  "C117.8": {
+    "id": "c117-partial-startup",
+    "name": "Partial startup"
+  },
+  "C118.1": {
+    "id": "c118-atomic-objects",
+    "name": "Atomic objects"
+  },
+  "C118.2": {
+    "id": "c118-happens-before-diagrams",
+    "name": "Happens-before diagrams"
+  },
+  "C118.3": {
+    "id": "c118-safe-reuse",
+    "name": "Safe reuse"
+  },
+  "C118.4": {
+    "id": "c118-ring-ownership",
+    "name": "Ring ownership"
+  },
+  "C118.5": {
+    "id": "c118-weaker-ordering-with-a-reason",
+    "name": "Weaker ordering with a reason"
+  },
+  "C118.6": {
+    "id": "c118-compare-and-exchange",
+    "name": "Compare and exchange"
+  },
+  "C118.7": {
+    "id": "c118-progress-guarantees",
+    "name": "Progress guarantees"
+  },
+  "C119.1": {
+    "id": "c119-lifetime-grouping",
+    "name": "Lifetime grouping"
+  },
+  "C119.2": {
+    "id": "c119-a-bump-allocator",
+    "name": "A bump allocator"
+  },
+  "C119.3": {
+    "id": "c119-alignment-and-padding",
+    "name": "Alignment and padding"
+  },
+  "C119.4": {
+    "id": "c119-exhaustion",
+    "name": "Exhaustion"
+  },
+  "C119.5": {
+    "id": "c119-marks-and-rollback",
+    "name": "Marks and rollback"
+  },
+  "C119.6": {
+    "id": "c119-a-fixed-object-pool",
+    "name": "A fixed object pool"
+  },
+  "C119.7": {
+    "id": "c119-accounting",
+    "name": "Accounting"
+  },
+  "C120.1": {
+    "id": "c120-designing-from-the-caller",
+    "name": "Designing from the caller"
+  },
+  "C120.2": {
+    "id": "c120-opaque-types",
+    "name": "Opaque types"
+  },
+  "C120.3": {
+    "id": "c120-ownership-vocabulary",
+    "name": "Ownership vocabulary"
+  },
+  "C120.4": {
+    "id": "c120-error-propagation",
+    "name": "Error propagation"
+  },
+  "C120.5": {
+    "id": "c120-resource-unwinding",
+    "name": "Resource unwinding"
+  },
+  "C120.6": {
+    "id": "c120-static-and-shared-linking",
+    "name": "Static and shared linking"
+  },
+  "C120.7": {
+    "id": "c120-compatibility",
+    "name": "Compatibility"
+  },
+  "C121.1": {
+    "id": "c121-a-useful-baseline",
+    "name": "A useful baseline"
+  },
+  "C121.2": {
+    "id": "c121-a-measurement-boundary",
+    "name": "A measurement boundary"
+  },
+  "C121.3": {
+    "id": "c121-a-falsifiable-prediction",
+    "name": "A falsifiable prediction"
+  },
+  "C121.4": {
+    "id": "c121-profiles-and-assembly",
+    "name": "Profiles and assembly"
+  },
+  "C121.5": {
+    "id": "c121-aliasing-contracts",
+    "name": "Aliasing contracts"
+  },
+  "C121.6": {
+    "id": "c121-allocation-strategy",
+    "name": "Allocation strategy"
+  },
+  "C121.7": {
+    "id": "c121-repeatability",
+    "name": "Repeatability"
+  },
+  "C122.1": {
+    "id": "c122-reading-from-the-boundary",
+    "name": "Reading from the boundary"
+  },
+  "C122.2": {
+    "id": "c122-characterization-tests",
+    "name": "Characterization tests"
+  },
+  "C122.3": {
+    "id": "c122-finding-the-seam",
+    "name": "Finding the seam"
+  },
+  "C122.4": {
+    "id": "c122-a-minimal-fix",
+    "name": "A minimal fix"
+  },
+  "C122.5": {
+    "id": "c122-incremental-refactoring",
+    "name": "Incremental refactoring"
+  },
+  "C122.6": {
+    "id": "c122-reviewing-the-diff",
+    "name": "Reviewing the diff"
+  },
+  "C122.7": {
+    "id": "c122-deleting-an-abstraction",
+    "name": "Deleting an abstraction"
+  },
+  "C123.1": {
+    "id": "c123-specify-the-ledger",
+    "name": "Specify the ledger"
+  },
+  "C123.2": {
+    "id": "c123-a-sequential-reference",
+    "name": "A sequential reference"
+  },
+  "C123.3": {
+    "id": "c123-bounded-execution",
+    "name": "Bounded execution"
+  },
+  "C123.4": {
+    "id": "c123-overload-policy",
+    "name": "Overload policy"
+  },
+  "C123.5": {
+    "id": "c123-termination-protocol",
+    "name": "Termination protocol"
+  },
+  "C123.6": {
+    "id": "c123-independent-comparison",
+    "name": "Independent comparison"
+  },
+  "C123.7": {
+    "id": "c123-latency-accounting",
+    "name": "Latency accounting"
+  },
+  "C123.8": {
+    "id": "c123-a-design-defence",
+    "name": "A design defence"
+  },
+  "L101.1": {
+    "id": "l101-find-your-bearings",
+    "name": "Find your bearings"
+  },
+  "L101.2": {
+    "id": "l101-resolve-a-command",
+    "name": "Resolve a command"
+  },
+  "L101.3": {
+    "id": "l101-pass-arguments-intact",
+    "name": "Pass arguments intact"
+  },
+  "L101.4": {
+    "id": "l101-separate-streams",
+    "name": "Separate streams"
+  },
+  "L101.5": {
+    "id": "l101-inspect-a-pipeline",
+    "name": "Inspect a pipeline"
+  },
+  "L101.6": {
+    "id": "l101-count-available-cpus",
+    "name": "Count available CPUs"
+  },
+  "L101.7": {
+    "id": "l101-ask-the-right-manual",
+    "name": "Ask the right manual"
+  },
+  "L102.1": {
+    "id": "l102-walk-path-components",
+    "name": "Walk path components"
+  },
+  "L102.2": {
+    "id": "l102-identify-an-object",
+    "name": "Identify an object"
+  },
+  "L102.3": {
+    "id": "l102-follow-a-symbolic-link",
+    "name": "Follow a symbolic link"
+  },
+  "L102.4": {
+    "id": "l102-remove-a-name",
+    "name": "Remove a name"
+  },
+  "L102.5": {
+    "id": "l102-measure-sparse-data",
+    "name": "Measure sparse data"
+  },
+  "L102.6": {
+    "id": "l102-watch-timestamps",
+    "name": "Watch timestamps"
+  },
+  "L103.1": {
+    "id": "l103-resolve-credentials",
+    "name": "Resolve credentials"
+  },
+  "L103.2": {
+    "id": "l103-select-the-mode-class",
+    "name": "Select the mode class"
+  },
+  "L103.3": {
+    "id": "l103-separate-search-from-listing",
+    "name": "Separate search from listing"
+  },
+  "L103.4": {
+    "id": "l103-check-every-ancestor",
+    "name": "Check every ancestor"
+  },
+  "L103.5": {
+    "id": "l103-apply-a-creation-mask",
+    "name": "Apply a creation mask"
+  },
+  "L103.6": {
+    "id": "l103-separate-writing-from-unlinking",
+    "name": "Separate writing from unlinking"
+  },
+  "L103.7": {
+    "id": "l103-share-a-project-directory",
+    "name": "Share a project directory"
+  },
+  "L103.8": {
+    "id": "l103-test-the-sticky-bit",
+    "name": "Test the sticky bit"
+  },
+  "L104.1": {
+    "id": "l104-read-an-access-acl",
+    "name": "Read an access ACL"
+  },
+  "L104.2": {
+    "id": "l104-apply-the-acl-mask",
+    "name": "Apply the ACL mask"
+  },
+  "L104.3": {
+    "id": "l104-test-inheritance",
+    "name": "Test inheritance"
+  },
+  "L104.4": {
+    "id": "l104-distinguish-credential-ids",
+    "name": "Distinguish credential IDs"
+  },
+  "L104.5": {
+    "id": "l104-read-capability-sets",
+    "name": "Read capability sets"
+  },
+  "L104.6": {
+    "id": "l104-drop-a-privilege",
+    "name": "Drop a privilege"
+  },
+  "L104.7": {
+    "id": "l104-locate-the-decision",
+    "name": "Locate the decision"
+  },
+  "L105.1": {
+    "id": "l105-inspect-the-executable",
+    "name": "Inspect the executable"
+  },
+  "L105.2": {
+    "id": "l105-find-startup-code",
+    "name": "Find startup code"
+  },
+  "L105.3": {
+    "id": "l105-follow-a-library-call",
+    "name": "Follow a library call"
+  },
+  "L105.4": {
+    "id": "l105-decode-the-x86-64-abi",
+    "name": "Decode the x86-64 ABI"
+  },
+  "L105.5": {
+    "id": "l105-translate-errors",
+    "name": "Translate errors"
+  },
+  "L105.6": {
+    "id": "l105-find-a-fast-path",
+    "name": "Find a fast path"
+  },
+  "L105.7": {
+    "id": "l105-follow-kernel-entry",
+    "name": "Follow kernel entry"
+  },
+  "L106.1": {
+    "id": "l106-draw-the-references",
+    "name": "Draw the references"
+  },
+  "L106.2": {
+    "id": "l106-track-file-position",
+    "name": "Track file position"
+  },
+  "L106.3": {
+    "id": "l106-use-positional-i-o",
+    "name": "Use positional I/O"
+  },
+  "L106.4": {
+    "id": "l106-split-flags-by-owner",
+    "name": "Split flags by owner"
+  },
+  "L106.5": {
+    "id": "l106-handle-partial-transfers",
+    "name": "Handle partial transfers"
+  },
+  "L106.6": {
+    "id": "l106-reuse-a-number",
+    "name": "Reuse a number"
+  },
+  "L106.7": {
+    "id": "l106-follow-a-read",
+    "name": "Follow a read"
+  },
+  "L107.1": {
+    "id": "l107-fork-a-process",
+    "name": "Fork a process"
+  },
+  "L107.2": {
+    "id": "l107-trace-inherited-objects",
+    "name": "Trace inherited objects"
+  },
+  "L107.3": {
+    "id": "l107-replace-an-image",
+    "name": "Replace an image"
+  },
+  "L107.4": {
+    "id": "l107-report-launch-failure",
+    "name": "Report launch failure"
+  },
+  "L107.5": {
+    "id": "l107-decode-wait-status",
+    "name": "Decode wait status"
+  },
+  "L107.6": {
+    "id": "l107-observe-a-zombie",
+    "name": "Observe a zombie"
+  },
+  "L107.7": {
+    "id": "l107-read-the-lifecycle",
+    "name": "Read the lifecycle"
+  },
+  "L108.1": {
+    "id": "l108-predict-pipe-eof",
+    "name": "Predict pipe EOF"
+  },
+  "L108.2": {
+    "id": "l108-test-write-atomicity",
+    "name": "Test write atomicity"
+  },
+  "L108.3": {
+    "id": "l108-create-backpressure",
+    "name": "Create backpressure"
+  },
+  "L108.4": {
+    "id": "l108-compare-socket-types",
+    "name": "Compare socket types"
+  },
+  "L108.5": {
+    "id": "l108-pass-a-descriptor",
+    "name": "Pass a descriptor"
+  },
+  "L108.6": {
+    "id": "l108-share-a-mapping",
+    "name": "Share a mapping"
+  },
+  "L108.7": {
+    "id": "l108-drain-an-event-loop",
+    "name": "Drain an event loop"
+  },
+  "L109.1": {
+    "id": "l109-inspect-a-session",
+    "name": "Inspect a session"
+  },
+  "L109.2": {
+    "id": "l109-mask-and-deliver",
+    "name": "Mask and deliver"
+  },
+  "L109.3": {
+    "id": "l109-queue-real-time-signals",
+    "name": "Queue real-time signals"
+  },
+  "L109.4": {
+    "id": "l109-keep-handlers-small",
+    "name": "Keep handlers small"
+  },
+  "L109.5": {
+    "id": "l109-avoid-a-lost-wakeup",
+    "name": "Avoid a lost wakeup"
+  },
+  "L109.6": {
+    "id": "l109-handle-interruption",
+    "name": "Handle interruption"
+  },
+  "L109.7": {
+    "id": "l109-run-a-foreground-job",
+    "name": "Run a foreground job"
+  },
+  "L110.1": {
+    "id": "l110-locate-the-supervisor",
+    "name": "Locate the supervisor"
+  },
+  "L110.2": {
+    "id": "l110-define-a-service",
+    "name": "Define a service"
+  },
+  "L110.3": {
+    "id": "l110-read-dependency-edges",
+    "name": "Read dependency edges"
+  },
+  "L110.4": {
+    "id": "l110-prove-readiness",
+    "name": "Prove readiness"
+  },
+  "L110.5": {
+    "id": "l110-follow-one-invocation",
+    "name": "Follow one invocation"
+  },
+  "L110.6": {
+    "id": "l110-bound-retries",
+    "name": "Bound retries"
+  },
+  "L110.7": {
+    "id": "l110-stop-a-process-tree",
+    "name": "Stop a process tree"
+  },
+  "L111.1": {
+    "id": "l111-identify-tasks",
+    "name": "Identify tasks"
+  },
+  "L111.2": {
+    "id": "l111-map-storage",
+    "name": "Map storage"
+  },
+  "L111.3": {
+    "id": "l111-decode-clone-flags",
+    "name": "Decode clone flags"
+  },
+  "L111.4": {
+    "id": "l111-share-descriptors-deliberately",
+    "name": "Share descriptors deliberately"
+  },
+  "L111.5": {
+    "id": "l111-route-signals",
+    "name": "Route signals"
+  },
+  "L111.6": {
+    "id": "l111-own-thread-lifetime",
+    "name": "Own thread lifetime"
+  },
+  "L111.7": {
+    "id": "l111-inspect-teardown",
+    "name": "Inspect teardown"
+  },
+  "L112.1": {
+    "id": "l112-separate-fast-and-slow-paths",
+    "name": "Separate fast and slow paths"
+  },
+  "L112.2": {
+    "id": "l112-force-a-stale-expectation",
+    "name": "Force a stale expectation"
+  },
+  "L112.3": {
+    "id": "l112-force-a-queued-wait",
+    "name": "Force a queued wait"
+  },
+  "L112.4": {
+    "id": "l112-recheck-a-predicate",
+    "name": "Recheck a predicate"
+  },
+  "L112.5": {
+    "id": "l112-publish-data-safely",
+    "name": "Publish data safely"
+  },
+  "L112.6": {
+    "id": "l112-read-the-kernel-protocol",
+    "name": "Read the kernel protocol"
+  },
+  "L112.7": {
+    "id": "l112-compare-scopes",
+    "name": "Compare scopes"
+  },
+  "L113.1": {
+    "id": "l113-navigate-the-source",
+    "name": "Navigate the source"
+  },
+  "L113.2": {
+    "id": "l113-build-out-of-tree",
+    "name": "Build out of tree"
+  },
+  "L113.3": {
+    "id": "l113-construct-early-userspace",
+    "name": "Construct early userspace"
+  },
+  "L113.4": {
+    "id": "l113-walk-boot",
+    "name": "Walk boot"
+  },
+  "L113.5": {
+    "id": "l113-make-a-visible-change",
+    "name": "Make a visible change"
+  },
+  "L113.6": {
+    "id": "l113-stop-on-source",
+    "name": "Stop on source"
+  },
+  "L113.7": {
+    "id": "l113-recover-a-failed-boot",
+    "name": "Recover a failed boot"
+  },
+  "L114.1": {
+    "id": "l114-choose-an-instrument",
+    "name": "Choose an instrument"
+  },
+  "L114.2": {
+    "id": "l114-read-event-layouts",
+    "name": "Read event layouts"
+  },
+  "L114.3": {
+    "id": "l114-join-entry-and-return",
+    "name": "Join entry and return"
+  },
+  "L114.4": {
+    "id": "l114-track-asynchronous-work",
+    "name": "Track asynchronous work"
+  },
+  "L114.5": {
+    "id": "l114-check-trace-integrity",
+    "name": "Check trace integrity"
+  },
+  "L114.6": {
+    "id": "l114-add-instrumentation",
+    "name": "Add instrumentation"
+  },
+  "L114.7": {
+    "id": "l114-test-a-kernel-helper",
+    "name": "Test a kernel helper"
+  },
+  "L115.1": {
+    "id": "l115-match-the-build",
+    "name": "Match the build"
+  },
+  "L115.2": {
+    "id": "l115-use-kbuild",
+    "name": "Use Kbuild"
+  },
+  "L115.3": {
+    "id": "l115-control-initialization",
+    "name": "Control initialization"
+  },
+  "L115.4": {
+    "id": "l115-unwind-partial-setup",
+    "name": "Unwind partial setup"
+  },
+  "L115.5": {
+    "id": "l115-observe-lifecycle",
+    "name": "Observe lifecycle"
+  },
+  "L115.6": {
+    "id": "l115-diagnose-a-rejected-load",
+    "name": "Diagnose a rejected load"
+  },
+  "L115.7": {
+    "id": "l115-submit-a-tested-patch",
+    "name": "Submit a tested patch"
+  },
+  "L116.1": {
+    "id": "l116-select-a-clock",
+    "name": "Select a clock"
+  },
+  "L116.2": {
+    "id": "l116-measure-resolution",
+    "name": "Measure resolution"
+  },
+  "L116.3": {
+    "id": "l116-schedule-periodic-work",
+    "name": "Schedule periodic work"
+  },
+  "L116.4": {
+    "id": "l116-handle-interruption",
+    "name": "Handle interruption"
+  },
+  "L116.5": {
+    "id": "l116-account-for-overdue-ticks",
+    "name": "Account for overdue ticks"
+  },
+  "L116.6": {
+    "id": "l116-trace-timer-expiry",
+    "name": "Trace timer expiry"
+  },
+  "L117.1": {
+    "id": "l117-classify-task-states",
+    "name": "Classify task states"
+  },
+  "L117.2": {
+    "id": "l117-reconstruct-a-wakeup",
+    "name": "Reconstruct a wakeup"
+  },
+  "L117.3": {
+    "id": "l117-work-through-eevdf",
+    "name": "Work through EEVDF"
+  },
+  "L117.4": {
+    "id": "l117-change-cpu-share",
+    "name": "Change CPU share"
+  },
+  "L117.5": {
+    "id": "l117-track-migration",
+    "name": "Track migration"
+  },
+  "L117.6": {
+    "id": "l117-diagnose-inversion",
+    "name": "Diagnose inversion"
+  },
+  "L117.7": {
+    "id": "l117-check-a-scheduling-claim",
+    "name": "Check a scheduling claim"
+  },
+  "L118.1": {
+    "id": "l118-classify-context",
+    "name": "Classify context"
+  },
+  "L118.2": {
+    "id": "l118-protect-a-state-transition",
+    "name": "Protect a state transition"
+  },
+  "L118.3": {
+    "id": "l118-shorten-an-atomic-section",
+    "name": "Shorten an atomic section"
+  },
+  "L118.4": {
+    "id": "l118-order-multiple-locks",
+    "name": "Order multiple locks"
+  },
+  "L118.5": {
+    "id": "l118-wait-on-a-condition",
+    "name": "Wait on a condition"
+  },
+  "L118.6": {
+    "id": "l118-defer-work",
+    "name": "Defer work"
+  },
+  "L118.7": {
+    "id": "l118-check-memory-ordering",
+    "name": "Check memory ordering"
+  },
+  "L119.1": {
+    "id": "l119-draw-a-lifetime",
+    "name": "Draw a lifetime"
+  },
+  "L119.2": {
+    "id": "l119-start-with-ownership",
+    "name": "Start with ownership"
+  },
+  "L119.3": {
+    "id": "l119-publish-immutable-versions",
+    "name": "Publish immutable versions"
+  },
+  "L119.4": {
+    "id": "l119-bound-a-read-section",
+    "name": "Bound a read section"
+  },
+  "L119.5": {
+    "id": "l119-wait-for-readers",
+    "name": "Wait for readers"
+  },
+  "L119.6": {
+    "id": "l119-queue-retirement",
+    "name": "Queue retirement"
+  },
+  "L119.7": {
+    "id": "l119-retain-beyond-lookup",
+    "name": "Retain beyond lookup"
+  },
+  "L120.1": {
+    "id": "l120-read-a-memory-map",
+    "name": "Read a memory map"
+  },
+  "L120.2": {
+    "id": "l120-walk-a-page-table",
+    "name": "Walk a page table"
+  },
+  "L120.3": {
+    "id": "l120-separate-reserve-from-touch",
+    "name": "Separate reserve from touch"
+  },
+  "L120.4": {
+    "id": "l120-follow-a-fault",
+    "name": "Follow a fault"
+  },
+  "L120.5": {
+    "id": "l120-force-copy-on-write",
+    "name": "Force copy-on-write"
+  },
+  "L120.6": {
+    "id": "l120-invalidate-translations",
+    "name": "Invalidate translations"
+  },
+  "L120.7": {
+    "id": "l120-classify-fault-outcomes",
+    "name": "Classify fault outcomes"
+  },
+  "L121.1": {
+    "id": "l121-record-an-allocation-trace",
+    "name": "Record an allocation trace"
+  },
+  "L121.2": {
+    "id": "l121-find-backing-requests",
+    "name": "Find backing requests"
+  },
+  "L121.3": {
+    "id": "l121-build-a-small-arena",
+    "name": "Build a small arena"
+  },
+  "L121.4": {
+    "id": "l121-split-and-coalesce",
+    "name": "Split and coalesce"
+  },
+  "L121.5": {
+    "id": "l121-measure-fragmentation",
+    "name": "Measure fragmentation"
+  },
+  "L121.6": {
+    "id": "l121-see-retained-memory",
+    "name": "See retained memory"
+  },
+  "L121.7": {
+    "id": "l121-study-thread-local-reuse",
+    "name": "Study thread-local reuse"
+  },
+  "L122.1": {
+    "id": "l122-map-memory-topology",
+    "name": "Map memory topology"
+  },
+  "L122.2": {
+    "id": "l122-decode-buddy-orders",
+    "name": "Decode buddy orders"
+  },
+  "L122.3": {
+    "id": "l122-split-a-block",
+    "name": "Split a block"
+  },
+  "L122.4": {
+    "id": "l122-merge-buddies",
+    "name": "Merge buddies"
+  },
+  "L122.5": {
+    "id": "l122-follow-allocation",
+    "name": "Follow allocation"
+  },
+  "L122.6": {
+    "id": "l122-observe-a-real-request",
+    "name": "Observe a real request"
+  },
+  "L122.7": {
+    "id": "l122-explain-fragmentation",
+    "name": "Explain fragmentation"
+  },
+  "L123.1": {
+    "id": "l123-choose-an-api",
+    "name": "Choose an API"
+  },
+  "L123.2": {
+    "id": "l123-respect-sleep-constraints",
+    "name": "Respect sleep constraints"
+  },
+  "L123.3": {
+    "id": "l123-trace-slub",
+    "name": "Trace SLUB"
+  },
+  "L123.4": {
+    "id": "l123-inspect-a-cache",
+    "name": "Inspect a cache"
+  },
+  "L123.5": {
+    "id": "l123-exercise-failure-paths",
+    "name": "Exercise failure paths"
+  },
+  "L123.6": {
+    "id": "l123-check-lifetime",
+    "name": "Check lifetime"
+  },
+  "L124.1": {
+    "id": "l124-read-memory-accounts",
+    "name": "Read memory accounts"
+  },
+  "L124.2": {
+    "id": "l124-separate-page-types",
+    "name": "Separate page types"
+  },
+  "L124.3": {
+    "id": "l124-trace-reclaim",
+    "name": "Trace reclaim"
+  },
+  "L124.4": {
+    "id": "l124-measure-pressure",
+    "name": "Measure pressure"
+  },
+  "L124.5": {
+    "id": "l124-test-reuse-distance",
+    "name": "Test reuse distance"
+  },
+  "L124.6": {
+    "id": "l124-read-a-failure-record",
+    "name": "Read a failure record"
+  },
+  "L125.1": {
+    "id": "l125-read-a-mount-tree",
+    "name": "Read a mount tree"
+  },
+  "L125.2": {
+    "id": "l125-cover-a-directory",
+    "name": "Cover a directory"
+  },
+  "L125.3": {
+    "id": "l125-compare-a-bind-mount",
+    "name": "Compare a bind mount"
+  },
+  "L125.4": {
+    "id": "l125-walk-the-lookup-code",
+    "name": "Walk the lookup code"
+  },
+  "L125.5": {
+    "id": "l125-separate-vfs-objects",
+    "name": "Separate VFS objects"
+  },
+  "L125.6": {
+    "id": "l125-inspect-a-negative-lookup",
+    "name": "Inspect a negative lookup"
+  },
+  "L125.7": {
+    "id": "l125-implement-a-directory-walker",
+    "name": "Implement a directory walker"
+  },
+  "L126.1": {
+    "id": "l126-measure-cache-residency",
+    "name": "Measure cache residency"
+  },
+  "L126.2": {
+    "id": "l126-find-readahead",
+    "name": "Find readahead"
+  },
+  "L126.3": {
+    "id": "l126-trace-dirty-data",
+    "name": "Trace dirty data"
+  },
+  "L126.4": {
+    "id": "l126-track-block-work",
+    "name": "Track block work"
+  },
+  "L126.5": {
+    "id": "l126-compare-sync-policies",
+    "name": "Compare sync policies"
+  },
+  "L126.6": {
+    "id": "l126-check-direct-i-o",
+    "name": "Check direct I/O"
+  },
+  "L126.7": {
+    "id": "l126-calculate-queue-depth",
+    "name": "Calculate queue depth"
+  },
+  "L127.1": {
+    "id": "l127-separate-two-choices",
+    "name": "Separate two choices"
+  },
+  "L127.2": {
+    "id": "l127-track-ring-ownership",
+    "name": "Track ring ownership"
+  },
+  "L127.3": {
+    "id": "l127-tag-each-operation",
+    "name": "Tag each operation"
+  },
+  "L127.4": {
+    "id": "l127-handle-partial-results",
+    "name": "Handle partial results"
+  },
+  "L127.5": {
+    "id": "l127-bound-outstanding-work",
+    "name": "Bound outstanding work"
+  },
+  "L127.6": {
+    "id": "l127-race-cancellation",
+    "name": "Race cancellation"
+  },
+  "L127.7": {
+    "id": "l127-drain-on-shutdown",
+    "name": "Drain on shutdown"
+  },
+  "L127.8": {
+    "id": "l127-compare-equal-work",
+    "name": "Compare equal work"
+  },
+  "L128.1": {
+    "id": "l128-read-a-superblock",
+    "name": "Read a superblock"
+  },
+  "L128.2": {
+    "id": "l128-locate-a-block-group",
+    "name": "Locate a block group"
+  },
+  "L128.3": {
+    "id": "l128-decode-an-inode",
+    "name": "Decode an inode"
+  },
+  "L128.4": {
+    "id": "l128-walk-directory-records",
+    "name": "Walk directory records"
+  },
+  "L128.5": {
+    "id": "l128-follow-extents",
+    "name": "Follow extents"
+  },
+  "L128.6": {
+    "id": "l128-read-allocation-bitmaps",
+    "name": "Read allocation bitmaps"
+  },
+  "L128.7": {
+    "id": "l128-reject-unsupported-layouts",
+    "name": "Reject unsupported layouts"
+  },
+  "L129.1": {
+    "id": "l129-draw-an-update",
+    "name": "Draw an update"
+  },
+  "L129.2": {
+    "id": "l129-read-a-transaction",
+    "name": "Read a transaction"
+  },
+  "L129.3": {
+    "id": "l129-follow-a-sync-request",
+    "name": "Follow a sync request"
+  },
+  "L129.4": {
+    "id": "l129-order-an-application-save",
+    "name": "Order an application save"
+  },
+  "L129.5": {
+    "id": "l129-make-recovery-reproducible",
+    "name": "Make recovery reproducible"
+  },
+  "L129.6": {
+    "id": "l129-inspect-replay",
+    "name": "Inspect replay"
+  },
+  "L129.7": {
+    "id": "l129-validate-recovered-state",
+    "name": "Validate recovered state"
+  },
+  "L130.1": {
+    "id": "l130-bound-a-tmpfs",
+    "name": "Bound a tmpfs"
+  },
+  "L130.2": {
+    "id": "l130-compare-lifetimes",
+    "name": "Compare lifetimes"
+  },
+  "L130.3": {
+    "id": "l130-assemble-an-overlay",
+    "name": "Assemble an overlay"
+  },
+  "L130.4": {
+    "id": "l130-observe-copy-up",
+    "name": "Observe copy-up"
+  },
+  "L130.5": {
+    "id": "l130-explain-whiteouts",
+    "name": "Explain whiteouts"
+  },
+  "L130.6": {
+    "id": "l130-take-a-snapshot",
+    "name": "Take a snapshot"
+  },
+  "L130.7": {
+    "id": "l130-test-the-snapshot-boundary",
+    "name": "Test the snapshot boundary"
+  },
+  "L131.1": {
+    "id": "l131-register-a-device",
+    "name": "Register a device"
+  },
+  "L131.2": {
+    "id": "l131-own-per-open-state",
+    "name": "Own per-open state"
+  },
+  "L131.3": {
+    "id": "l131-copy-safely",
+    "name": "Copy safely"
+  },
+  "L131.4": {
+    "id": "l131-bound-the-queue",
+    "name": "Bound the queue"
+  },
+  "L131.5": {
+    "id": "l131-sleep-and-wake",
+    "name": "Sleep and wake"
+  },
+  "L131.6": {
+    "id": "l131-advertise-readiness",
+    "name": "Advertise readiness"
+  },
+  "L131.7": {
+    "id": "l131-tear-down-safely",
+    "name": "Tear down safely"
+  },
+  "L132.1": {
+    "id": "l132-discover-a-virtual-device",
+    "name": "Discover a virtual device"
+  },
+  "L132.2": {
+    "id": "l132-map-interrupt-context",
+    "name": "Map interrupt context"
+  },
+  "L132.3": {
+    "id": "l132-draw-dma-addresses",
+    "name": "Draw DMA addresses"
+  },
+  "L132.4": {
+    "id": "l132-track-ownership",
+    "name": "Track ownership"
+  },
+  "L132.5": {
+    "id": "l132-publish-descriptors",
+    "name": "Publish descriptors"
+  },
+  "L132.6": {
+    "id": "l132-follow-completion",
+    "name": "Follow completion"
+  },
+  "L132.7": {
+    "id": "l132-test-batching",
+    "name": "Test batching"
+  },
+  "L133.1": {
+    "id": "l133-read-the-private-topology",
+    "name": "Read the private topology"
+  },
+  "L133.2": {
+    "id": "l133-choose-a-route",
+    "name": "Choose a route"
+  },
+  "L133.3": {
+    "id": "l133-resolve-the-next-hop",
+    "name": "Resolve the next hop"
+  },
+  "L133.4": {
+    "id": "l133-follow-the-local-resolver",
+    "name": "Follow the local resolver"
+  },
+  "L133.5": {
+    "id": "l133-read-a-dns-exchange",
+    "name": "Read a DNS exchange"
+  },
+  "L133.6": {
+    "id": "l133-try-all-addresses",
+    "name": "Try all addresses"
+  },
+  "L133.7": {
+    "id": "l133-diagnose-a-bind-address",
+    "name": "Diagnose a bind address"
+  },
+  "L134.1": {
+    "id": "l134-trace-a-route",
+    "name": "Trace a route"
+  },
+  "L134.2": {
+    "id": "l134-follow-a-receive-path",
+    "name": "Follow a receive path"
+  },
+  "L134.3": {
+    "id": "l134-account-for-udp-loss",
+    "name": "Account for UDP loss"
+  },
+  "L134.4": {
+    "id": "l134-detect-truncation",
+    "name": "Detect truncation"
+  },
+  "L134.5": {
+    "id": "l134-observe-tcp-startup",
+    "name": "Observe TCP startup"
+  },
+  "L134.6": {
+    "id": "l134-test-tcp-framing",
+    "name": "Test TCP framing"
+  },
+  "L134.7": {
+    "id": "l134-separate-flow-from-congestion",
+    "name": "Separate flow from congestion"
+  },
+  "L134.8": {
+    "id": "l134-inspect-processing-load",
+    "name": "Inspect processing load"
+  },
+  "L135.1": {
+    "id": "l135-inventory-namespaces",
+    "name": "Inventory namespaces"
+  },
+  "L135.2": {
+    "id": "l135-create-a-pid-namespace",
+    "name": "Create a PID namespace"
+  },
+  "L135.3": {
+    "id": "l135-isolate-mounts",
+    "name": "Isolate mounts"
+  },
+  "L135.4": {
+    "id": "l135-map-user-ids",
+    "name": "Map user IDs"
+  },
+  "L135.5": {
+    "id": "l135-separate-networks",
+    "name": "Separate networks"
+  },
+  "L135.6": {
+    "id": "l135-budget-cpu-time",
+    "name": "Budget CPU time"
+  },
+  "L135.7": {
+    "id": "l135-bound-memory-safely",
+    "name": "Bound memory safely"
+  },
+  "L135.8": {
+    "id": "l135-trace-kernel-ownership",
+    "name": "Trace kernel ownership"
+  },
+  "L136.1": {
+    "id": "l136-locate-the-layers",
+    "name": "Locate the layers"
+  },
+  "L136.2": {
+    "id": "l136-create-a-vm",
+    "name": "Create a VM"
+  },
+  "L136.3": {
+    "id": "l136-prepare-a-vcpu",
+    "name": "Prepare a vCPU"
+  },
+  "L136.4": {
+    "id": "l136-translate-twice",
+    "name": "Translate twice"
+  },
+  "L136.5": {
+    "id": "l136-handle-guest-i-o",
+    "name": "Handle guest I/O"
+  },
+  "L136.6": {
+    "id": "l136-account-for-hidden-exits",
+    "name": "Account for hidden exits"
+  },
+  "L136.7": {
+    "id": "l136-trace-an-interrupt",
+    "name": "Trace an interrupt"
+  },
+  "L137.1": {
+    "id": "l137-freeze-the-symptom",
+    "name": "Freeze the symptom"
+  },
+  "L137.2": {
+    "id": "l137-build-a-baseline",
+    "name": "Build a baseline"
+  },
+  "L137.3": {
+    "id": "l137-generate-competing-hypotheses",
+    "name": "Generate competing hypotheses"
+  },
+  "L137.4": {
+    "id": "l137-trace-a-single-outlier",
+    "name": "Trace a single outlier"
+  },
+  "L137.5": {
+    "id": "l137-isolate-the-cause",
+    "name": "Isolate the cause"
+  },
+  "L137.6": {
+    "id": "l137-patch-the-right-layer",
+    "name": "Patch the right layer"
+  },
+  "L137.7": {
+    "id": "l137-review-correctness",
+    "name": "Review correctness"
+  },
+  "L137.8": {
+    "id": "l137-defend-the-result",
+    "name": "Defend the result"
+  },
+  "H101.1": {
+    "id": "h101-boolean-composition",
+    "name": "Boolean composition"
+  },
+  "H101.2": {
+    "id": "h101-signed-representations",
+    "name": "Signed representations"
+  },
+  "H101.3": {
+    "id": "h101-full-adder",
+    "name": "Full adder"
+  },
+  "H101.4": {
+    "id": "h101-overflow",
+    "name": "Overflow"
+  },
+  "H101.5": {
+    "id": "h101-clocked-updates",
+    "name": "Clocked updates"
+  },
+  "H101.6": {
+    "id": "h101-timing-budget",
+    "name": "Timing budget"
+  },
+  "H101.7": {
+    "id": "h101-finite-state-machines",
+    "name": "Finite state machines"
+  },
+  "H102.1": {
+    "id": "h102-cpu-identity",
+    "name": "CPU identity"
+  },
+  "H102.2": {
+    "id": "h102-sibling-sets",
+    "name": "Sibling sets"
+  },
+  "H102.3": {
+    "id": "h102-cache-sharing",
+    "name": "Cache sharing"
+  },
+  "H102.4": {
+    "id": "h102-allowed-placement",
+    "name": "Allowed placement"
+  },
+  "H102.5": {
+    "id": "h102-pair-classification",
+    "name": "Pair classification"
+  },
+  "H102.6": {
+    "id": "h102-observation-limits",
+    "name": "Observation limits"
+  },
+  "H103.1": {
+    "id": "h103-instruction-fields",
+    "name": "Instruction fields"
+  },
+  "H103.2": {
+    "id": "h103-immediate-extension",
+    "name": "Immediate extension"
+  },
+  "H103.3": {
+    "id": "h103-register-file",
+    "name": "Register file"
+  },
+  "H103.4": {
+    "id": "h103-load-and-store",
+    "name": "Load and store"
+  },
+  "H103.5": {
+    "id": "h103-branch-targets",
+    "name": "Branch targets"
+  },
+  "H103.6": {
+    "id": "h103-precise-faults",
+    "name": "Precise faults"
+  },
+  "H103.7": {
+    "id": "h103-isa-comparison",
+    "name": "ISA comparison"
+  },
+  "H104.1": {
+    "id": "h104-effective-addresses",
+    "name": "Effective addresses"
+  },
+  "H104.2": {
+    "id": "h104-argument-passing",
+    "name": "Argument passing"
+  },
+  "H104.3": {
+    "id": "h104-register-preservation",
+    "name": "Register preservation"
+  },
+  "H104.4": {
+    "id": "h104-stack-frames",
+    "name": "Stack frames"
+  },
+  "H104.5": {
+    "id": "h104-optimised-code",
+    "name": "Optimised code"
+  },
+  "H104.6": {
+    "id": "h104-relocations",
+    "name": "Relocations"
+  },
+  "H104.7": {
+    "id": "h104-unfamiliar-disassembly",
+    "name": "Unfamiliar disassembly"
+  },
+  "H105.1": {
+    "id": "h105-reference-workload",
+    "name": "Reference workload"
+  },
+  "H105.2": {
+    "id": "h105-elapsed-time",
+    "name": "Elapsed time"
+  },
+  "H105.3": {
+    "id": "h105-dead-work",
+    "name": "Dead work"
+  },
+  "H105.4": {
+    "id": "h105-warm-up-effects",
+    "name": "Warm-up effects"
+  },
+  "H105.5": {
+    "id": "h105-order-bias",
+    "name": "Order bias"
+  },
+  "H105.6": {
+    "id": "h105-placement-and-drift",
+    "name": "Placement and drift"
+  },
+  "H105.7": {
+    "id": "h105-transfer-test",
+    "name": "Transfer test"
+  },
+  "H106.1": {
+    "id": "h106-pipeline-occupancy",
+    "name": "Pipeline occupancy"
+  },
+  "H106.2": {
+    "id": "h106-data-forwarding",
+    "name": "Data forwarding"
+  },
+  "H106.3": {
+    "id": "h106-load-use-delay",
+    "name": "Load-use delay"
+  },
+  "H106.4": {
+    "id": "h106-structural-hazards",
+    "name": "Structural hazards"
+  },
+  "H106.5": {
+    "id": "h106-backpressure",
+    "name": "Backpressure"
+  },
+  "H106.6": {
+    "id": "h106-control-recovery",
+    "name": "Control recovery"
+  },
+  "H106.7": {
+    "id": "h106-latency-versus-rate",
+    "name": "Latency versus rate"
+  },
+  "H107.1": {
+    "id": "h107-dependence-graph",
+    "name": "Dependence graph"
+  },
+  "H107.2": {
+    "id": "h107-physical-renaming",
+    "name": "Physical renaming"
+  },
+  "H107.3": {
+    "id": "h107-issue-selection",
+    "name": "Issue selection"
+  },
+  "H107.4": {
+    "id": "h107-wakeup-and-bypass",
+    "name": "Wakeup and bypass"
+  },
+  "H107.5": {
+    "id": "h107-reorder-buffer",
+    "name": "Reorder buffer"
+  },
+  "H107.6": {
+    "id": "h107-precise-recovery",
+    "name": "Precise recovery"
+  },
+  "H107.7": {
+    "id": "h107-memory-dependence",
+    "name": "Memory dependence"
+  },
+  "H107.8": {
+    "id": "h107-instruction-level-parallelism",
+    "name": "Instruction-level parallelism"
+  },
+  "H108.1": {
+    "id": "h108-direction-prediction",
+    "name": "Direction prediction"
+  },
+  "H108.2": {
+    "id": "h108-history-patterns",
+    "name": "History patterns"
+  },
+  "H108.3": {
+    "id": "h108-target-prediction",
+    "name": "Target prediction"
+  },
+  "H108.4": {
+    "id": "h108-return-prediction",
+    "name": "Return prediction"
+  },
+  "H108.5": {
+    "id": "h108-wrong-path-work",
+    "name": "Wrong-path work"
+  },
+  "H108.6": {
+    "id": "h108-branchless-search",
+    "name": "Branchless search"
+  },
+  "H108.7": {
+    "id": "h108-host-controls",
+    "name": "Host controls"
+  },
+  "H109.1": {
+    "id": "h109-address-fields",
+    "name": "Address fields"
+  },
+  "H109.2": {
+    "id": "h109-replacement",
+    "name": "Replacement"
+  },
+  "H109.3": {
+    "id": "h109-miss-classification",
+    "name": "Miss classification"
+  },
+  "H109.4": {
+    "id": "h109-write-traffic",
+    "name": "Write traffic"
+  },
+  "H109.5": {
+    "id": "h109-dependent-loads",
+    "name": "Dependent loads"
+  },
+  "H109.6": {
+    "id": "h109-prefetch-and-overlap",
+    "name": "Prefetch and overlap"
+  },
+  "H109.7": {
+    "id": "h109-cache-aware-layout",
+    "name": "Cache-aware layout"
+  },
+  "H110.1": {
+    "id": "h110-page-arithmetic",
+    "name": "Page arithmetic"
+  },
+  "H110.2": {
+    "id": "h110-page-walks",
+    "name": "Page walks"
+  },
+  "H110.3": {
+    "id": "h110-access-checks",
+    "name": "Access checks"
+  },
+  "H110.4": {
+    "id": "h110-tlb-reach",
+    "name": "TLB reach"
+  },
+  "H110.5": {
+    "id": "h110-first-touch",
+    "name": "First touch"
+  },
+  "H110.6": {
+    "id": "h110-page-versus-set-conflicts",
+    "name": "Page versus set conflicts"
+  },
+  "H110.7": {
+    "id": "h110-large-mappings",
+    "name": "Large mappings"
+  },
+  "H111.1": {
+    "id": "h111-scope-selection",
+    "name": "Scope selection"
+  },
+  "H111.2": {
+    "id": "h111-counter-arithmetic",
+    "name": "Counter arithmetic"
+  },
+  "H111.3": {
+    "id": "h111-event-availability",
+    "name": "Event availability"
+  },
+  "H111.4": {
+    "id": "h111-sampling-profiles",
+    "name": "Sampling profiles"
+  },
+  "H111.5": {
+    "id": "h111-off-cpu-time",
+    "name": "Off-CPU time"
+  },
+  "H111.6": {
+    "id": "h111-amdahl-s-law",
+    "name": "Amdahl's law"
+  },
+  "H111.7": {
+    "id": "h111-observer-effects",
+    "name": "Observer effects"
+  },
+  "H112.1": {
+    "id": "h112-lane-mapping",
+    "name": "Lane mapping"
+  },
+  "H112.2": {
+    "id": "h112-dependence-analysis",
+    "name": "Dependence analysis"
+  },
+  "H112.3": {
+    "id": "h112-automatic-vectorisation",
+    "name": "Automatic vectorisation"
+  },
+  "H112.4": {
+    "id": "h112-explicit-vectors",
+    "name": "Explicit vectors"
+  },
+  "H112.5": {
+    "id": "h112-remainders",
+    "name": "Remainders"
+  },
+  "H112.6": {
+    "id": "h112-alignment-and-aliases",
+    "name": "Alignment and aliases"
+  },
+  "H112.7": {
+    "id": "h112-horizontal-reduction",
+    "name": "Horizontal reduction"
+  },
+  "H113.1": {
+    "id": "h113-representation",
+    "name": "Representation"
+  },
+  "H113.2": {
+    "id": "h113-precision-limits",
+    "name": "Precision limits"
+  },
+  "H113.3": {
+    "id": "h113-cancellation",
+    "name": "Cancellation"
+  },
+  "H113.4": {
+    "id": "h113-accumulation-order",
+    "name": "Accumulation order"
+  },
+  "H113.5": {
+    "id": "h113-stable-summation",
+    "name": "Stable summation"
+  },
+  "H113.6": {
+    "id": "h113-exceptional-inputs",
+    "name": "Exceptional inputs"
+  },
+  "H113.7": {
+    "id": "h113-reproducibility",
+    "name": "Reproducibility"
+  },
+  "H114.1": {
+    "id": "h114-matrix-indexing",
+    "name": "Matrix indexing"
+  },
+  "H114.2": {
+    "id": "h114-loop-ordering",
+    "name": "Loop ordering"
+  },
+  "H114.3": {
+    "id": "h114-cache-tiling",
+    "name": "Cache tiling"
+  },
+  "H114.4": {
+    "id": "h114-packing",
+    "name": "Packing"
+  },
+  "H114.5": {
+    "id": "h114-register-blocking",
+    "name": "Register blocking"
+  },
+  "H114.6": {
+    "id": "h114-roofline-reasoning",
+    "name": "Roofline reasoning"
+  },
+  "H114.7": {
+    "id": "h114-validation-and-tuning",
+    "name": "Validation and tuning"
+  },
+  "H115.1": {
+    "id": "h115-node-discovery",
+    "name": "Node discovery"
+  },
+  "H115.2": {
+    "id": "h115-first-touch-placement",
+    "name": "First-touch placement"
+  },
+  "H115.3": {
+    "id": "h115-local-and-remote-access",
+    "name": "Local and remote access"
+  },
+  "H115.4": {
+    "id": "h115-useful-bandwidth",
+    "name": "Useful bandwidth"
+  },
+  "H115.5": {
+    "id": "h115-saturation",
+    "name": "Saturation"
+  },
+  "H115.6": {
+    "id": "h115-partitioning",
+    "name": "Partitioning"
+  },
+  "H115.7": {
+    "id": "h115-placement-uncertainty",
+    "name": "Placement uncertainty"
+  },
+  "H116.1": {
+    "id": "h116-single-writer-invariant",
+    "name": "Single-writer invariant"
+  },
+  "H116.2": {
+    "id": "h116-ownership-transfers",
+    "name": "Ownership transfers"
+  },
+  "H116.3": {
+    "id": "h116-dirty-eviction",
+    "name": "Dirty eviction"
+  },
+  "H116.4": {
+    "id": "h116-true-versus-false-sharing",
+    "name": "True versus false sharing"
+  },
+  "H116.5": {
+    "id": "h116-layout-verification",
+    "name": "Layout verification"
+  },
+  "H116.6": {
+    "id": "h116-placement-control",
+    "name": "Placement control"
+  },
+  "H116.7": {
+    "id": "h116-protocol-inference",
+    "name": "Protocol inference"
+  },
+  "H117.1": {
+    "id": "h117-program-order",
+    "name": "Program order"
+  },
+  "H117.2": {
+    "id": "h117-store-buffers",
+    "name": "Store buffers"
+  },
+  "H117.3": {
+    "id": "h117-sequential-consistency",
+    "name": "Sequential consistency"
+  },
+  "H117.4": {
+    "id": "h117-release-and-acquire",
+    "name": "Release and acquire"
+  },
+  "H117.5": {
+    "id": "h117-relaxed-counters",
+    "name": "Relaxed counters"
+  },
+  "H117.6": {
+    "id": "h117-read-modify-write",
+    "name": "Read-modify-write"
+  },
+  "H117.7": {
+    "id": "h117-litmus-evidence",
+    "name": "Litmus evidence"
+  },
+  "H118.1": {
+    "id": "h118-static-partitioning",
+    "name": "Static partitioning"
+  },
+  "H118.2": {
+    "id": "h118-dynamic-scheduling",
+    "name": "Dynamic scheduling"
+  },
+  "H118.3": {
+    "id": "h118-thread-pools",
+    "name": "Thread pools"
+  },
+  "H118.4": {
+    "id": "h118-parallel-reduction",
+    "name": "Parallel reduction"
+  },
+  "H118.5": {
+    "id": "h118-load-imbalance",
+    "name": "Load imbalance"
+  },
+  "H118.6": {
+    "id": "h118-strong-scaling",
+    "name": "Strong scaling"
+  },
+  "H118.7": {
+    "id": "h118-weak-scaling",
+    "name": "Weak scaling"
+  },
+  "H119.1": {
+    "id": "h119-five-point-stencil",
+    "name": "Five-point stencil"
+  },
+  "H119.2": {
+    "id": "h119-time-step-isolation",
+    "name": "Time-step isolation"
+  },
+  "H119.3": {
+    "id": "h119-parallel-row-ownership",
+    "name": "Parallel row ownership"
+  },
+  "H119.4": {
+    "id": "h119-vectorised-interiors",
+    "name": "Vectorised interiors"
+  },
+  "H119.5": {
+    "id": "h119-numerical-checks",
+    "name": "Numerical checks"
+  },
+  "H119.6": {
+    "id": "h119-memory-placement",
+    "name": "Memory placement"
+  },
+  "H119.7": {
+    "id": "h119-scaling-diagnosis",
+    "name": "Scaling diagnosis"
+  },
+  "H120.1": {
+    "id": "h120-capacity-convention",
+    "name": "Capacity convention"
+  },
+  "H120.2": {
+    "id": "h120-wraparound",
+    "name": "Wraparound"
+  },
+  "H120.3": {
+    "id": "h120-publication-edge",
+    "name": "Publication edge"
+  },
+  "H120.4": {
+    "id": "h120-reuse-edge",
+    "name": "Reuse edge"
+  },
+  "H120.5": {
+    "id": "h120-progress-terms",
+    "name": "Progress terms"
+  },
+  "H120.6": {
+    "id": "h120-cache-traffic",
+    "name": "Cache traffic"
+  },
+  "H120.7": {
+    "id": "h120-batching",
+    "name": "Batching"
+  },
+  "H120.8": {
+    "id": "h120-stress-oracle",
+    "name": "Stress oracle"
+  },
+  "H121.1": {
+    "id": "h121-mutex-invariants",
+    "name": "Mutex invariants"
+  },
+  "H121.2": {
+    "id": "h121-lock-ordering",
+    "name": "Lock ordering"
+  },
+  "H121.3": {
+    "id": "h121-condition-variables",
+    "name": "Condition variables"
+  },
+  "H121.4": {
+    "id": "h121-compare-and-exchange",
+    "name": "Compare-and-exchange"
+  },
+  "H121.5": {
+    "id": "h121-aba-and-lifetimes",
+    "name": "ABA and lifetimes"
+  },
+  "H121.6": {
+    "id": "h121-reader-protection",
+    "name": "Reader protection"
+  },
+  "H121.7": {
+    "id": "h121-sharding",
+    "name": "Sharding"
+  },
+  "H122.1": {
+    "id": "h122-descriptor-ownership",
+    "name": "Descriptor ownership"
+  },
+  "H122.2": {
+    "id": "h122-short-transfers",
+    "name": "Short transfers"
+  },
+  "H122.3": {
+    "id": "h122-framing",
+    "name": "Framing"
+  },
+  "H122.4": {
+    "id": "h122-backpressure",
+    "name": "Backpressure"
+  },
+  "H122.5": {
+    "id": "h122-full-duplex-ipc",
+    "name": "Full-duplex IPC"
+  },
+  "H122.6": {
+    "id": "h122-scatter-and-gather",
+    "name": "Scatter and gather"
+  },
+  "H122.7": {
+    "id": "h122-process-cleanup",
+    "name": "Process cleanup"
+  },
+  "H123.1": {
+    "id": "h123-wire-contract",
+    "name": "Wire contract"
+  },
+  "H123.2": {
+    "id": "h123-connection-lifecycle",
+    "name": "Connection lifecycle"
+  },
+  "H123.3": {
+    "id": "h123-stream-parsing",
+    "name": "Stream parsing"
+  },
+  "H123.4": {
+    "id": "h123-half-close-handling",
+    "name": "Half-close handling"
+  },
+  "H123.5": {
+    "id": "h123-timeouts",
+    "name": "Timeouts"
+  },
+  "H123.6": {
+    "id": "h123-datagram-semantics",
+    "name": "Datagram semantics"
+  },
+  "H123.7": {
+    "id": "h123-connection-costs",
+    "name": "Connection costs"
+  },
+  "H124.1": {
+    "id": "h124-connection-state-machines",
+    "name": "Connection state machines"
+  },
+  "H124.2": {
+    "id": "h124-readiness",
+    "name": "Readiness"
+  },
+  "H124.3": {
+    "id": "h124-partial-writes",
+    "name": "Partial writes"
+  },
+  "H124.4": {
+    "id": "h124-edge-triggering",
+    "name": "Edge triggering"
+  },
+  "H124.5": {
+    "id": "h124-fairness-budgets",
+    "name": "Fairness budgets"
+  },
+  "H124.6": {
+    "id": "h124-watermarks",
+    "name": "Watermarks"
+  },
+  "H124.7": {
+    "id": "h124-descriptor-reuse",
+    "name": "Descriptor reuse"
+  },
+  "H124.8": {
+    "id": "h124-deadline-management",
+    "name": "Deadline management"
+  },
+  "H125.1": {
+    "id": "h125-address-domains",
+    "name": "Address domains"
+  },
+  "H125.2": {
+    "id": "h125-descriptor-ownership",
+    "name": "Descriptor ownership"
+  },
+  "H125.3": {
+    "id": "h125-ordering-boundaries",
+    "name": "Ordering boundaries"
+  },
+  "H125.4": {
+    "id": "h125-ring-exhaustion",
+    "name": "Ring exhaustion"
+  },
+  "H125.5": {
+    "id": "h125-flow-steering",
+    "name": "Flow steering"
+  },
+  "H125.6": {
+    "id": "h125-interrupt-moderation",
+    "name": "Interrupt moderation"
+  },
+  "H125.7": {
+    "id": "h125-buffer-lifetime",
+    "name": "Buffer lifetime"
+  },
+  "H125.8": {
+    "id": "h125-evidence-boundaries",
+    "name": "Evidence boundaries"
+  },
+  "H126.1": {
+    "id": "h126-timestamp-boundaries",
+    "name": "Timestamp boundaries"
+  },
+  "H126.2": {
+    "id": "h126-open-and-closed-loops",
+    "name": "Open and closed loops"
+  },
+  "H126.3": {
+    "id": "h126-percentile-arithmetic",
+    "name": "Percentile arithmetic"
+  },
+  "H126.4": {
+    "id": "h126-histogram-precision",
+    "name": "Histogram precision"
+  },
+  "H126.5": {
+    "id": "h126-conservation-of-work",
+    "name": "Conservation of work"
+  },
+  "H126.6": {
+    "id": "h126-capacity-knee",
+    "name": "Capacity knee"
+  },
+  "H126.7": {
+    "id": "h126-latency-decomposition",
+    "name": "Latency decomposition"
+  },
+  "H126.8": {
+    "id": "h126-tail-uncertainty",
+    "name": "Tail uncertainty"
+  },
+  "H127.1": {
+    "id": "h127-deterministic-oracle",
+    "name": "Deterministic oracle"
+  },
+  "H127.2": {
+    "id": "h127-ordered-acceptance",
+    "name": "Ordered acceptance"
+  },
+  "H127.3": {
+    "id": "h127-feed-integrity",
+    "name": "Feed integrity"
+  },
+  "H127.4": {
+    "id": "h127-hot-path-storage",
+    "name": "Hot-path storage"
+  },
+  "H127.5": {
+    "id": "h127-work-placement",
+    "name": "Work placement"
+  },
+  "H127.6": {
+    "id": "h127-bottleneck-removal",
+    "name": "Bottleneck removal"
+  },
+  "H127.7": {
+    "id": "h127-blind-replay",
+    "name": "Blind replay"
+  },
+  "H127.8": {
+    "id": "h127-independent-defence",
+    "name": "Independent defence"
+  },
+  "A101.1": {
+    "id": "a101-trace-a-loop",
+    "name": "Trace a loop"
+  },
+  "A101.2": {
+    "id": "a101-running-state",
+    "name": "Running state"
+  },
+  "A101.3": {
+    "id": "a101-longest-run",
+    "name": "Longest run"
+  },
+  "A101.4": {
+    "id": "a101-loop-invariant",
+    "name": "Loop invariant"
+  },
+  "A101.5": {
+    "id": "a101-in-place-compaction",
+    "name": "In-place compaction"
+  },
+  "A101.6": {
+    "id": "a101-operation-counts",
+    "name": "Operation counts"
+  },
+  "A102.1": {
+    "id": "a102-bounds-and-growth",
+    "name": "Bounds and growth"
+  },
+  "A102.2": {
+    "id": "a102-summations",
+    "name": "Summations"
+  },
+  "A102.3": {
+    "id": "a102-amortised-cost",
+    "name": "Amortised cost"
+  },
+  "A102.4": {
+    "id": "a102-invariants-and-termination",
+    "name": "Invariants and termination"
+  },
+  "A102.5": {
+    "id": "a102-bit-sets",
+    "name": "Bit sets"
+  },
+  "A102.6": {
+    "id": "a102-exhaustive-checkers",
+    "name": "Exhaustive checkers"
+  },
+  "A103.1": {
+    "id": "a103-half-open-intervals",
+    "name": "Half-open intervals"
+  },
+  "A103.2": {
+    "id": "a103-prefix-totals",
+    "name": "Prefix totals"
+  },
+  "A103.3": {
+    "id": "a103-difference-arrays",
+    "name": "Difference arrays"
+  },
+  "A103.4": {
+    "id": "a103-prefix-and-suffix",
+    "name": "Prefix and suffix"
+  },
+  "A103.5": {
+    "id": "a103-two-dimensional-prefixes",
+    "name": "Two-dimensional prefixes"
+  },
+  "A103.6": {
+    "id": "a103-algebraic-limits",
+    "name": "Algebraic limits"
+  },
+  "A104.1": {
+    "id": "a104-opposite-ends",
+    "name": "Opposite ends"
+  },
+  "A104.2": {
+    "id": "a104-duplicate-groups",
+    "name": "Duplicate groups"
+  },
+  "A104.3": {
+    "id": "a104-fixed-windows",
+    "name": "Fixed windows"
+  },
+  "A104.4": {
+    "id": "a104-variable-windows",
+    "name": "Variable windows"
+  },
+  "A104.5": {
+    "id": "a104-frequency-windows",
+    "name": "Frequency windows"
+  },
+  "A104.6": {
+    "id": "a104-exactly-k",
+    "name": "Exactly k"
+  },
+  "A105.1": {
+    "id": "a105-insertion-sort",
+    "name": "Insertion sort"
+  },
+  "A105.2": {
+    "id": "a105-stable-merge",
+    "name": "Stable merge"
+  },
+  "A105.3": {
+    "id": "a105-divide-and-conquer",
+    "name": "Divide and conquer"
+  },
+  "A105.4": {
+    "id": "a105-three-way-partition",
+    "name": "Three-way partition"
+  },
+  "A105.5": {
+    "id": "a105-order-statistics",
+    "name": "Order statistics"
+  },
+  "A105.6": {
+    "id": "a105-counting-and-radix-passes",
+    "name": "Counting and radix passes"
+  },
+  "A106.1": {
+    "id": "a106-lower-and-upper-bounds",
+    "name": "Lower and upper bounds"
+  },
+  "A106.2": {
+    "id": "a106-interval-contracts",
+    "name": "Interval contracts"
+  },
+  "A106.3": {
+    "id": "a106-search-over-answers",
+    "name": "Search over answers"
+  },
+  "A106.4": {
+    "id": "a106-last-feasible-value",
+    "name": "Last feasible value"
+  },
+  "A106.5": {
+    "id": "a106-broken-monotonicity",
+    "name": "Broken monotonicity"
+  },
+  "A106.6": {
+    "id": "a106-two-array-partition",
+    "name": "Two-array partition"
+  },
+  "A107.1": {
+    "id": "a107-frequency-maps",
+    "name": "Frequency maps"
+  },
+  "A107.2": {
+    "id": "a107-hash-collisions",
+    "name": "Hash collisions"
+  },
+  "A107.3": {
+    "id": "a107-open-addressing",
+    "name": "Open addressing"
+  },
+  "A107.4": {
+    "id": "a107-load-factor",
+    "name": "Load factor"
+  },
+  "A107.5": {
+    "id": "a107-prefix-frequencies",
+    "name": "Prefix frequencies"
+  },
+  "A107.6": {
+    "id": "a107-earliest-occurrence",
+    "name": "Earliest occurrence"
+  },
+  "A108.1": {
+    "id": "a108-sentinels",
+    "name": "Sentinels"
+  },
+  "A108.2": {
+    "id": "a108-reversal",
+    "name": "Reversal"
+  },
+  "A108.3": {
+    "id": "a108-fast-and-slow-pointers",
+    "name": "Fast and slow pointers"
+  },
+  "A108.4": {
+    "id": "a108-stable-merge-by-relinking",
+    "name": "Stable merge by relinking"
+  },
+  "A108.5": {
+    "id": "a108-doubly-linked-splice",
+    "name": "Doubly linked splice"
+  },
+  "A108.6": {
+    "id": "a108-recency-index",
+    "name": "Recency index"
+  },
+  "A109.1": {
+    "id": "a109-nested-state",
+    "name": "Nested state"
+  },
+  "A109.2": {
+    "id": "a109-circular-queues",
+    "name": "Circular queues"
+  },
+  "A109.3": {
+    "id": "a109-two-stack-queue",
+    "name": "Two-stack queue"
+  },
+  "A109.4": {
+    "id": "a109-monotone-stack",
+    "name": "Monotone stack"
+  },
+  "A109.5": {
+    "id": "a109-sliding-maximum",
+    "name": "Sliding maximum"
+  },
+  "A109.6": {
+    "id": "a109-histogram-boundaries",
+    "name": "Histogram boundaries"
+  },
+  "A110.1": {
+    "id": "a110-heap-operations",
+    "name": "Heap operations"
+  },
+  "A110.2": {
+    "id": "a110-bounded-selection",
+    "name": "Bounded selection"
+  },
+  "A110.3": {
+    "id": "a110-multiway-merge",
+    "name": "Multiway merge"
+  },
+  "A110.4": {
+    "id": "a110-two-heaps",
+    "name": "Two heaps"
+  },
+  "A110.5": {
+    "id": "a110-endpoint-ordering",
+    "name": "Endpoint ordering"
+  },
+  "A110.6": {
+    "id": "a110-lazy-deletion",
+    "name": "Lazy deletion"
+  },
+  "A111.1": {
+    "id": "a111-call-frames",
+    "name": "Call frames"
+  },
+  "A111.2": {
+    "id": "a111-subsets",
+    "name": "Subsets"
+  },
+  "A111.3": {
+    "id": "a111-permutations",
+    "name": "Permutations"
+  },
+  "A111.4": {
+    "id": "a111-choose-and-undo",
+    "name": "Choose and undo"
+  },
+  "A111.5": {
+    "id": "a111-constraint-ordering",
+    "name": "Constraint ordering"
+  },
+  "A111.6": {
+    "id": "a111-branch-and-bound",
+    "name": "Branch and bound"
+  },
+  "A112.1": {
+    "id": "a112-traversal-order",
+    "name": "Traversal order"
+  },
+  "A112.2": {
+    "id": "a112-search-tree-invariant",
+    "name": "Search-tree invariant"
+  },
+  "A112.3": {
+    "id": "a112-subtree-summary",
+    "name": "Subtree summary"
+  },
+  "A112.4": {
+    "id": "a112-lowest-common-ancestor",
+    "name": "Lowest common ancestor"
+  },
+  "A112.5": {
+    "id": "a112-rotations",
+    "name": "Rotations"
+  },
+  "A112.6": {
+    "id": "a112-avl-insertion",
+    "name": "AVL insertion"
+  },
+  "A112.7": {
+    "id": "a112-repeated-ancestry-queries",
+    "name": "Repeated ancestry queries"
+  },
+  "A113.1": {
+    "id": "a113-graph-representations",
+    "name": "Graph representations"
+  },
+  "A113.2": {
+    "id": "a113-breadth-first-search",
+    "name": "Breadth-first search"
+  },
+  "A113.3": {
+    "id": "a113-multi-source-search",
+    "name": "Multi-source search"
+  },
+  "A113.4": {
+    "id": "a113-depth-first-search",
+    "name": "Depth-first search"
+  },
+  "A113.5": {
+    "id": "a113-topological-sorting",
+    "name": "Topological sorting"
+  },
+  "A113.6": {
+    "id": "a113-expanded-state",
+    "name": "Expanded state"
+  },
+  "A114.1": {
+    "id": "a114-disjoint-sets",
+    "name": "Disjoint sets"
+  },
+  "A114.2": {
+    "id": "a114-spanning-trees",
+    "name": "Spanning trees"
+  },
+  "A114.3": {
+    "id": "a114-bridges",
+    "name": "Bridges"
+  },
+  "A114.4": {
+    "id": "a114-strong-components",
+    "name": "Strong components"
+  },
+  "A114.5": {
+    "id": "a114-offline-deletions",
+    "name": "Offline deletions"
+  },
+  "A115.1": {
+    "id": "a115-zero-one-lengths",
+    "name": "Zero-one lengths"
+  },
+  "A115.2": {
+    "id": "a115-dijkstra-s-algorithm",
+    "name": "Dijkstra's algorithm"
+  },
+  "A115.3": {
+    "id": "a115-negative-edges",
+    "name": "Negative edges"
+  },
+  "A115.4": {
+    "id": "a115-all-pairs-paths",
+    "name": "All-pairs paths"
+  },
+  "A115.5": {
+    "id": "a115-bipartite-matching",
+    "name": "Bipartite matching"
+  },
+  "A115.6": {
+    "id": "a115-residual-networks",
+    "name": "Residual networks"
+  },
+  "A116.1": {
+    "id": "a116-exchange-proof",
+    "name": "Exchange proof"
+  },
+  "A116.2": {
+    "id": "a116-counterexample-search",
+    "name": "Counterexample search"
+  },
+  "A116.3": {
+    "id": "a116-interval-coverage",
+    "name": "Interval coverage"
+  },
+  "A116.4": {
+    "id": "a116-optimal-merging",
+    "name": "Optimal merging"
+  },
+  "A116.5": {
+    "id": "a116-deadline-scheduling",
+    "name": "Deadline scheduling"
+  },
+  "A116.6": {
+    "id": "a116-where-greed-fails",
+    "name": "Where greed fails"
+  },
+  "A117.1": {
+    "id": "a117-trie-paths",
+    "name": "Trie paths"
+  },
+  "A117.2": {
+    "id": "a117-prefix-function",
+    "name": "Prefix function"
+  },
+  "A117.3": {
+    "id": "a117-kmp-streaming",
+    "name": "KMP streaming"
+  },
+  "A117.4": {
+    "id": "a117-z-algorithm",
+    "name": "Z algorithm"
+  },
+  "A117.5": {
+    "id": "a117-rolling-hashes",
+    "name": "Rolling hashes"
+  },
+  "A117.6": {
+    "id": "a117-multi-pattern-matching",
+    "name": "Multi-pattern matching"
+  },
+  "A118.1": {
+    "id": "a118-rank-compression",
+    "name": "Rank compression"
+  },
+  "A118.2": {
+    "id": "a118-fenwick-tree",
+    "name": "Fenwick tree"
+  },
+  "A118.3": {
+    "id": "a118-segment-tree",
+    "name": "Segment tree"
+  },
+  "A118.4": {
+    "id": "a118-associativity",
+    "name": "Associativity"
+  },
+  "A118.5": {
+    "id": "a118-lazy-propagation",
+    "name": "Lazy propagation"
+  },
+  "A118.6": {
+    "id": "a118-order-statistics",
+    "name": "Order statistics"
+  },
+  "A119.1": {
+    "id": "a119-fixed-step-recurrences",
+    "name": "Fixed-step recurrences"
+  },
+  "A119.2": {
+    "id": "a119-state-and-sufficiency",
+    "name": "State and sufficiency"
+  },
+  "A119.3": {
+    "id": "a119-top-down-recursion-and-memoization",
+    "name": "Top-down recursion and memoization"
+  },
+  "A119.4": {
+    "id": "a119-bottom-up-tabulation",
+    "name": "Bottom-up tabulation"
+  },
+  "A119.5": {
+    "id": "a119-rolling-array",
+    "name": "Rolling array"
+  },
+  "A119.6": {
+    "id": "a119-objective-changes",
+    "name": "Objective changes"
+  },
+  "A119.7": {
+    "id": "a119-path-reconstruction",
+    "name": "Path reconstruction"
+  },
+  "A120.1": {
+    "id": "a120-take-or-skip",
+    "name": "Take or skip"
+  },
+  "A120.2": {
+    "id": "a120-circular-boundary",
+    "name": "Circular boundary"
+  },
+  "A120.3": {
+    "id": "a120-decode-counts",
+    "name": "Decode counts"
+  },
+  "A120.4": {
+    "id": "a120-weighted-scheduling",
+    "name": "Weighted scheduling"
+  },
+  "A120.5": {
+    "id": "a120-finite-state-dp",
+    "name": "Finite-state DP"
+  },
+  "A120.6": {
+    "id": "a120-counting-optima",
+    "name": "Counting optima"
+  },
+  "A121.1": {
+    "id": "a121-subset-sum",
+    "name": "Subset sum"
+  },
+  "A121.2": {
+    "id": "a121-zero-one-knapsack",
+    "name": "Zero-one knapsack"
+  },
+  "A121.3": {
+    "id": "a121-unbounded-supply",
+    "name": "Unbounded supply"
+  },
+  "A121.4": {
+    "id": "a121-combinations-versus-orders",
+    "name": "Combinations versus orders"
+  },
+  "A121.5": {
+    "id": "a121-bounded-multiplicities",
+    "name": "Bounded multiplicities"
+  },
+  "A121.6": {
+    "id": "a121-pseudo-polynomial-time",
+    "name": "Pseudo-polynomial time"
+  },
+  "A122.1": {
+    "id": "a122-grid-paths",
+    "name": "Grid paths"
+  },
+  "A122.2": {
+    "id": "a122-cost-grids",
+    "name": "Cost grids"
+  },
+  "A122.3": {
+    "id": "a122-longest-common-subsequence",
+    "name": "Longest common subsequence"
+  },
+  "A122.4": {
+    "id": "a122-edit-distance",
+    "name": "Edit distance"
+  },
+  "A122.5": {
+    "id": "a122-rolling-rows",
+    "name": "Rolling rows"
+  },
+  "A122.6": {
+    "id": "a122-interleaving-strings",
+    "name": "Interleaving strings"
+  },
+  "A123.1": {
+    "id": "a123-quadratic-lis",
+    "name": "Quadratic LIS"
+  },
+  "A123.2": {
+    "id": "a123-minimum-tails",
+    "name": "Minimum tails"
+  },
+  "A123.3": {
+    "id": "a123-strict-versus-nondecreasing",
+    "name": "Strict versus nondecreasing"
+  },
+  "A123.4": {
+    "id": "a123-counting-chains",
+    "name": "Counting chains"
+  },
+  "A123.5": {
+    "id": "a123-two-dimensional-nesting",
+    "name": "Two-dimensional nesting"
+  },
+  "A123.6": {
+    "id": "a123-bitonic-patterns",
+    "name": "Bitonic patterns"
+  },
+  "A124.1": {
+    "id": "a124-interval-order",
+    "name": "Interval order"
+  },
+  "A124.2": {
+    "id": "a124-matrix-chains",
+    "name": "Matrix chains"
+  },
+  "A124.3": {
+    "id": "a124-cut-costs",
+    "name": "Cut costs"
+  },
+  "A124.4": {
+    "id": "a124-last-operation",
+    "name": "Last operation"
+  },
+  "A124.5": {
+    "id": "a124-palindrome-decisions",
+    "name": "Palindrome decisions"
+  },
+  "A124.6": {
+    "id": "a124-optimal-opponents",
+    "name": "Optimal opponents"
+  },
+  "A125.1": {
+    "id": "a125-dag-paths",
+    "name": "DAG paths"
+  },
+  "A125.2": {
+    "id": "a125-subtree-states",
+    "name": "Subtree states"
+  },
+  "A125.3": {
+    "id": "a125-tree-matching",
+    "name": "Tree matching"
+  },
+  "A125.4": {
+    "id": "a125-rerooting",
+    "name": "Rerooting"
+  },
+  "A125.5": {
+    "id": "a125-excluding-one-child",
+    "name": "Excluding one child"
+  },
+  "A126.1": {
+    "id": "a126-masks-and-submasks",
+    "name": "Masks and submasks"
+  },
+  "A126.2": {
+    "id": "a126-assignment-dp",
+    "name": "Assignment DP"
+  },
+  "A126.3": {
+    "id": "a126-travelling-routes",
+    "name": "Travelling routes"
+  },
+  "A126.4": {
+    "id": "a126-subset-partition",
+    "name": "Subset partition"
+  },
+  "A126.5": {
+    "id": "a126-profile-dp",
+    "name": "Profile DP"
+  },
+  "A126.6": {
+    "id": "a126-state-budgets",
+    "name": "State budgets"
+  },
+  "A127.1": {
+    "id": "a127-tight-prefixes",
+    "name": "Tight prefixes"
+  },
+  "A127.2": {
+    "id": "a127-leading-zeros",
+    "name": "Leading zeros"
+  },
+  "A127.3": {
+    "id": "a127-remainder-state",
+    "name": "Remainder state"
+  },
+  "A127.4": {
+    "id": "a127-automaton-state",
+    "name": "Automaton state"
+  },
+  "A127.5": {
+    "id": "a127-inclusive-ranges",
+    "name": "Inclusive ranges"
+  },
+  "A127.6": {
+    "id": "a127-unranking",
+    "name": "Unranking"
+  },
+  "A128.1": {
+    "id": "a128-signed-windows-revisited",
+    "name": "Signed windows revisited"
+  },
+  "A128.2": {
+    "id": "a128-dominance-deque",
+    "name": "Dominance deque"
+  },
+  "A128.3": {
+    "id": "a128-bounded-jumps",
+    "name": "Bounded jumps"
+  },
+  "A128.4": {
+    "id": "a128-weighted-chains",
+    "name": "Weighted chains"
+  },
+  "A128.5": {
+    "id": "a128-partition-optimisation",
+    "name": "Partition optimisation"
+  },
+  "A128.6": {
+    "id": "a128-invalid-optimisation",
+    "name": "Invalid optimisation"
+  },
+  "A129.1": {
+    "id": "a129-timed-routes",
+    "name": "Timed routes"
+  },
+  "A129.2": {
+    "id": "a129-resource-assignment",
+    "name": "Resource assignment"
+  },
+  "A129.3": {
+    "id": "a129-two-travellers",
+    "name": "Two travellers"
+  },
+  "A129.4": {
+    "id": "a129-budgeted-scheduling",
+    "name": "Budgeted scheduling"
+  },
+  "A129.5": {
+    "id": "a129-online-event-order",
+    "name": "Online event order"
+  },
+  "A130.1": {
+    "id": "a130-clarify-the-contract",
+    "name": "Clarify the contract"
+  },
+  "A130.2": {
+    "id": "a130-choose-a-strategy",
+    "name": "Choose a strategy"
+  },
+  "A130.3": {
+    "id": "a130-implement-under-time",
+    "name": "Implement under time"
+  },
+  "A130.4": {
+    "id": "a130-hard-combination",
+    "name": "Hard combination"
+  },
+  "A130.5": {
+    "id": "a130-systems-variant",
+    "name": "Systems variant"
+  },
+  "A130.6": {
+    "id": "a130-postmortem",
+    "name": "Postmortem"
+  }
+}

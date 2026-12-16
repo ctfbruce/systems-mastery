@@ -1,0 +1,821 @@
+[
+  {
+    "id": "snapshot",
+    "version": 1,
+    "title": "The frozen counter",
+    "skill": "C101.3",
+    "evidence": {
+      "C101.3": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "In C, int a=4; int b=a++; b+=a; What is b now?",
+    "choices": [
+      "8",
+      "9",
+      "10"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "The post-increment yields 4. The next statement adds 5.",
+    "variants": [
+      "snapshot-pre"
+    ]
+  },
+  {
+    "id": "snapshot-pre",
+    "version": 1,
+    "title": "A second counter",
+    "skill": "C101.3",
+    "evidence": {
+      "C101.3": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "In C, int a=6; int b=++a; a=0; What is b now?",
+    "choices": [
+      "6",
+      "7",
+      "0"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "The prefix increment yields 7. Assigning a later leaves b unchanged.",
+    "variants": [
+      "snapshot"
+    ]
+  },
+  {
+    "id": "short-test",
+    "version": 1,
+    "title": "An empty batch",
+    "skill": "C101.7",
+    "evidence": {
+      "C101.7": [
+        "understanding"
+      ]
+    },
+    "type": "Recall",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Which test safely checks for an even split of 17 items among d workers when d might be zero?",
+    "choices": [
+      "17%d == 0 && d",
+      "d && 17%d == 0",
+      "d || 17%d == 0"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "Logical AND skips its right operand when the first test is false."
+  },
+  {
+    "id": "step-six",
+    "version": 1,
+    "title": "Count the routes",
+    "skill": "A119.1",
+    "evidence": {
+      "A119.1": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Jumps of 1 or 3 are legal. How many ordered routes lead from 0 to 6?",
+    "choices": [
+      "5",
+      "6",
+      "7"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "The last jump starts on 5 or 3. Add four routes and two routes.",
+    "lecture": "A119",
+    "variants": [
+      "step-seven"
+    ]
+  },
+  {
+    "id": "step-seven",
+    "version": 1,
+    "title": "The overwritten slot",
+    "skill": "A119.5",
+    "evidence": {
+      "A119.5": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "For jumps of 1 or 3, which pair of values must be read before slot 7 % 3 is overwritten with W(7)?",
+    "choices": [
+      "6 and 4",
+      "6 and 3",
+      "4 and 3"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "W(6) is 6 and W(4) is 3. Slot 1 still holds W(4).",
+    "lecture": "A119"
+  },
+  {
+    "id": "shared-read",
+    "version": 1,
+    "title": "Follow three reads",
+    "skill": "L106.2",
+    "evidence": {
+      "L106.2": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Open ABCDEFG as a, duplicate a to b, then open it again as c. Read a byte each from a, b and c. What prints?",
+    "choices": [
+      "AAA",
+      "ABA",
+      "ABC"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "a and b share a position. c starts at zero.",
+    "lecture": "L106",
+    "variants": [
+      "positioned-read"
+    ]
+  },
+  {
+    "id": "positioned-read",
+    "version": 1,
+    "title": "A peek and a read",
+    "skill": "L106.3",
+    "evidence": {
+      "L106.3": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Open ABCDEFG as a, duplicate a to b. Read one byte from a, pread one from b at offset 5, then read one from b. What prints?",
+    "choices": [
+      "AFG",
+      "AFB",
+      "AFA"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "The positional read returns F and leaves the shared offset at 1.",
+    "lecture": "L106"
+  },
+  {
+    "id": "line-states",
+    "version": 1,
+    "title": "Permission to read",
+    "skill": "H116.1",
+    "evidence": {
+      "H116.1": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "A reads a cold line, B reads it, then A writes. What are the final states (A,B) in the two-core MESI model?",
+    "choices": [
+      "E,I",
+      "M,I",
+      "M,S"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "The second read shares the line. A write then requires invalidating B.",
+    "lecture": "H116",
+    "variants": [
+      "line-dirty"
+    ]
+  },
+  {
+    "id": "line-dirty",
+    "version": 1,
+    "title": "Follow a dirty word",
+    "skill": "H116.3",
+    "evidence": {
+      "H116.3": [
+        "tracing"
+      ]
+    },
+    "type": "Prediction",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "A sets x to 1. B gets the dirty line directly, sets neighbouring y to 2, then evicts. What is in backing memory?",
+    "choices": [
+      "0,2",
+      "1,2",
+      "1,0"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "A transfers the latest whole line. B writes both words back.",
+    "lecture": "H116"
+  },
+  {
+    "id": "xor-row",
+    "version": 1,
+    "title": "Two switches",
+    "skill": "H101.1",
+    "evidence": {
+      "H101.1": [
+        "recall"
+      ]
+    },
+    "type": "Recall",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Which gate lights exactly when its inputs differ?",
+    "choices": [
+      "OR",
+      "XOR",
+      "NAND"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "XOR is true on 01 and 10 alone."
+  },
+  {
+    "id": "path-command",
+    "version": 1,
+    "title": "A command by name",
+    "skill": "L101.2",
+    "evidence": {
+      "L101.2": [
+        "recall"
+      ]
+    },
+    "type": "Recall",
+    "kind": "quiz",
+    "minutes": 1,
+    "prompt": "Which Bash command lists every way that the name echo resolves?",
+    "choices": [
+      "pwd",
+      "type -a echo",
+      "echo $0"
+    ],
+    "answer": 1,
+    "hints": [
+      "Trace the smallest possible instance first."
+    ],
+    "explain": "type -a includes the builtin and executables on the search path."
+  },
+  {
+    "id": "step-count",
+    "skill": "A119.1",
+    "title": "The last landing",
+    "minutes": 18,
+    "version": 1,
+    "prompt": "Write int solve(int n). Count ordered routes from 0 to n with jumps of 1 or 3. Count the empty route. Inputs run from 0 to 20.",
+    "starter": "int solve(int n) {\n    return 0;\n}\n",
+    "solution": "int solve(int n) {\n    int w[21]={1};\n    for (int i=1; i<=n; ++i) w[i]=w[i-1]+(i>=3 ? w[i-3] : 0);\n    return w[n];\n}\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "Six",
+        "6",
+        "6"
+      ],
+      [
+        "Base",
+        "0",
+        "1"
+      ]
+    ],
+    "examples": [
+      [
+        "Six",
+        "6",
+        "6"
+      ]
+    ],
+    "hints": [
+      "Classify routes by the final jump.",
+      "Set the base count to one before the loop."
+    ],
+    "explain": "The two final jumps partition the routes. Each predecessor has already been counted.",
+    "generator": "steps",
+    "kind": "code",
+    "type": "Function",
+    "evidence": {
+      "A119.1": [
+        "implementation"
+      ]
+    },
+    "lecture": "A119",
+    "variants": [
+      "stride-count"
+    ],
+    "difficulty": "Intermediate"
+  },
+  {
+    "id": "stride-count",
+    "skill": "A119.1",
+    "title": "Two staircases",
+    "minutes": 18,
+    "version": 1,
+    "prompt": "Write int solve(int n). Count ordered routes from 0 to n with jumps of 1 or 2. Count the empty route. Inputs run from 0 to 20.",
+    "starter": "int solve(int n) {\n    return 0;\n}\n",
+    "solution": "int solve(int n) {\n    int w[21]={1};\n    for (int i=1; i<=n; ++i) w[i]=w[i-1]+(i>=2 ? w[i-2] : 0);\n    return w[n];\n}\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "Six",
+        "6",
+        "13"
+      ],
+      [
+        "Base",
+        "0",
+        "1"
+      ]
+    ],
+    "examples": [
+      [
+        "Six",
+        "6",
+        "13"
+      ]
+    ],
+    "hints": [
+      "Classify routes by the final jump.",
+      "Set the base count to one before the loop."
+    ],
+    "explain": "The two final jumps partition the routes. Each predecessor has already been counted.",
+    "generator": "stride",
+    "kind": "code",
+    "type": "Function",
+    "evidence": {
+      "A119.1": [
+        "implementation"
+      ]
+    },
+    "lecture": "A119",
+    "variants": [
+      "step-count"
+    ],
+    "difficulty": "Intermediate"
+  },
+  {
+    "id": "first-slot",
+    "skill": "A106.1",
+    "title": "An insertion point",
+    "minutes": 20,
+    "version": 1,
+    "prompt": "Write int locate(const int *a, int n, int k). Return the first index with value at least k in a nondecreasing array. Return n if absent. Input is n, k, then n values. 0 ≤ n ≤ 128. Aim for logarithmic time. Checks verify results only.",
+    "starter": "int locate(const int *a, int n, int k) {\n    return n;\n}\n",
+    "solution": "int locate(const int *a, int n, int k) {\n    int l=0,r=n;\n    while(l<r) {\n        int m=l+(r-l)/2;\n        if (a[m]<k) l=m+1; else r=m;\n    }\n    return l;\n}\n",
+    "harness": "#include <stdio.h>\nint main(void){int n,k,a[128]; if(scanf(\"%d%d\",&n,&k)!=2||n<0||n>128)return 1;for(int i=0;i<n;++i)if(scanf(\"%d\",a+i)!=1)return 1;printf(\"%d\\n\",locate(a,n,k));}",
+    "cases": [
+      [
+        "Ties",
+        "4 2 1 2 2 9",
+        "1"
+      ],
+      [
+        "Empty",
+        "0 3",
+        "0"
+      ]
+    ],
+    "examples": [
+      [
+        "Ties",
+        "4 2 1 2 2 9",
+        "1"
+      ]
+    ],
+    "hints": [
+      "Keep a half-open range.",
+      "Every iteration must discard the midpoint or move the right boundary to it."
+    ],
+    "explain": "The prefix ending just before l fails the predicate. The suffix at r satisfies it.",
+    "generator": "bounds",
+    "kind": "code",
+    "type": "Function",
+    "evidence": {
+      "A106.1": [
+        "implementation"
+      ]
+    },
+    "difficulty": "Intermediate",
+    "variants": [
+      "last-slot"
+    ]
+  },
+  {
+    "id": "last-slot",
+    "skill": "A106.1",
+    "title": "Overtaking ties",
+    "minutes": 20,
+    "version": 1,
+    "prompt": "Write int locate(const int *a, int n, int k). Return the first index with value strictly greater than k in a nondecreasing array. Return n if absent. Input is n, k, then n values. 0 ≤ n ≤ 128. Aim for logarithmic time. Checks verify results only.",
+    "starter": "int locate(const int *a, int n, int k) {\n    return n;\n}\n",
+    "solution": "int locate(const int *a, int n, int k) {\n    int l=0,r=n;\n    while(l<r) {\n        int m=l+(r-l)/2;\n        if (a[m]<=k) l=m+1; else r=m;\n    }\n    return l;\n}\n",
+    "harness": "#include <stdio.h>\nint main(void){int n,k,a[128]; if(scanf(\"%d%d\",&n,&k)!=2||n<0||n>128)return 1;for(int i=0;i<n;++i)if(scanf(\"%d\",a+i)!=1)return 1;printf(\"%d\\n\",locate(a,n,k));}",
+    "cases": [
+      [
+        "Ties",
+        "4 2 1 2 2 9",
+        "3"
+      ],
+      [
+        "Empty",
+        "0 3",
+        "0"
+      ]
+    ],
+    "examples": [
+      [
+        "Ties",
+        "4 2 1 2 2 9",
+        "3"
+      ]
+    ],
+    "hints": [
+      "Keep a half-open range.",
+      "Every iteration must discard the midpoint or move the right boundary to it."
+    ],
+    "explain": "The prefix ending just before l fails the predicate. The suffix at r satisfies it.",
+    "generator": "upper",
+    "kind": "code",
+    "type": "Function",
+    "evidence": {
+      "A106.1": [
+        "implementation"
+      ]
+    },
+    "difficulty": "Intermediate",
+    "variants": [
+      "first-slot"
+    ]
+  },
+  {
+    "id": "repair-round",
+    "skill": "C101.5",
+    "title": "A missing carton",
+    "minutes": 4,
+    "version": 1,
+    "prompt": "Repair int solve(int n). Ship n bottles in cartons of six. Return the fewest cartons needed, including partially filled ones. 0 ≤ n ≤ 600.",
+    "starter": "int solve(int n) { return n / 6 + 1; }\n",
+    "solution": "int solve(int n) { return n/6 + (n%6 != 0); }\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "One spare",
+        "13",
+        "3"
+      ],
+      [
+        "Full",
+        "12",
+        "2"
+      ],
+      [
+        "None",
+        "0",
+        "0"
+      ],
+      [
+        "Top",
+        "600",
+        "100"
+      ],
+      [
+        "One",
+        "1",
+        "1"
+      ]
+    ],
+    "examples": [
+      [
+        "One spare",
+        "13",
+        "3"
+      ]
+    ],
+    "hints": [
+      "When is the final carton empty?"
+    ],
+    "explain": "A nonzero remainder needs one extra carton.",
+    "generator": null,
+    "kind": "code",
+    "type": "Debugging",
+    "evidence": {
+      "C101.5": [
+        "diagnosis"
+      ]
+    },
+    "variants": [
+      "repair-packs"
+    ]
+  },
+  {
+    "id": "repair-packs",
+    "skill": "C101.5",
+    "title": "Freight pallets",
+    "minutes": 4,
+    "version": 1,
+    "prompt": "Repair int solve(int n). Return the number of 8-box pallets needed for 0 to 1024 boxes, including the last partial pallet.",
+    "starter": "int solve(int n) { return n/8; }\n",
+    "solution": "int solve(int n) { return (n+7)/8; }\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "Spare",
+        "9",
+        "2"
+      ],
+      [
+        "None",
+        "0",
+        "0"
+      ],
+      [
+        "Full",
+        "8",
+        "1"
+      ],
+      [
+        "Seven",
+        "7",
+        "1"
+      ],
+      [
+        "Top",
+        "1024",
+        "128"
+      ]
+    ],
+    "examples": [
+      [
+        "Spare",
+        "9",
+        "2"
+      ]
+    ],
+    "hints": [
+      "Round up before dividing."
+    ],
+    "explain": "Adding seven rounds a partial pallet up and leaves exact multiples unchanged after division.",
+    "generator": null,
+    "kind": "code",
+    "type": "Debugging",
+    "evidence": {
+      "C101.5": [
+        "diagnosis"
+      ]
+    },
+    "variants": [
+      "repair-round"
+    ]
+  },
+  {
+    "id": "repair-leap",
+    "skill": "C101.4",
+    "title": "The gate at zero",
+    "minutes": 8,
+    "version": 1,
+    "prompt": "Repair int solve(int n) for a gate that admits a whole party of n people when 14 of 20 places are taken. Return 1 on admission, 0 for a negative, empty or oversized party. Inputs range from −100 to 100.",
+    "starter": "int solve(int n) { return n >= 0 && 14+n < 20; }\n",
+    "solution": "int solve(int n) { return n>0 && n<=6; }\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "Small",
+        "1",
+        "1"
+      ],
+      [
+        "At capacity",
+        "6",
+        "1"
+      ],
+      [
+        "Over",
+        "7",
+        "0"
+      ],
+      [
+        "Empty",
+        "0",
+        "0"
+      ],
+      [
+        "Negative",
+        "-2",
+        "0"
+      ]
+    ],
+    "examples": [
+      [
+        "Small",
+        "1",
+        "1"
+      ]
+    ],
+    "hints": [
+      "Test both endpoints of the legal interval."
+    ],
+    "explain": "The accepted interval is 1 through 6 inclusive.",
+    "generator": null,
+    "kind": "code",
+    "type": "Debugging",
+    "evidence": {
+      "C101.4": [
+        "diagnosis"
+      ]
+    }
+  },
+  {
+    "id": "sum-wire",
+    "skill": "H101.3",
+    "title": "A carry on the wire",
+    "minutes": 5,
+    "version": 1,
+    "prompt": "Write int solve(int n). The low three bits represent a, b and carry-in, one bit each. Return the sum bit plus twice the carry-out for 0 ≤ n ≤ 7.",
+    "starter": "int solve(int n) { return n; }\n",
+    "solution": "int solve(int n) { return (n&1)+((n>>1)&1)+((n>>2)&1); }\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "101",
+        "5",
+        "2"
+      ]
+    ],
+    "examples": [
+      [
+        "101",
+        "5",
+        "2"
+      ]
+    ],
+    "hints": [
+      "Extract each bit with a shift and a mask."
+    ],
+    "explain": "Binary addition of three bits gives a two-bit result.",
+    "generator": "adder",
+    "kind": "code",
+    "type": "Function",
+    "evidence": {
+      "H101.3": [
+        "implementation"
+      ]
+    }
+  },
+  {
+    "id": "read-head",
+    "skill": "L106.2",
+    "title": "Two bookmarks",
+    "minutes": 12,
+    "version": 1,
+    "prompt": "Given a string of at most 60 read operations from a, b, c, print the bytes read on one line. The file is ABCDEFG. Handles a and b share a position and c is independent. Print - at EOF for each failed read. Input ends with a newline.",
+    "starter": "#include <stdio.h>\nint main(void) { return 0; }\n",
+    "solution": "#include <stdio.h>\nint main(void) {\n    int cursor[2]={0},ch;\n    while((ch=getchar())!=EOF && ch!='\\n') {\n        int *p=&cursor[ch=='c'];\n        putchar(*p<7 ? 'A'+(*p)++ : '-');\n    }\n    putchar('\\n');\n}\n",
+    "harness": "",
+    "cases": [
+      [
+        "Bet",
+        "abc\n",
+        "ABA"
+      ],
+      [
+        "Separate",
+        "cacb\n",
+        "AABB"
+      ],
+      [
+        "EOF",
+        "ababababcc\n",
+        "ABCDEFG-AB"
+      ],
+      [
+        "Only c",
+        "cccccccc\n",
+        "ABCDEFG-"
+      ],
+      [
+        "Empty",
+        "\n",
+        "\n"
+      ]
+    ],
+    "examples": [
+      [
+        "Bet",
+        "abc\n",
+        "ABA"
+      ]
+    ],
+    "hints": [
+      "Keep positions with open descriptions."
+    ],
+    "explain": "Two counters suffice, one shared between aliases.",
+    "generator": null,
+    "kind": "code",
+    "type": "Program",
+    "evidence": {
+      "L106.2": [
+        "tracing"
+      ],
+      "C101.8": [
+        "implementation"
+      ]
+    },
+    "lecture": "L106"
+  },
+  {
+    "id": "line-cross",
+    "skill": "H116.5",
+    "title": "Where does a word live?",
+    "minutes": 10,
+    "version": 1,
+    "prompt": "Write int solve(int n). An 8-byte word starts at byte address n (0 through 4095). Return 1 if it straddles a 64-byte cache line, else 0. Treat this as address arithmetic.",
+    "starter": "int solve(int n) { return n%64 >= 56; }\n",
+    "solution": "int solve(int n) { return n/64 != (n+7)/64; }\n",
+    "harness": "#include <stdio.h>\nint main(void) { int n; if (scanf(\"%d\", &n)!=1) return 1; printf(\"%d\\n\", solve(n)); }",
+    "cases": [
+      [
+        "At edge",
+        "56",
+        "0"
+      ],
+      [
+        "Across",
+        "57",
+        "1"
+      ],
+      [
+        "Next line",
+        "64",
+        "0"
+      ],
+      [
+        "Last",
+        "4095",
+        "1"
+      ],
+      [
+        "Zero",
+        "0",
+        "0"
+      ]
+    ],
+    "examples": [
+      [
+        "At edge",
+        "56",
+        "0"
+      ]
+    ],
+    "hints": [
+      "The last byte is n + 7."
+    ],
+    "explain": "Compare the line containing the first byte with the line containing the last.",
+    "generator": null,
+    "kind": "code",
+    "type": "Debugging",
+    "evidence": {
+      "H116.5": [
+        "diagnosis"
+      ]
+    },
+    "lecture": "H116"
+  }
+]

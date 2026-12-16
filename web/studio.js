@@ -1,0 +1,229 @@
+'use strict';
+Object.assign(shapes,{interview:'M4 4h16v12H9l-5 4z M8 9h8 M8 12h5',evolution:'M3 3v18h18M6 16l5-6 4 3 6-8m-5 0h5v5'});
+const actionHandlers={};
+const pageHandlers={};
+const mounts={};
+let leaveView,activeTimer,offerCache,shelf,subset=[],pageSize=24;
+const duration=s=>s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+Math.floor(s%60)+'s':Math.floor(s)+'s';
+const options=(map,selected)=>Object.entries(map).map(([k,v])=>`<option value="${esc(k)}" ${String(selected)===k?'selected':''}>${esc(v)}</option>`).join('');
+const asMap=names=>Object.fromEntries(names.map(n=>[n,n]));
+const picker=(key,label,map,selected)=>`<label>${esc(label)}<select id="${key}">${options(map,selected)}</select></label>`;
+function saveBlob(file,body){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+function countdown(end){
+ clearInterval(activeTimer);
+ const draw=()=>{
+  const n=Math.ceil((end-Date.now())/1000),target=$('#timer');
+  if(!target)return clearInterval(activeTimer);
+  target.textContent=n>0?duration(n)+' left':'Time reached · '+duration(-n)+' over';
+  target.classList.toggle('late',n<=0);
+ };
+ draw();activeTimer=setInterval(draw,500);
+}
+const modes=['All exercises','Five-minute warm-up','Coding sprint','Debugging round','Algorithmic interview','Linux investigation','Hardware experiment','Mixed challenge','Weakest skills','Personal best'];
+const rules=[()=>true,t=>t.minutes<=5,t=>t.kind==='code',t=>t.type==='Debugging',t=>t.skill[0]==='A'&&t.kind==='code',t=>t.skill[0]==='L',t=>t.skill[0]==='H',t=>t.skills.length>1||t.type==='Project',t=>t.rusty||t.failed||t.assisted||t.needed,t=>t.independent];
+const filterKeys=['mode','subject','topic','skill','level','format','duration','status','query'];
+let filterValues={};
+pageHandlers.practice=async id=>{
+ shelf=await api('practice');
+ if(id)filterValues=id.includes('.')?{skill:id,topic:id.slice(0,4),subject:id[0]}:id==='due'?{status:'Due'}:{topic:id,subject:id[0]};
+ const f=filterValues;
+ const choices=(id,label,list)=>picker(id,label,{'':'Any',...asMap(list)},f[id]);
+ const open=shelf.drafts.filter(d=>!d.closed);
+ return `<div class="shell"><div class="pageHead"><div>${group('Independent training')}<h1>Practice</h1><p>Try a clean copy. Your course files stay where you left them.</p></div>
+ <div class="actions">${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me','primary')}</div></div>
+ ${open.length?`<details class="panel mini"><summary>Continue a draft · ${open.length} open</summary>${open.map(d=>link('draft/'+d.id,esc(d.blind?'Blind challenge':shelf.tasks.find(t=>t.id===d.exercise)?.title||d.exercise)+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</details>`:''}
+ <div class="panel filters" id="filters">
+ ${picker('mode','Practice mode',modes,f.mode)}
+ ${picker('subject','Subject',{'':'All subjects',...shelf.subjects},f.subject)}
+ ${picker('topic','Topic',{'':'All topics'})}${picker('skill','Skill',{'':'All skills'})}
+ ${choices('level','Difficulty',['Foundation','Intermediate','Advanced'])}
+ ${choices('format','Type',[...new Set(shelf.tasks.map(t=>t.type))].sort())}
+ ${picker('duration','Time available',{'':'Any length',5:'Up to 5 min',15:'Up to 15 min',30:'Up to 30 min',60:'Up to 60 min'},f.duration)}
+ ${choices('status','Previous work',['Failed','Assisted','Unseen','Rusty','Due','Independent','Ready'])}
+ <div class="between full"><input id="query" type="search" aria-label="Search practice" placeholder="Find a task or skill" value="${esc(f.query)}">
+ ${button('clearFilter','Clear filters','subtle')}<span class="line"></span>${button('shuffle','Pick at random')}${button('blind','Blind challenge '+icon('arrow'),'primary')}</div></div>
+ <div class="between rowHeading"><h2 id="count"></h2><small>Closest matches first</small></div>
+ <section id="matches" class="panel session"></section></div>`;
+};
+function filterMenu(reset=true){
+ const f=filterValues;
+ const topics=Object.entries(shelf.topics).filter(([k])=>!f.subject||k.startsWith(f.subject));
+ $('#topic').innerHTML=options({'':'All topics',...Object.fromEntries(topics.map(([k,v])=>[k,k+' · '+v]))},f.topic);
+ f.topic=$('#topic').value;
+ const skills=Object.entries(shelf.skills).filter(([k])=>k.startsWith(f.topic||f.subject||''));
+ $('#skill').innerHTML=options({'':'All skills',...Object.fromEntries(skills.map(([k,v])=>[k,k+' · '+v]))},f.skill);
+ f.skill=$('#skill').value;
+ subset=shelf.tasks.filter(t=>{
+  const flags={Failed:t.failed,Assisted:t.assisted,Unseen:!t.seen,Rusty:t.rusty,Due:t.due,Independent:t.independent,Ready:t.ready};
+  return rules[+f.mode||0](t)&&t.skills.some(s=>s.startsWith(f.skill||f.topic||f.subject||'')&&(!f.skill||s===f.skill))
+    &&(!f.status||flags[f.status])&&(!f.duration||t.minutes<=+f.duration)&&(!f.level||f.level===t.difficulty)
+    &&(!f.format||t.type===f.format)&&[t.title,t.id,t.skill,shelf.skills[t.skill]].join(' ').toLowerCase().includes((f.query||'').toLowerCase());
+ });
+ if(reset)pageSize=24;
+ $('#count').textContent=subset.length+' exercises';
+ $('#matches').innerHTML=subset.slice(0,pageSize).map(t=>`<button class="item" data-action="choose/${t.id}">
+ <span class="tile">${icon(t.kind==='code'?'code':t.kind==='quiz'?'quiz':'list')}</span>
+ <span class="grow">${esc(t.title)}<small>${esc(t.skill)} · ${esc(t.type)} · ${esc(t.difficulty)}${t.kind==='journal'?' · Self-check':''}${t.rusty?' · Rusty':t.due?' · Due':t.independent?' · Independent':t.assisted?' · Assisted':!t.seen?' · New':''}</small></span>
+ <span class="time">${t.minutes} min</span>${icon('right',16)}</button>`).join('')+
+ (subset.length>pageSize?button('moreTasks','Show more','item subtle'):'')+
+ (!subset.length?'<div class="reader"><h3>No matches yet</h3><p>Try a different time limit or clear your filters to see every exercise.</p></div>':'');
+}
+mounts.practice=()=>{
+ filterMenu();
+ $('#filters').oninput=e=>{
+  if(!filterKeys.includes(e.target.id))return;
+  filterValues=Object.fromEntries(filterKeys.map(k=>[k,$('#'+k).value]));
+  if(e.target.id==='subject')filterValues.topic='';
+  if(['subject','topic'].includes(e.target.id))filterValues.skill='';
+  filterMenu();
+ };
+};
+function chooseExercise(id,blind=false){
+ const t=shelf.tasks.find(t=>t.id===id);
+ const drafts=shelf.drafts.filter(d=>d.exercise===id);
+ show(blind?'Blind challenge':t.title,`<p>${blind?'The title and topic stay hidden until you finish.':esc(shelf.skills[t.skill])+' · '+esc(t.type)} · ~${t.minutes} min</p>
+ ${!t.ready&&!blind?'<p>Outside your current plan. You can practise independently here.</p>':''}
+ ${!blind&&t.requires.length?'<p>Prerequisites · '+t.requires.map(k=>link((shelf.topics[k]?'map/':'studio/')+k,esc(k),'subtle')).join(' · ')+'</p>':''}
+ <div class="actions">${button((blind?'mystery':'fresh')+'/'+id,'Start clean','primary')}${['code','shell','guest'].includes(t.kind)?button((blind?'mblank':'blank')+'/'+id,'Blank file'):''}
+ ${!blind?link('map/'+t.skill,'Skill map','subtle'):''}</div>
+ ${!blind&&drafts.length?'<h3>Earlier copies</h3>'+drafts.map(d=>link('draft/'+d.id,(d.closed?'Review':'Resume')+' · '+esc(new Date(d.born).toLocaleString()),'item')).join(''):''}`);
+}
+async function startDraft(id,blank=false,blind=false,group){
+ const copy=await api('begin',{id,blank,blind,group});
+ dismiss();location.hash='draft/'+copy.id;
+}
+pageHandlers.studio=async id=>{
+ if(!shelf)shelf=await api('practice');
+ if(!shelf.tasks.some(t=>t.id===id))throw Error('Exercise unavailable.');
+ return `<section class="narrow panel reader">${group('Independent practice')}<h1>${esc(shelf.tasks.find(t=>t.id===id).title)}</h1><p>Open a fresh copy. You can always return to earlier attempts in Practice and History.</p><div class="actions">${button('fresh/'+id,'Start clean '+icon('arrow'),'primary')}${link('practice','All exercises')}</div></section>`;
+};
+function drillFeedback(t){
+ const r=t.outcome;
+ if(!r)return '';
+ return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
+ ${r.method?md(r.method):''}
+ ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' independent solves':''}</p>`:''}
+ ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('practice','Back to practice','subtle')}</div>`:''}`;
+}
+function drillHelp(){
+ return `${ex.hints.map((h,i)=>'<div class="hint">'+group('Hint '+(i+1))+md(h)+'</div>').join('')}
+ ${ex.done||ex.explain?`<div class="worked"><h3>${ex.kind==='journal'?'Self-check':'Compare your reasoning'}</h3>${md(ex.explain)}${ex.solution?'<pre>'+esc(ex.solution)+'</pre>':''}${(ex.mistakes||[]).map(md).join('')}</div>`:
+ `<div class="actions">${ex.hints.length<ex.maxHints?button('dhint','Next hint'):''}${ex.outcome?button('dreveal','Worked answer','subtle'):''}</div>
+ <small>${ex.kind==='journal'?'Self-checks stay separate from verified results.':'Hints and worked answers mark this copy as assisted.'}</small>`}
+ ${(ex.variants||[]).map(k=>link('studio/'+k,'Changed problem '+icon('arrow'),'subtle')).join('')}
+ ${(ex.remedial||[]).map(k=>link('studio/'+k,'Smaller problem','subtle')).join('')}
+ ${ex.repair?'<details><summary>Smaller example</summary>'+ex.repair.map(md).join('')+'</details>':''}`;
+}
+function studioEditor(){
+ let html=editor().replace('data-action="files"','data-action="draftInfo"').replace('Files ','Copy ');
+ if(ex.kind==='shell')html=html.replace('main.c','task.sh').replace('C17 · GCC','Bash · private files').replace('C source code','Shell script');
+ if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
+ return html;
+}
+function renderDraft(){
+ const journal=['journal','experiment'].includes(ex.kind);
+ const coded=!journal&&ex.kind!=='quiz';
+ const content=coded?studioEditor():`<div class="quizBox">${ex.kind==='quiz'?answers(ex,selection,ex.done?ex.answer:null):
+ `<label for="code">${journal&&ex.rubric?'Experiment record':'Your explanation'}</label><textarea class="notes" id="code" rows="13" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
+ ${ex.done?'':button('dsubmit',journal?'Save & compare':'Check answer','primary')}<div id="output" role="status"></div></div>`;
+ return `<div class="study"><div class="studybar">${link('practice',icon('back')+' Practice','subtle')}
+ ${ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
+ ${ex.skill?link('map/'+ex.skill,ex.skill,'skillLink'):''}
+ ${ex.timer&&!ex.done?'<strong id="timer"></strong>':group(ex.done?'Saved copy':'~'+ex.minutes+' min')}</div>
+ <div class="split"><article class="paper">${group(ex.type+' · v'+ex.version)}<h1>${esc(ex.title)}</h1>
+ ${ex.done?`<div class="passnote">${ex.outcome.unverified?'Self-check saved':ex.outcome.assisted?'Passed with support':'Passed independently'}</div>`:''}
+ <div class="taskBrief">${md(ex.prompt)}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
+ <div id="supports">${drillHelp()}</div>${ex.theory?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
+ ${ex.harness?'<details><summary>Test driver</summary><pre>'+esc(ex.harness)+'</pre></details>':''}</article>
+ <section class="work panel ${coded?'code':''}" id="work">${content}</section></div></div>`;
+}
+pageHandlers.draft=async id=>{
+ const result=await api('draft/'+id);
+ if(path()!=='draft/'+id)return '';
+ ex=result;beginFocus();selection=ex.outcome?.selection??null;
+ return renderDraft();
+};
+mounts.draft=()=>{
+ if(ex.timer&&!ex.done)countdown(Date.parse(ex.born)+ex.timer*1000);
+ if($('#code')){
+  if($('#hi'))setupEditor();
+  else $('#code').oninput=sourceChanged;
+  $('#code').readOnly=ex.done;
+ }
+ $('#output').innerHTML=drillFeedback(ex);
+};
+function sourceChanged(){
+ ex.dirty=true;$('#saved').textContent='Unsaved';
+ clearTimeout(savedTimer);savedTimer=setTimeout(()=>flush().catch(e=>toast(e.message)),450);
+}
+async function drillAction(op){
+ const box=$('#code');
+ if(box)box.readOnly=true;
+ try{
+  await flush();
+  if(op==='run'){
+   const r=await runProgram();
+   $('#output').innerHTML=programOutput(r);return;
+  }
+  if(['check','submit'].includes(op))$('#output').innerHTML='<div class="idle">Checking…</div>';
+  const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds()});
+  ex={...next,stdin:ex.stdin};
+  if(['hint','reveal'].includes(op)){
+   $('#supports').innerHTML=drillHelp();return;
+  }
+  beginFocus();clearInterval(activeTimer);
+  app.innerHTML=renderDraft();mounts.draft();
+  if(ex.done)await suggest($('#output'));
+  $('#output').scrollIntoView({block:'nearest'});
+ }catch(e){$('#output').innerHTML='<div class="bad">'+esc(e.message)+'</div>'}
+ finally{if(box)box.readOnly=ex.done;}
+}
+function asideOffer(o){
+ return `<div class="quick"><div class="between">${coachPortrait()}<div>${group(o.group+' · '+duration(o.timer))}<h3>Up for a surprise?</h3></div></div>
+ <p>${o.last?'You last tried this on '+esc(dateString(o.last))+'. ':''}The clock starts when you accept.</p>
+ <div class="actions">${button('accept','Accept','primary')}${button('defer','Another time','subtle')}</div></div>`;
+}
+async function suggest(el,manual=false){
+ if(!manual&&sessionStorage.getItem('skip-'+data.today))return;
+ const o=await api('offer',{manual});
+ if(!o.id)return manual?toast('No eligible short challenges yet.'):null;
+ offerCache=o;
+ if(manual)show('Coach’s invitation',asideOffer(o));
+ else if(el?.isConnected&&!$('#timer'))el.insertAdjacentHTML('beforeend',asideOffer(o));
+}
+function dayPlan(p){
+ return `<details class="panel dayPlan" ${!data.next?'open':''}><summary>${icon('clock')}<span>Adaptive programme<small>${p.spent} min recorded today · ${p.budget} min target</small></span></summary>
+ ${p.picks.map(x=>`<div class="between">${x.route?link(x.route,esc(x.title),'subtle'):esc(x.title)}<small>${x.reason} · ${x.minutes} min</small></div>`).join('')||'<p>You’ve reached today’s target. Keep going whenever you like.</p>'}
+ ${p.free>0?'<small>'+p.free+' min free for a stretch problem or notes.</small>':''}
+ <div class="actions">${link('practice','More practice','subtle')}${button('settings','Adjust plan','subtle')}</div></details>`;
+}
+function preferences(){
+ const f=data.plan.settings;
+ return `<div class="filters">${picker('frequency','Surprises',asMap(['Off','Rare','Occasional','Often']),f.frequency)}
+ ${picker('priority','Current priority',{C:'C programming',H:'Hardware',L:'Linux',A:'Algorithms',Balanced:'Balanced'},f.priority)}
+ <label>Daily minutes<input id="budget" type="number" min="5" max="480" value="${f.budget}" required></label>
+ ${button('prefs','Update plan','primary')}</div>${link('history','Submission history & notes','subtle')}`;
+}
+Object.assign(actionHandlers,{
+ choose:id=>chooseExercise(id),fresh:id=>startDraft(id),blank:id=>startDraft(id,true),
+ mystery:id=>startDraft(id,false,true),mblank:id=>startDraft(id,true,true),
+ moreTasks:()=>{pageSize+=24;filterMenu(false)},
+ clearFilter:()=>{filterValues={};working=false;return render()},
+ shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
+ blind:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id,true):toast('No matching exercises.'),
+ dhint:()=>drillAction('hint'),dreveal:()=>drillAction('reveal'),dsubmit:()=>drillAction('submit'),
+ surprise:()=>suggest(null,true),accept:()=>startDraft(offerCache.id,false,true,offerCache.group),
+ defer:()=>{dismiss();$('.quick')?.remove();sessionStorage.setItem('skip-'+data.today,1);toast('Deferred. No progress change.')},
+ draftInfo:()=>show('Practice copy',`<p>Each copy has its own history. Your original file stays intact.</p><div class="actions">${button('download','Save draft copy')}${button('reload','Reload saved copy')}</div>`),
+ prefs:async()=>{
+  if(!$('#budget').reportValidity())return;
+  await api('prefs',{frequency:$('#frequency').value,priority:$('#priority').value,budget:+$('#budget').value});
+  dismiss();await refresh();
+  if($('.dayPlan'))$('.dayPlan').outerHTML=dayPlan(data.plan);
+  toast('Your schedule is updated.');
+ }
+});
+

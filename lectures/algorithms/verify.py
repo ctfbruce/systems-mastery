@@ -1,0 +1,843 @@
+"""Small independent checks for worked examples. Run python3 -B check.py."""
+from collections import Counter, defaultdict, deque
+from functools import lru_cache
+from itertools import combinations, permutations, product, accumulate
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import bisect, math, re, subprocess, sys
+
+ROOT = Path(__file__).resolve().parent
+
+
+def check_c(lesson, after, samples=None):
+    blocks = re.findall(r'```c\n(.*?)```', (ROOT / f"A{lesson}.md").read_text(), re.S)
+    assert blocks
+    with TemporaryDirectory(dir=ROOT) as work:
+        exe = Path(work) / "check"
+        subprocess.run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-Wpedantic",
+                        "-x", "c", "-", "-o", str(exe)],
+                       input="\n".join(blocks) + "\n" + after, text=True, check=True)
+        if samples is None:
+            subprocess.run([str(exe)], timeout=4, check=True)
+        else:
+            for data, code, answer in samples:
+                res = subprocess.run([str(exe)], input=data, capture_output=True, timeout=3)
+                assert (res.returncode, res.stdout) == (code, answer)
+
+
+def a119():
+    def paths(n,long=3):
+        pending = [([0],[])]
+        while pending:
+            route,jumps = pending.pop()
+            if route[-1] == n:
+                yield route,jumps
+            for step in [1,long]:
+                if route[-1]+step<=n:
+                    pending.append((route+[route[-1]+step],jumps+[step]))
+    assert [len(list(paths(n,4))) for n in range(9)]==[1,1,1,1,2,3,4,5,7]
+    assert {tuple(j) for _,j in paths(6)}=={(3,3),(1,1,1,1,1,1),*permutations([3,1,1,1])}
+    for n,want in enumerate([1,1,1,2,3,4,5,7,10,14,19]):
+        assert len([1 for _,j in paths(n) if (3,3) not in zip(j,j[1:])])==want
+    @lru_cache(None)
+    def calls(i):
+        return 1 if i<1 else 1+calls(i-1)+calls(i-3)
+    assert [calls(n) for n in (6,20,40)]==[25,5489,11473921]
+    price=[0,4,1,7,0,1,2]
+    assert min((sum(price[i] for i in r),r) for r,j in paths(6))==(7,[0,1,4,5,6])
+    checks=[]
+    for n in range(10):
+        routes=list(paths(n))
+        for closed in product([0,1],repeat=n+1):
+            good=[r for r,j in routes if all(not closed[i] for i in r)]
+            checks.append('assert(routes(%d, (bool[]){%s}) == %d);'%(n,','.join(map(str,closed)),len(good)))
+            for prices in ([0]*(n+1),[0]+[(7*i+3)%11 for i in range(1,n+1)]):
+                cost=[None]*(n+1)
+                parent=[None]*(n+1)
+                if not closed[0]:
+                    cost[0]=0
+                for i in range(1,n+1):
+                    options=[(cost[k]+prices[i],k) for k in (i-1,i-3) if k>=0 and cost[k]!=None]
+                    if options and not closed[i]:
+                        cost[i],parent[i]=min(options)
+                assert cost[n]==min((sum(prices[i] for i in r) for r in good),default=None)
+                if good:
+                    route=[n]
+                    while route[-1]:
+                        route.append(parent[route[-1]])
+                    assert route[::-1] in good and sum(prices[i] for i in route)==cost[n]
+    checks.append('assert(routes(100,(bool[101]){0}) == UINT64_C(24382819596721629));')
+    check_c(119,'#include <assert.h>\nint main(void) {\n'+'\n'.join(checks)+'\n}\n')
+
+def run():
+    selected = set(sys.argv[1:])
+    checks = sorted((k,v) for k,v in globals().items() if re.fullmatch('a1[0-9]{2}',k))
+    assert not selected - {k for k,v in checks}, "Unknown chapter"
+    for key,check in checks:
+        if not selected or key in selected:
+            check()
+            print(key.upper(), 'OK', flush=True)
+
+def words(k,n):
+    for i in range(n+1):
+        yield from product(range(k), repeat=i)
+
+
+def runs(seq, climb=False):
+    best=(0,0)
+    for i in range(len(seq)):
+        j=i+1
+        while j<len(seq) and (seq[j]>seq[j-1] if climb else seq[j]==seq[j-1]):
+            j+=1
+        if j-i>best[1]:
+            best=i,j-i
+    return best
+
+
+def a101():
+    count=0
+    for seq in words(2,8):
+        compact=list(seq)
+        k=0
+        for i,x in enumerate(compact):
+            if not k or x!=compact[k-1]:
+                compact[k]=x
+                k+=1
+        assert compact[:k]==[x for i,x in enumerate(seq) if not i or x!=seq[i-1]]
+        for split in range(len(seq)+1):
+            last,i,tail,start,long=None,0,0,0,0
+            for part in [seq[:split],seq[split:]]:
+                for x in part:
+                    tail=tail+1 if last==x else 1
+                    last=x
+                    i+=1
+                    if tail>long:
+                        start,long=i-tail,tail
+            assert (start,long)==runs(seq)
+            count+=1
+    assert count==4097
+    assert runs([1,4,2,3,5],True)==(2,3)
+    samples=[(s,0,('%d %d\n'%runs(s)).encode()) for s in
+             (b'',b'\x00'*3, b'\xff'*256,b'772227',b'44402222',b'44401222',b'8800',b'500')]
+    check_c(101,'',samples+[(b'x'*257,1,b'')])
+
+
+def a102():
+    def copies(size,step):
+        cost=0
+        for i in range(1,1026):
+            if i>size:
+                cost+=size
+                size=step(size)
+            m=(i-1)//4
+            assert cost==(size-1 if step(8)==16 else 2*m*(m+1))
+        return cost
+    assert copies(1,lambda x:x*2)==2047
+    assert copies(4,lambda x:x+4)==131584
+    assert len(list(words(3,6)))==1093
+    def last(seq):
+        a,n=runs(seq[::-1])
+        return len(seq)-n-a,n
+    assert next(seq for seq in words(3,6) if last(seq)!=runs(seq))==(0,1)
+    assert math.gcd(84,30)==6
+    for seq in list(words(4,6))+[(0,1<<31,1,1<<31)]:
+        seen=0
+        for i,x in enumerate(seq):
+            if seen&x:
+                break
+            seen|=x
+        else:
+            i=len(seq)
+        assert i==next((j for j,y in enumerate(seq) if any(y&x for x in seq[:j])),len(seq))
+
+def spans(n):
+    return [(l,r) for l in range(n+1) for r in range(l,n+1)]
+
+
+def a103():
+    for seq in words(3,6):
+        seq=[x-1 for x in seq]
+        table=list(accumulate(seq,initial=0))
+        assert all(table[r]-table[l]==sum(seq[l:r]) for l,r in spans(len(seq)))
+    seq=[2,0,-3,4]
+    assert [math.prod(seq[:i]+seq[i+1:]) for i in range(4)]==[0,-24,0,0]
+    assert list(accumulate([4,-2,7,-1,3],initial=0))==[0,4,2,9,8,11]
+    delta=[0]*6
+    for l,r,x in [(1,4,3),(2,5,2),(0,2,1)]:
+        delta[l]+=x
+        delta[r]-=x
+    assert list(accumulate(delta))==[1,4,5,5,2,0]
+    rectangles=list(product(spans(2),spans(3)))
+    def prefix(a):
+        for row in a:
+            row[:]=accumulate(row)
+        for i in range(1,len(a)):
+            a[i]=[a[i][j]+a[i-1][j] for j in range(len(a[i]))]
+    for update in rectangles:
+        g=[[0]*4 for _ in range(3)]
+        tiles=[[0]*3 for _ in range(2)]
+        for ((u,v),(l,r)),x in [(((0,2),(0,3)),4),(update,-6)]:
+            g[u][l]+=x
+            g[v][r]+=x
+            g[u][r]-=x
+            g[v][l]-=x
+            for i in range(u,v):
+                for j in range(l,r):
+                    tiles[i][j]+=x
+        prefix(g)
+        assert g==[a+[0] for a in tiles]+[[0]*4]
+        p=[[0]*4]+[[0]+a[:3] for a in g[:2]]
+        prefix(p)
+        for (u,v),(l,r) in rectangles:
+            assert p[v][r]-p[u][r]-p[v][l]+p[u][l]==sum(sum(row[l:r]) for row in tiles[u:v])
+
+
+def a104():
+    assert sum(x+y==10 for x,y in combinations([1,2,2,5,5,8,8],2))==5
+    def lengths(s,legal):
+        return [r-l for l,r in spans(len(s)) if legal(s[l:r])]
+    assert max(lengths("AAABBBAA",lambda x: max(Counter(x).values(),default=0)<=2))==4
+    assert min(lengths("BXAABCA",lambda x: x.count("A")>=2 and "B" in x))==3
+    assert len(lengths("01010",lambda x:x.count("1")==2))==4
+    assert max(lengths([2,-1],lambda x:sum(x)<=1))==2
+    def count(s,k,distinct):
+        if k<0:
+            return 0
+        t=l=ans=0
+        freq=Counter()
+        for i,x in enumerate(s):
+            t+=int(not freq[x]) if distinct else x
+            freq[x]+=1
+            while t>k:
+                y=s[l]
+                l+=1
+                freq[y]-=1
+                t-=int(not freq[y]) if distinct else y
+            ans+=i-l+1
+        return ans
+    for s in words(3,6):
+        for use_distinct in [True,False]:
+            hist=Counter(len(set(s[l:r])) if use_distinct else sum(s[l:r])
+                         for l,r in spans(len(s)) if r>l)
+            for k in range(5):
+                assert count(s,k,use_distinct)-count(s,k-1,use_distinct)==hist[k]
+
+def a105():
+    seq=[4,2,4,1,2]
+    def msort(a):
+        if len(a)<2:
+            return a,0
+        k=len(a)//2
+        left,l=msort(a[:k])
+        right,r=msort(a[k:])
+        cost=l+r
+        out=[]
+        while left and right:
+            if left[0][0]<=right[0][0]:
+                out.append(left.pop(0))
+            else:
+                cost+=len(left)
+                out.append(right.pop(0))
+        return out+left+right,cost
+    def inv(a):
+        return sum(x>y for x,y in combinations(a,2))
+    assert inv(seq)==6
+    for a in list(words(3,5))+list(permutations(range(7)))+[seq]:
+        stamped=list(zip(a,range(len(a))))
+        assert msort(stamped)==(sorted(stamped),inv(a))
+    for s in words(3,6):
+        for k,x in enumerate(sorted(s)):
+            data=list(s)
+            lo,hi=0,len(data)
+            while lo<hi:
+                a=i=lo
+                b=hi
+                p=data[lo]
+                while i<b:
+                    if data[i]<p:
+                        data[i],data[a]=data[a],data[i]
+                        a+=1
+                        i+=1
+                    elif data[i]>p:
+                        b-=1
+                        data[i],data[b]=data[b],data[i]
+                    else:
+                        i+=1
+                if k<a:
+                    hi=a
+                elif k>=b:
+                    lo=b
+                else:
+                    assert x==p and b-a==s.count(x)
+                    break
+            else:
+                raise AssertionError(s)
+
+
+def a106():
+    def first(n,f):
+        lo,hi=0,n
+        calls=0
+        while lo<hi:
+            mid=lo+(hi-lo)//2
+            calls+=1
+            if f(mid):
+                hi=mid
+            else:
+                lo=mid+1
+        return lo,calls
+    tests=[first(1000,lambda x:x>=k) for k in range(1001)]
+    assert [x for x,_ in tests]==list(range(1001))
+    assert max(n for _,n in tests)==10
+    assert first(5,[False,True,False,False,True].__getitem__)[0]==4
+    assert max(l for l in range(1,10) if sum(x//l for x in [9,8,5])>=5)==4
+    assert max(min(b-a,c-b) for a,b,c in combinations([0,3,4,7,9],3))==4
+    w=[3,2,2,4,1,4]
+    assert min(max(sum(w[:a]),sum(w[a:b]),sum(w[b:]))
+               for a,b in combinations(range(1,len(w)),2))==6
+    def kth(a,b,k):
+        m,n=len(a),len(b)
+        lo,hi=max(0,k-n),min(m,k)
+        while lo<=hi:
+            i=(lo+hi)//2
+            j=k-i
+            if i and j<n and a[i-1]>b[j]:
+                hi=i-1
+            elif j and i<m and b[j-1]>a[i]:
+                lo=i+1
+            else:
+                return max(a[:i]+b[:j])
+    assert kth([1,5,9],[2,3,7,8],5)==7
+    ordered=[s for s in words(3,4) if tuple(sorted(s))==s]
+    for a in ordered:
+        for b in ordered:
+            assert [kth(a,b,k+1) for k in range(len(a+b))]==sorted(a+b)
+        for x in range(len(a)):
+            s=a[x:]+a[:x]
+            lo,hi=0,len(a)-1
+            while lo<hi:
+                mid=(lo+hi)//2
+                if s[mid]>s[hi]:
+                    lo=mid+1
+                elif s[mid]<s[hi]:
+                    hi=mid
+                else:
+                    hi-=1
+            assert s[lo]==min(a)
+
+
+def a107():
+    check_c(107, r"""
+#include <assert.h>
+int main(void) {
+    struct entry *slots[] = {NULL};
+    for (int i = 0; i < 4; ++i) {
+        struct entry *node = malloc(sizeof *node);
+        assert(node);
+        *node = (struct entry){(uint32_t)i, 0, slots[0]};
+        slots[0] = node;
+    }
+    assert(!erase(slots, 1, 20));
+    assert(erase(slots, 1, 2));
+    assert(slots[0]->next->id == 1);
+    assert(!erase(slots, 1, 2));
+    assert(erase(slots, 1, 0));
+    assert(erase(slots, 1, 3));
+    assert(erase(slots, 1, 1));
+    assert(!slots[0] && !erase(slots, 1, 0));
+}
+""")
+    for s in words(3,6):
+        seq=[x-1 for x in s]
+        for t in range(-2,3):
+            p=cnt=best=0
+            seen=Counter({0:1})
+            first={0:0}
+            for i,x in enumerate(seq,1):
+                p+=x
+                cnt+=seen[p-t]
+                seen[p]+=1
+                if p-t in first:
+                    best=max(best,i-first[p-t])
+                first.setdefault(p,i)
+            good=[j-i for i,j in spans(len(seq)) if j>i and sum(seq[i:j])==t]
+            assert (cnt,best)==(len(good),max(good,default=0))
+    assert sum(sum([2,-2,0,2][i:j])==2 for i,j in spans(4))==4
+
+
+def a108():
+    for n in range(1,11):
+        for entry in range(n):
+            link=list(range(1,n))+[entry]
+            a,b=link[0],link[link[0]]
+            while a!=b:
+                a,b=link[a],link[link[b]]
+            b=0
+            while a!=b:
+                a,b=link[a],link[b]
+            assert a==entry
+        for l,r in spans(n):
+            path=list(range(n))
+            after=list(range(1,n+1))+[0]
+            for _ in range(2):
+                before=path[l-1] if l else n
+                cur=after[before]
+                stop=done=path[r] if r<n else n
+                while cur!=stop:
+                    after[cur],done,cur=done,cur,after[cur]
+                after[before]=done
+                path[l:r]=reversed(path[l:r])
+                assert [after[x] for x in [n]+path]==path+[n]
+            assert path==list(range(n))
+    active=[]
+    for key,size in [('A',3),('B',2),('C',2),('A',3),('D',4),('A',5)]:
+        active=[(key,size)]+[p for p in active if p[0]!=key]
+        while sum(x for k,x in active)>7:
+            active.pop()
+        if key=='D':
+            assert active==[('D',4),('A',3)]
+    assert active==[('A',5)]
+
+def a109():
+    seq=[5,3,3,6,1,4]
+    assert [next((j-i for j in range(i+1,6) if seq[j]<x),0) for i,x in enumerate(seq)]==[1,3,2,1,0,0]
+    assert [max(seq[i:i+3]) for i in range(4)]==[5,6,6,6]
+    def hist(s):
+        st=[]
+        area=0
+        for i,x in enumerate([*s,0]):
+            while st and s[st[-1]]>x:
+                j=st.pop()
+                a=st[-1]+1 if st else 0
+                area=max(area,s[j]*(i-a))
+            st.append(i)
+        return area
+    assert hist([2,1,5,6,2,3])==10
+    rects=[(l,r,u,v) for (l,r),(u,v) in product(spans(4),spans(3)) if l<r and u<v]
+    for grid in product(range(2),repeat=12):
+        ans=0
+        h=[0]*4
+        for i in range(3):
+            h=[(x+1)*grid[i*4+j] for j,x in enumerate(h)]
+            ans=max(ans,hist(h))
+        assert ans==max(((r-l)*(v-u) for l,r,u,v in rects
+                         if all(grid[i*4+j] for i in range(u,v) for j in range(l,r))),default=0)
+
+
+def a110():
+    assert sorted([6,2,9,1,8])[-3:]==[6,8,9]
+    seq=[8,1,7,2,9]
+    assert [sorted(seq[:i+1])[i//2] for i in range(5)]==[8,1,7,2,7]
+    streams=[[(2,'a'),(7,'b'),(7,'c')],[(2,'d'),(3,'e'),(8,'f')],[(1,'g'),(7,'h')]]
+    assert ''.join(c for _,_,c in sorted((t,i,c) for i,s in enumerate(streams) for t,c in s))=='gadebchf'
+    intervals=[(0,3),(1,4),(3,5),(3,3),(4,6)]
+    assert max(sum(l<=t<r for l,r in intervals) for t in range(7))==2
+    for s in words(3,6):
+        heap=list(s)
+        for i in reversed(range(len(heap)//2)):
+            while i<len(heap)//2:
+                j=2*i+1
+                if j+1<len(heap) and heap[j+1]<heap[j]:
+                    j+=1
+                if heap[i]<=heap[j]:
+                    break
+                heap[i],heap[j]=heap[j],heap[i]
+                i=j
+        assert all(heap[(i-1)//2]<=heap[i] for i in range(1,len(heap)))
+
+
+def latin(mrv):
+    grid=list("...4..1..1..4...")
+    calls=0
+    def visit():
+        nonlocal calls
+        calls+=1
+        moves=[]
+        for i,c in enumerate(grid):
+            if c=='.':
+                allowed=set('1234')-set(grid[(i//4)*4:(i//4)*4+4])-set(grid[i%4::4])
+                moves.append((len(allowed) if mrv else 0,i,sorted(allowed)))
+        if not moves:
+            return 1
+        _,i,choices=min(moves)
+        count=0
+        for c in choices:
+            grid[i]=c
+            count+=visit()
+            grid[i]='.'
+        return count
+    return visit(),calls
+
+
+def workers(jobs,k,sym,prune):
+    loads=[0]*k
+    best=sum(jobs)+1
+    calls=0
+    def visit(i):
+        nonlocal best,calls
+        calls+=1
+        if prune and max(max(loads),-(-sum(jobs)//k))>=best:
+            return
+        if i==len(jobs):
+            best=min(best,max(loads))
+            return
+        seen=set()
+        for j,x in enumerate(loads):
+            if sym and x in seen:
+                continue
+            seen.add(x)
+            loads[j]+=jobs[i]
+            visit(i+1)
+            loads[j]-=jobs[i]
+    visit(0)
+    assert loads==[0]*k
+    return best,calls
+
+def a111():
+    assert latin(False)==(4,50) and latin(True)==(4,33)
+    assert [workers([8,7,6,5,4],2,s,p) for s,p in [(0,0),(1,0),(1,1)]]==[(15,63),(15,31),(15,18)]
+    for seq in words(3,5):
+        scores={workers(seq,2,s,p)[0] for s,p in [(0,0),(1,0),(1,1)]}
+        assert len(scores)==1
+    assert [p for p in permutations(range(4))
+            if all(abs(p[i]-p[j])!=j-i for i,j in combinations(range(4),2))]==[(1,3,0,2),(2,0,3,1)]
+    assert len({p for p in permutations('AABC') if all(a!=b for a,b in zip(p,p[1:]))})==6
+
+
+def a112():
+    t={'R':'P-', 'P':'CD', 'C':'A-', 'D':'-B', 'A':'--','B':'--'}
+    def emit(x,pos):
+        if x=='-':
+            return ''
+        l,r=t[x]
+        terms=[emit(l,pos),emit(r,pos)]
+        terms.insert(pos,x)
+        return ''.join(terms)
+    assert [emit('R',i) for i in range(3)]==['RPCADB','ACPDBR','ACBDPR']
+    def measure(x):
+        if x=='-':
+            return -1,0
+        (h,a),(k,b)=map(measure,t[x])
+        return 1+max(h,k),max(a,b,h+k+2)
+    assert measure('R')==(3,4)
+    assert measure('P')==(2,4)
+    assert all(sorted(s)==[1,2,3] and sorted(s)[1]==2 for s in
+               [(3,2,1),(3,1,2),(1,2,3),(1,3,2)])
+
+
+def flood(grid,extra=False,guard=False):
+    seen={(0,0,extra):0}
+    todo=deque(seen)
+    while todo:
+        i,j,k=todo.popleft()
+        for u,v in [(i-1,j),(i+1,j),(i,j-1),(i,j+1)]:
+            if 0<=u<len(grid) and 0<=v<len(grid[0]):
+                wall=grid[u][v]=='#'
+                if wall and not k:
+                    continue
+                target=(u,v,k and not wall)
+                if guard and any(a==u and b==v for a,b,c in seen):
+                    continue
+                if target not in seen:
+                    seen[target]=seen[i,j,k]+1
+                    todo.append(target)
+    return seen
+
+
+def a113():
+    maze=['S#.#G','...##']
+    assert flood(maze,True)[0,4,False]==6
+    assert not any(j==4 for i,j,k in flood(maze,True,True))
+    maze=['S..#.','##.#G','.....']
+    labels=flood(maze)
+    assert [[labels.get((i,j,False)) for j in range(5)] for i in range(3)]==[
+        [0,1,2,None,8],[None,None,3,None,7],[6,5,4,5,6]]
+    edges=['AB','BC','CB','CD','AE']
+    left=set('ABCDE')
+    while free:=left-{v for u,v in edges if u in left}:
+        left-=free
+    assert left==set('BCD')
+
+
+def reachable(edges,s,both=False):
+    found={s}
+    while True:
+        more={b for a,b in edges if a in found}
+        if both:
+            more|={a for a,b in edges if b in found}
+        if more<=found:
+            return found
+        found|=more
+
+
+def a114():
+    edges=[(1,'AB'),(4,'AB'),(3,'AC'),(2,'BC'),(5,'CD')]
+    def connected(es):
+        return len(reachable([e for _,e in es],'A',True))==4
+    assert min(sum(w for w,_ in es) for es in combinations(edges,3) if connected(es))==8
+    assert [w for w,e in edges if not connected([x for x in edges if x[0]!=w])]==[5]
+    assert [connected([x for x in edges if x[0] not in gone]) for gone in [[1],[1,3],[1,3,4]]]==[True,True,False]
+    directed=['AB','BA','BC','CD','DC','DE']
+    assert {''.join(sorted(v for v in reachable(directed,u) if u in reachable(directed,v))) for u in 'ABCDE'}=={'AB','CD','E'}
+
+
+def a115():
+    import heapq
+    for choices in product([-1,0,1],repeat=6):
+        es=[(u,v,w) for (u,v),w in zip(permutations(range(3),2),choices) if w>=0]
+        expected=[0,math.inf,math.inf]
+        for _ in range(2):
+            for u,v,w in es:
+                expected[v]=min(expected[v],expected[u]+w)
+        for fifo in [False,True]:
+            prices=[0,math.inf,math.inf]
+            q=deque([(0,0)]) if fifo else [(0,0)]
+            while q:
+                x,u=q.popleft() if fifo else heapq.heappop(q)
+                if x!=prices[u]:
+                    continue
+                for a,b,w in es:
+                    if u==a and x+w<prices[b]:
+                        prices[b]=x+w
+                        new=(x+w,b)
+                        if fifo:
+                            (q.append if w else q.appendleft)(new)
+                        else:
+                            heapq.heappush(q,new)
+            assert prices==expected
+    graph=Counter(['sA','sB','AR','AC','BR','Rt','Ct'])
+    for path in ['sARt','sBRACt']:
+        for i in range(len(path)-1):
+            edge=path[i:i+2]
+            assert graph[edge]>0
+            graph[edge]-=1
+            graph[edge[::-1]]+=1
+    assert graph['AR']==1 and graph['AC']==graph['BR']==graph['sA']==graph['sB']==0
+
+def a116():
+    def files(s):
+        if len(s)==1:
+            return 0
+        return min(s[i]+s[j]+files([x for k,x in enumerate(s) if k not in (i,j)]+[s[i]+s[j]])
+                   for i,j in combinations(range(len(s)),2))
+    assert files([1,2,5,8])==27
+    def feasible(jobs):
+        t=0
+        for cost,d in jobs:
+            t+=cost
+            if t>d:
+                return False
+        return True
+    def greedy(seq):
+        chosen=[]
+        jobs=[]
+        for duration,limit in sorted(seq,key=lambda x:x[1]):
+            jobs.append((duration,limit))
+            chosen.append(duration)
+            if sum(chosen)>limit:
+                chosen.remove(max(chosen))
+            valid=[c for k in range(len(jobs)+1) for c in combinations(jobs,k) if feasible(c)]
+            assert len(chosen)==max(map(len,valid))
+            for q in range(len(chosen)+1):
+                assert sum(sorted(chosen)[:q])==min(sum(d for d,l in c) for c in valid if len(c)==q)
+        return chosen
+    for s in product([(1,1),(2,2),(2,3),(3,4),(1,4)],repeat=4):
+        greedy(s)
+    assert greedy([(4,4),(3,5),(2,5),(1,6)])==[3,2,1]
+    spans=[(-1,3),(0,4),(2,5),(3,7),(5,10),(7,9)]
+    assert min(k for k in range(7) for subset in combinations(spans,k)
+               if all(any(a<=i<b for a,b in subset) for i in range(10)))==3
+
+
+def a117():
+    def tables(s):
+        n=len(s)
+        pi=[0]*n
+        z=[n]+[0]*(n-1)
+        l=r=0
+        for i in range(1,n):
+            j=pi[i-1]
+            while j and s[j]!=s[i]:
+                j=pi[j-1]
+            pi[i]=j+(s[j]==s[i])
+            v=min(r-i,z[i-l]) if i<r else 0
+            while i+v<n and s[v]==s[i+v]:
+                v+=1
+            z[i]=v
+            if i+v>r:
+                l,r=i,i+v
+        return pi,z
+    assert tables("ABABACA")==([0,0,1,2,3,0,1],[7,0,3,0,1,0,1])
+    for s in words(2,9):
+        if not s:
+            continue
+        n=len(s)
+        pi,z=tables(s)
+        for i in range(n):
+            assert pi[i]==max(j for j in range(i+1) if s[:j]==s[i+1-j:i+1])
+            assert z[i]==max(j for j in range(n-i+1) if s[:j]==s[i:i+j])
+        p=n-pi[-1]
+        assert (p if n%p==0 else n)==min(j for j in range(1,n+1) if s[:j]*(n//j)==s)
+    log=b'\0\1\0\1'
+    markers=[b'\0\1',b'\1',b'\1\0\1']
+    events=sorted((i+len(m),-len(m),idx,i) for i in range(4) for idx,m in enumerate(markers)
+                  if log.startswith(m,i))
+    assert [(i,idx) for _,_,idx,i in events]==[(0,0),(1,1),(1,2),(2,0),(3,1)]
+
+
+def a118():
+    for n in range(1,19):
+        table=[0]*(n+1)
+        a=[0]*n
+        for p in range(n):
+            a[p]+=p+1
+            i=p+1
+            while i<=n:
+                table[i]+=p+1
+                i+=i&-i
+            for r in range(n+1):
+                total=0
+                i=r
+                while i:
+                    total+=table[i]
+                    i-=i&-i
+                assert total==sum(a[:r])
+    def join(a,b):
+        if not a or not b:
+            return a or b
+        x,p,q,h=a
+        y,r,s,k=b
+        return x+y,max(p,x+r),max(s,y+q),max(h,k,q+r)
+    def summary(a):
+        if a:
+            return (sum(a),max(sum(a[:i+1]) for i in range(len(a))),
+                    max(sum(a[i:]) for i in range(len(a))),
+                    max(sum(a[i:j]) for i,j in spans(len(a)) if i<j))
+    for seq in words(3,5):
+        s=[x-1 for x in seq]
+        for i,j in spans(len(s)):
+            a,b,c=summary(s[:i]),summary(s[i:j]),summary(s[j:])
+            assert join(join(a,b),c)==summary(s)==join(a,join(b,c))
+    assert summary([-2,4,-1,3,-8])[-1]==6
+    assert summary([-7,-2,-8])[-1]==-2
+
+def subsets(s):
+    for k in range(len(s)+1):
+        yield from combinations(s,k)
+
+
+def a120():
+    def lockers(s,gap=1):
+        return max(sum(s[i] for i in p) for p in subsets(range(len(s)))
+                   if all(j-i>gap for i,j in zip(p,p[1:])))
+    assert lockers([4,5,4])==8 and lockers([2,99,2])==99
+    assert lockers([4,5,4,4],2)==8
+    def decode(s):
+        return sum(decode(s[i:]) for i in [1,2] if i<=len(s) and s[0]!='0'
+                   and int(s[:i])<=26) if s else 1
+    assert [decode(s) for s in ['10','100','111','06']]==[1,0,3,0]
+    @lru_cache(None)
+    def trade(day,status):
+        if day==0:
+            return 0 if status=='f' else -math.inf
+        x=[1,2,3,0,2][day-1]
+        h,s,f=[trade(day-1,j) for j in 'hsf']
+        return {'h':max(h,f-x),'s':h+x,'f':max(f,s)}[status]
+    assert [[trade(i,c) for c in 'hsf'] for i in range(1,6)]==[
+        [-1,-math.inf,0],[-1,1,0],[-1,2,1],[1,-1,2],[1,3,2]]
+    for jobs in product([(0,2,3),(2,4,3),(0,4,6),(0,4,9),(4,5,2),(2,3,0)],repeat=4):
+        jobs=sorted(jobs,key=lambda job:job[1])
+        table=[(0,1)]
+        for i,(s,e,w) in enumerate(jobs):
+            p=bisect.bisect_right([j[1] for j in jobs[:i]],s)
+            v,t=table[p]
+            u,k=table[i]
+            table.append((v+w,t) if v+w>u else (u,k+t if u==v+w else k))
+        values=[sum(w for s,e,w in b) for b in subsets(jobs) if all(a[1]<=c[0] for a,c in zip(b,b[1:]))]
+        assert table[-1]==(max(values),values.count(max(values)))
+
+
+def a121():
+    assert {sum(p) for p in subsets([2,3,3])}=={0,2,3,5,6,8}
+    for k in range(8):
+        b=[]
+        rest=k
+        while rest:
+            b.append(min(rest,2**len(b)))
+            rest-=b[-1]
+        assert {sum(p) for p in subsets(b)}==set(range(k+1))
+    assert max(a[1]+b[1] for a,b in product([(0,0),(2,5),(3,8)],[(0,0),(2,4)]) if a[0]+b[0]<=5)==12
+    assert [len([1 for s in words(2,t) if len(s)+sum(s)==t]) for t in range(5)]==[1,1,2,3,5]
+    for limit in range(7):
+        for items in product([(2,7),(1,0),(3,1),(1,3)],repeat=3):
+            f=[0]*(limit+1)
+            w=[0]+[math.inf]*sum(v for _,v in items)
+            for weight,value in items:
+                for i in range(limit,weight-1,-1):
+                    f[i]=max(f[i],value+f[i-weight])
+                for i in range(len(w)-1,value-1,-1):
+                    w[i]=min(w[i],weight+w[i-value])
+            oracle=max(sum(v for _,v in t) for t in subsets(items) if sum(x for x,_ in t)<=limit)
+            assert oracle==f[-1]==max(i for i,x in enumerate(w) if x<=limit)
+
+
+def a122():
+    grid=[[1,8,1],[2,-6,2],[4,1,3]]
+    prices=[]
+    for down in combinations(range(4),2):
+        i=j=0
+        total=grid[0][0]
+        for t in range(4):
+            i+=t in down
+            j+=t not in down
+            total+=grid[i][j]
+        prices.append(total)
+    assert len(prices)==6 and min(prices)==1
+    @lru_cache(None)
+    def edits(a,b):
+        if not a or not b:
+            return len(a)+len(b)
+        return min(1+edits(a[1:],b),1+edits(a,b[1:]),(a[0]!=b[0])+edits(a[1:],b[1:]))
+    for a,b in product(words(2,5),repeat=2):
+        row=list(range(len(b)+1))
+        for i,x in enumerate(a,1):
+            d=row[0]
+            row[0]=i
+            for j,y in enumerate(b,1):
+                d,row[j]=row[j],min(row[j]+1,row[j-1]+1,d+(x!=y))
+        assert row[-1]==edits(a,b)
+    def align(a,b,prev=''):
+        if not a and not b:
+            return 0
+        candidates=[]
+        if a:
+            candidates.append((1 if prev=='d' else 3)+align(a[1:],b,'d'))
+        if b:
+            candidates.append((1 if prev=='i' else 3)+align(a,b[1:],'i'))
+        if a and b:
+            candidates.append(2*(a[0]!=b[0])+align(a[1:],b[1:]))
+        return min(candidates)
+    assert align('ABCD','AD')==4
+
+
+def a123():
+    def inc(x):
+        return all(a<b for a,b in zip(x,x[1:]))
+    for seq in list(words(3,6))+[(1,2,2,3),(3,5,7,1,2,8)]:
+        L=[]
+        counts=[]
+        tails=[]
+        for i,x in enumerate(seq):
+            j=bisect.bisect_left(tails,x)
+            tails[j:j+1]=[x]
+            opts=[k for k in range(i) if seq[k]<x]
+            value=max((L[k] for k in opts),default=0)
+            L.append(1+value)
+            counts.append(sum(counts[k] for k in opts if L[k]==value) or 1)
+        lengths=[len(s) for s in subsets(seq) if inc(s)]
+        assert len(tails)==max(lengths)==max(L,default=0)
+        assert lengths.count(len(tails))==(sum(v for l,v in zip(L,counts) if l==len(tails)) or 1)
+    heights=[h for _,h in sorted([(2,2),(2,3),(3,3),(4,4),(3,4)],key=lambda x:(x[0],-x[1]))]
+    assert max(len(p) for p in subsets(heights) if inc(p))==3
+    assert max(len(p) for p in subsets([1,4,2,3,1]) if any(
+        inc(p[:i+1]) and inc(p[i:][::-1]) for i in range(1,len(p)-1)))==4

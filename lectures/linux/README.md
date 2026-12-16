@@ -1,0 +1,74 @@
+# Linux · What just happened?
+
+If a program misbehaves, your first job is to invent two plausible explanations. Your second job is to find a cheap experiment on which they disagree. A good lab note lets a friend settle the argument without trusting you.
+
+## Start here
+
+Follow the prerequisites in the table. The [C lane](../../syllabi/c.md) supplies the C-numbered prerequisites. Open a lecture, make a prediction on paper, try the experiment, then expand the hints one by one. Keep one row per run with **prediction → command or program → evidence → explanation → what would change your mind**. Keep the first wrong prediction. That's the useful bit.
+
+Use Bash on Linux as an ordinary user. Start each local exercise in a **new, empty, private scratch directory**. From this directory run
+
+```bash
+export LESSONS="$PWD"
+work=$(mktemp -d) && cd "$work" && pwd
+```
+
+Check where you landed first. Change directories back to `"$LESSONS"` when finished. Keep only your own notes, programs and reproducible fixtures. Examples assume a writable, executable scratch filesystem. If your scratch mount is `noexec`, use a private directory on an appropriate lab filesystem. Leave mount settings alone.
+
+**Lab boundaries.** Anything labelled **Guest** belongs in a disposable isolated Linux VM with a clean snapshot, bounded resources, private virtual devices, no shared host mounts or external traffic. Extra users, privileges, kernel changes, tracing and pressure tests stay there. If you lack the fixture, work the given case on paper and mark the live measurement open. A correct prediction and an observed result are distinct achievements. Use [Linux 6.12 x86-64](https://github.com/torvalds/linux/tree/v6.12) for source walks. Match your own running version, architecture, libc and kernel configuration before claiming a path was used.
+
+**Keep it sharp.** Give the surprise round to a friend without the title, or cover the page above it. Start with a blank scratchpad. Record time to first **correct explanation**, whether you needed a hint and whether your experiment could distinguish a competing explanation. Revisit a missed idea tomorrow with changed numbers or a different program. Revisit a clean solve later in an unfamiliar setting. Lab time, setup delays and compilation are separate from recall time.
+
+## Verification notes
+
+These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
+
+- Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
+- Local checks passed for L101, L102, L105 through L109, L111, L112 and L116 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations.
+- L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
+
+## Route
+
+<!-- lane index -->
+
+**22 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+
+| Unit | Bring | Practice |
+|---|---|---|
+| [L101 · Investigate a machine from the shell](L101.md) | none | 1. Find your bearings · 2. Resolve a command · 3. Pass arguments intact · 4. Separate streams · 5. Inspect a pipeline · 6. Count available CPUs · 7. Ask the right manual |
+| [L102 · Names, inodes and file contents](L102.md) | L101 | 1. Walk path components · 2. Identify an object · 3. Follow a symbolic link · 4. Remove a name · 5. Measure sparse data · 6. Watch timestamps |
+| [L103 · Users, groups and ordinary permissions](L103.md) | L102 | 1. Resolve credentials · 2. Select the mode class · 3. Separate search from listing · 4. Check every ancestor · 5. Apply a creation mask · 6. Separate writing from unlinking · 7. Share a project directory · 8. Test the sticky bit |
+| [L104 · ACLs and process authority](L104.md) | L103 | 1. Read an access ACL · 2. Apply the ACL mask · 3. Test inheritance · 4. Distinguish credential IDs · 5. Read capability sets · 6. Drop a privilege · 7. Locate the decision |
+| [L105 · From an ELF file to a syscall](L105.md) | L101, C111 | 1. Inspect the executable · 2. Find startup code · 3. Follow a library call · 4. Decode the x86-64 ABI · 5. Translate errors · 6. Find a fast path · 7. Follow kernel entry |
+| [L106 · Descriptor tables and open files](L106.md) | L102, L105, C113 | 1. Draw the references · 2. Track file position · 3. Use positional I/O · 4. Split flags by owner · 5. Handle partial transfers · 6. Reuse a number · 7. Follow a read |
+| [L107 · Fork, exec and the last wait](L107.md) | L106 | 1. Fork a process · 2. Trace inherited objects · 3. Replace an image · 4. Report launch failure · 5. Decode wait status · 6. Observe a zombie · 7. Read the lifecycle |
+| [L108 · Pipes, local sockets and readiness](L108.md) | L107 | 1. Predict pipe EOF · 2. Test write atomicity · 3. Create backpressure · 4. Compare socket types · 5. Pass a descriptor · 6. Share a mapping · 7. Drain an event loop |
+| [L109 · Signals, jobs and terminals](L109.md) | L107 | 1. Inspect a session · 2. Mask and deliver · 3. Queue real-time signals · 4. Keep handlers small · 5. Avoid a lost wakeup · 6. Handle interruption · 7. Run a foreground job |
+| [L110 · PID 1, services and the journal](L110.md) | L109, L103 | 1. Locate the supervisor · 2. Define a service · 3. Read dependency edges · 4. Prove readiness · 5. Follow one invocation · 6. Bound retries · 7. Stop a process tree |
+| [L111 · Threads and shared process state](L111.md) | L109, C117 | 1. Identify tasks · 2. Map storage · 3. Decode clone flags · 4. Share descriptors deliberately · 5. Route signals · 6. Own thread lifetime · 7. Inspect teardown |
+| [L112 · Futexes and blocked locks](L112.md) | L111, C118 | 1. Separate fast and slow paths · 2. Force a stale expectation · 3. Force a queued wait · 4. Recheck a predicate · 5. Publish data safely · 6. Read the kernel protocol · 7. Compare scopes |
+| [L113 · Build and debug a guest kernel](L113.md) | L101, C111 | 1. Navigate the source · 2. Build out of tree · 3. Construct early userspace · 4. Walk boot · 5. Make a visible change · 6. Stop on source · 7. Recover a failed boot |
+| [L114 · Trace one operation through the kernel](L114.md) | L113, L105 | 1. Choose an instrument · 2. Read event layouts · 3. Join entry and return · 4. Track asynchronous work · 5. Check trace integrity · 6. Add instrumentation · 7. Test a kernel helper |
+| [L115 · Build, load and retire a kernel module](L115.md) | L114 | 1. Match the build · 2. Use Kbuild · 3. Control initialization · 4. Unwind partial setup · 5. Observe lifecycle · 6. Diagnose a rejected load · 7. Submit a tested patch |
+| [L116 · Timekeeping, sleep and deadlines](L116.md) | L109, L114 | 1. Select a clock · 2. Measure resolution · 3. Schedule periodic work · 4. Handle interruption · 5. Account for overdue ticks · 6. Trace timer expiry |
+| [L117 · Run queues and scheduling decisions](L117.md) | L116, L112 | 1. Classify task states · 2. Reconstruct a wakeup · 3. Work through EEVDF · 4. Change CPU share · 5. Track migration · 6. Diagnose inversion · 7. Check a scheduling claim |
+| [L118 · Kernel execution contexts and locks](L118.md) | L115, L111 | 1. Classify context · 2. Protect a state transition · 3. Shorten an atomic section · 4. Order multiple locks · 5. Wait on a condition · 6. Defer work · 7. Check memory ordering |
+| [L119 · Reference counts and RCU](L119.md) | L118, L112 | 1. Draw a lifetime · 2. Start with ownership · 3. Publish immutable versions · 4. Bound a read section · 5. Wait for readers · 6. Queue retirement · 7. Retain beyond lookup |
+| [L120 · Virtual addresses, faults and TLBs](L120.md) | L114, L111 | 1. Read a memory map · 2. Walk a page table · 3. Separate reserve from touch · 4. Follow a fault · 5. Force copy-on-write · 6. Invalidate translations · 7. Classify fault outcomes |
+| [L121 · What malloc owns](L121.md) | L120, C107 | 1. Record an allocation trace · 2. Find backing requests · 3. Build a small arena · 4. Split and coalesce · 5. Measure fragmentation · 6. See retained memory · 7. Study thread-local reuse |
+| [L122 · Physical pages and the buddy allocator](L122.md) | L120 | 1. Map memory topology · 2. Decode buddy orders · 3. Split a block · 4. Merge buddies · 5. Follow allocation · 6. Observe a real request · 7. Explain fragmentation |
+| L123 · Kernel allocation and SLUB | L122, L118 | Planned |
+| L124 · Reclaim, pressure and memory budgets | L121, L122 | Planned |
+| L125 · Mounts and the virtual filesystem | L104, L106, L114 | Planned |
+| L126 · Page cache, writeback and block requests | L125, L120 | Planned |
+| L127 · Asynchronous files and completion ownership | L126 | Planned |
+| L128 · Read an ext4 image by hand | L102, L113, C113 | Planned |
+| L129 · Journaling and interrupted updates | L126, L128 | Planned |
+| L130 · Temporary files, overlays and snapshots | L129 | Planned |
+| L131 · Write a pollable kernel device | L125, L123 | Planned |
+| L132 · Interrupts, DMA and virtqueues | L131, L126 | Planned |
+| L133 · From a service name to a connected socket | L108, L114 | Planned |
+| L134 · Sockets, packets and congestion | L108, L114, L133 | Planned |
+| L135 · Namespaces, cgroups and containers | L104, L117, L124 | Planned |
+| L136 · KVM and the boundary of a virtual CPU | L120, L118 | Planned |
+| L137 · Own a kernel performance investigation | L129, L134, L135, L110 | Planned |

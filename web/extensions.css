@@ -1,0 +1,48 @@
+nav{gap:clamp(12px,1.6vw,22px)}
+nav a{white-space:nowrap;font-size:14px}
+button:disabled{opacity:.55}
+.pageHead,.rowHeading,.quick .between,.filters .between,.dayPlan .between,.pageTitle{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pageHead{margin:12px 0 28px}
+.pageHead h1{margin:6px 0 10px}
+.pageHead p,.muted{color:var(--grey)}
+.rowHeading{margin:28px 0 14px}
+.filters{padding:21px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:end}
+.dlgBody .filters{grid-template-columns:1fr 1fr;padding:2px 0 16px}
+.filters label,.field{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:600;color:var(--grey)}
+select,input[type=search],input[type=number],input[type=text]{font:inherit;font-size:14px;background:#fff;color:var(--ink);border:1px solid #cddad6;min-width:0;max-width:100%;border-radius:8px;padding:10px}
+.filters select{width:100%}
+.filters input[type=search]{width:280px}
+.full{grid-column:1/-1}
+.line{flex:1}
+.grow{min-width:0;overflow-wrap:anywhere}
+#matches .time{white-space:nowrap}
+.dayPlan{padding:15px 21px;margin:0 0 14px}
+.dayPlan summary{display:flex;align-items:center;gap:14px}
+.dayPlan summary:after{content:'+';margin-left:auto;font-size:21px}
+.dayPlan[open] summary:after{content:'−'}
+.dayPlan small{display:block;font-size:13px}
+.dayPlan .between{border-top:1px solid var(--line);padding:8px 0;gap:4px}
+.quick{margin:16px 0;padding:20px;background:var(--mint);border-radius:14px}
+.quick .between{justify-content:flex-start}
+.quick p{margin-top:8px}
+.quick .coachPortrait{width:54px;height:auto}
+#timer{color:var(--teal);font:600 14px var(--mono)}
+#timer.late{color:#a04421}
+#saved.light{color:var(--grey);display:block;margin:8px 0}
+.quizBox #output{margin-top:14px}
+.work #output:has(.quick){min-height:170px}
+.paper .worked{overflow-wrap:anywhere}
+@media(max-width:1060px){nav svg{display:none}.bar{gap:10px}nav{gap:10px}}
+@media(max-width:900px){nav a{font-size:13px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:6px}}
+@media(min-width:721px) and (max-width:790px){.brand{font-size:16px}nav a{font-size:12px}}
+@media(max-width:720px){
+ .pageHead{gap:0;margin:6px 0 18px}.filters{padding:14px;gap:12px}
+ .filters .line{display:none}.filters input[type=search]{flex:auto;width:60%}
+ .filters .between{gap:9px}.filters .btn,.filters .primary{padding:11px}
+ nav{width:100%;gap:4px}nav a{font-size:clamp(11px,3.15vw,14px);letter-spacing:-.03em}
+ nav b{min-width:14px;font-size:10px}nav a{gap:2px}
+ .studybar{flex-wrap:wrap;gap:9px}.studybar .line{min-width:0}.dayPlan{padding:13px}
+ .pageHead .actions{gap:9px}.rowHeading h2{font-size:19px}
+}
+@media(max-width:360px){nav a{font-size:10.5px}nav{gap:2px}.filters{grid-template-columns:minmax(0,1fr)}}
+

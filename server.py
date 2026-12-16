@@ -1,0 +1,156 @@
+"""Single-user loopback service. Fixed endpoints and no shell commands."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import json
+import sys
+import coach, studio
+import traceback
+from urllib.parse import urlsplit
+from training import Course, ROOT, Problem, Conflict
+
+
+FILES = {
+    '/':('web/index.html','text/html'),
+    '/app.js':('web/app.js','text/javascript'),
+    '/practice.js':('web/practice.js','text/javascript'),
+    '/forecast.js':('web/forecast.js','text/javascript'),
+    '/repairs.js':('web/repairs.js','text/javascript'),
+    '/home.js':('web/home.js','text/javascript'),
+    '/app.css':('web/app.css','text/css'),
+    '/stadium.svg':('web/stadium.svg','image/svg+xml'),
+    '/bus.svg':('web/bus.svg','image/svg+xml'),
+    '/ferry.svg':('web/ferry.svg','image/svg+xml'),
+    '/lab.svg':('web/lab.svg','image/svg+xml'),
+    '/skill-map.html':('skill-map.html','text/html'),
+}
+
+
+for name in ('studio.js','extensions.css'):
+    FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
+
+
+class Handler(BaseHTTPRequestHandler):
+    def out(self,code,value,kind='application/json'):
+        data=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Type',kind+'; charset=utf-8')
+        scripts="'self' 'unsafe-inline'" if self.path.split('?')[0]=='/skill-map.html' else "'self'"
+        self.send_header('Content-Security-Policy',f"default-src 'self'; script-src {scripts}; object-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Length',str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self,*args):
+        pass
+
+    def do_GET(self):
+        self.handle_request(False)
+
+    def do_POST(self):
+        self.handle_request(True)
+
+    def handle_request(self,post):
+        host=self.headers.get('Host','')
+        if host not in (f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}'):
+            return self.out(403,{'message':'Use the local dashboard address.'})
+        route=urlsplit(self.path).path
+        try:
+            if post:
+                if (self.headers.get('Origin')!='http://'+host or self.headers.get('X-Mastery')!='week'
+                        or self.headers.get_content_type()!='application/json'):
+                    return self.out(403,{'message':'Use the local dashboard.'})
+                n=int(self.headers.get('Content-Length',-1))
+                if not 1<=n<=160*1024:
+                    return self.out(413,{'message':'Request too large.'})
+                p=json.loads(self.rfile.read(n))
+                if not isinstance(p,dict):
+                    raise Problem('Invalid request.')
+                return self.out(200,self.action(route,p))
+            if route in FILES:
+                rel,mime=FILES[route]
+                return self.out(200,(ROOT/rel).read_bytes(),mime)
+            store=self.server.course
+            if route=='/api/practice':
+                return self.out(200,studio.menu(store))
+            if route.startswith('/api/draft/'):
+                return self.out(200,studio.view(store,route.split('/')[-1]))
+            if route=='/api/plan':
+                return self.out(200,store.programme())
+            if route=='/api/state':
+                return self.out(200,store.state())
+            if route.startswith('/api/lesson/'):
+                return self.out(200,store.lesson(route.split('/')[-1]))
+            if route.startswith('/api/review/'):
+                return self.out(200,store.review(route.split('/')[-1]))
+            if route.startswith('/api/attempt/'):
+                return self.out(200,store.snapshot(int(route.split('/')[-1])))
+            self.out(404,{'message':'Unknown path.'})
+        except Conflict as e:
+            self.out(409,{'message':str(e)})
+        except Problem as e:
+            self.out(400,{'message':str(e)})
+        except (KeyError,ValueError,TypeError,OverflowError):
+            self.out(400,{'message':'Check the request and your source encoding.'})
+        except (ConnectionResetError,BrokenPipeError):
+            pass
+        except Exception:
+            traceback.print_exc()
+            self.out(500,{'message':'The local service encountered an error. See the terminal.'})
+
+    def action(self,route,p):
+        db=self.server.course
+        if route=='/api/prefs':
+            with db.db() as conn:
+                return coach.settings(conn,p)
+        if route=='/api/begin':
+            return studio.begin(db,p)
+        if route=='/api/offer':
+            return studio.offer(db,p.get('manual') is True)
+        if route=='/api/draft':
+            return studio.update(db,p)
+        if route=='/api/save':
+            return {'revision':db.save(p['id'],p['source'],p['revision'])}
+        if route=='/api/help':
+            return db.help(p['id'],p.get('solution') is True)
+        if route=='/api/experiment':
+            return db.try_input(p['id'],p['source'],p['revision'],p['stdin'])
+        if route=='/api/grade':
+            return db.attempt(p['id'],p['mode'],p.get('answer'),p.get('revision'),p.get('seconds',0))
+        if route=='/api/review':
+            return db.review(p['id'],p['answer'])
+        if route=='/api/pace':
+            db.adjust(p['day'],p['minutes'])
+            return {'ok':True}
+        if route=='/api/warmup':
+            db.warmup(p['day'])
+            return {'ok':True}
+        if route=='/api/note':
+            db.note(p['day'],p['body'])
+            return {'ok':True}
+        if route=='/api/marks':
+            db.map_marks(p['marks'])
+            return {'ok':True}
+        raise Problem('Unknown action.')
+
+
+def make_server(port=8731,home=None):
+    db=Course(home=home)
+    server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+    server.course=db
+    return server
+
+
+def serve(port=8731):
+    try:
+        server=make_server(port)
+    except OSError as err:
+        sys.exit(f'Could not start server ({err}). Try ./mastery serve --port 8732')
+    with server:
+        print(f'Systems Mastery   http://127.0.0.1:{server.server_port}/\nYour files       {server.course.home}\nCtrl+C to stop',flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

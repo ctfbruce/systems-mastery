@@ -1,0 +1,160 @@
+"""Clean practice copies, interruption-free challenge offers and versioned attempts."""
+from datetime import datetime
+import json
+import secrets
+from statistics import median
+import time
+
+import catalogue
+import coach
+import evidence
+from grader import grade, experiment
+from training import CATALOGUE, Problem, Conflict, MAX_SOURCE, stamp
+
+TIMERS={'Quick draw':45,'Speed round':300,'Investigation':720,'Wildcard':1500}
+
+
+def menu(course):
+    with course.db() as db:
+        p=coach.profile(course,db,CATALOGUE)
+        drafts=[dict(r) for r in db.execute('SELECT id,exercise,born,closed,blind,timer FROM drafts ORDER BY id DESC')]
+    return dict(tasks=p['deck'],settings=p['settings'],subjects=catalogue.SUBJECTS,skills=catalogue.SKILLS,
+                topics={k:t['title'] for k,t in catalogue.TOPICS.items()},drafts=drafts)
+
+
+def offer(course,forced=False):
+    with course.db() as db:
+        freq=coach.prefs(db)['frequency']
+        if not forced and (freq=='Off' or secrets.randbelow({'Rare':12,'Occasional':5,'Often':1}[freq])):
+            return {}
+        p=coach.profile(course,db,CATALOGUE)
+        groups={k:[] for k in TIMERS}
+        for t in p['deck']:
+            if not t['ready'] or t['kind'] not in ('quiz','code','shell') or t['minutes']>30:
+                continue
+            group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
+                   else 'Investigation' if t['minutes']<=15 else 'Wildcard')
+            if group=='Speed round' and not t['independent'] and t['type']!='Debugging':
+                continue
+            if t['last']==str(course.clock()) and not forced:
+                continue
+            groups[group].append(t)
+        choices=[g for g in groups if groups[g]]
+        if not choices:
+            return {}
+        group=secrets.choice(choices)
+        t=secrets.choice(groups[group][:6])
+        return dict(group=group,id=t['id'],timer=TIMERS[group],last=t['last'])
+
+
+def begin(course,p):
+    task=CATALOGUE.get(p['id'])
+    if not task:
+        raise Problem('Unknown exercise.')
+    timer=TIMERS.get(p.get('group'))
+    with course.db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        source='' if p.get('blank') else task.get('starter','')
+        key=evidence.remember(db,task)
+        cur=db.execute("""INSERT INTO drafts(exercise,definition,born,kind,source,blind,timer)
+            VALUES(?,?,?,?,?,?,?)""",(task['id'],key,stamp(),task['kind'],source,
+                                      int(bool(p.get('blind') or timer)),timer))
+        return dict(id=cur.lastrowid)
+
+
+def load(db,num,revision=None):
+    row=db.execute('SELECT * FROM drafts WHERE id=?',(int(num),)).fetchone()
+    if not row:
+        raise Problem('Practice copy not found.')
+    if revision is not None and (row['revision']!=revision or row['closed']):
+        raise Conflict('This copy changed. Save a local draft before reloading.')
+    return row,evidence.definition(db,row['definition'])
+
+
+def view(course,num):
+    with course.db() as db:
+        d,t=load(db,num)
+        obj={k:t[k] for k in ('id','title','version','kind','type','skill','prompt','theory','choices','harness',
+                              'examples','minutes','lecture','rubric','requires','environment','files') if k in t}
+        if d['blind'] and not d['closed']:
+            obj.update(title='Mystery problem',skill='',theory='',lecture='',requires=[],type='Blind challenge')
+        obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
+                   timer=d['timer'],blind=d['blind'],done=bool(d['closed']),hints=t['hints'][:d['hints']],
+                   maxHints=len(t['hints']),outcome=json.loads(d['outcome'] or 'null'))
+        if d['closed'] or d['revealed']:
+            obj.update(solution=t.get('solution',''),answer=t.get('answer'),explain=t['explain'],
+                       variants=t.get('variants',[])+t.get('transfer',[]),mistakes=t.get('mistakes',[]))
+        if d['hints'] or obj['outcome']:
+            obj['remedial']=t.get('remedial',[])
+            obj['repair']=t.get('repair')
+        return obj
+
+
+def update(course,p):
+    op=p.get('op')
+    num=int(p['draft'])
+    if type(p.get('revision')) is not int:
+        raise Conflict('Reload the current copy.')
+    with course.db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        d,t=load(db,num,p['revision'])
+        if op=='save':
+            text=p['source']
+            if not isinstance(text,str) or len(text.encode())>MAX_SOURCE or '\0' in text:
+                raise Problem('Use plain text up to 32 KiB.')
+            db.execute('UPDATE drafts SET source=?,revision=revision+1,outcome=NULL WHERE id=?',(text,num))
+            return dict(revision=d['revision']+1)
+        if op=='hint':
+            db.execute('UPDATE drafts SET hints=min(hints+1,?), revision=revision+1 WHERE id=?',(len(t['hints']),num))
+        elif op=='reveal':
+            if not db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone():
+                raise Problem('Make one attempt before opening the solution.')
+            db.execute('UPDATE drafts SET revealed=1, revision=revision+1 WHERE id=?',(num,))
+    if op in ('hint','reveal'):
+        return view(course,num)
+    if op not in ('run','submit','check'):
+        raise Problem('Unknown practice operation.')
+    answer=d['source']
+    verified=t['kind'] not in ('journal','experiment')
+    if t['kind']=='quiz':
+        answer=p.get('choice')
+        if type(answer) is not int or not 0<=answer<len(t['choices']):
+            raise Problem('Choose an answer first.')
+        result=dict(ok=answer==t['answer'],selection=answer,choices=t['choices'],question=t['prompt'])
+    elif t['kind']=='journal':
+        if not answer.strip():
+            raise Problem('Record your reasoning first.')
+        result=dict(ok=False,unverified=True,explain=t['explain'])
+    else:
+        stdin=p.get('stdin','')
+        if not isinstance(stdin,str) or len(stdin.encode())>8192:
+            raise Problem('Use at most 8 KiB of input.')
+        from runner import assess
+        result=assess(t,answer,stdin if op=='run' else None)
+        if op=='run':
+            return result
+        if result.get('unavailable'):
+            raise Problem(result['error'])
+    closed=op=='submit' and (result['ok'] or result.get('unverified'))
+    assisted=bool(d['hints'] or d['revealed'])
+    with course.db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        load(db,num,p['revision'])
+        if d['timer'] and closed:
+            elapsed=max(1,int(time.time()-datetime.fromisoformat(d['born']).timestamp()))
+            result.update(elapsed=elapsed,limit=d['timer'])
+            if result['ok'] and not assisted:
+                past=[json.loads(row[0])['elapsed'] for row in db.execute('''SELECT outcome FROM drafts
+                    WHERE definition=? AND timer=? AND closed=1 AND hints=0 AND revealed=0''',
+                    (d['definition'],d['timer'])) if json.loads(row[0]).get('ok')]
+                if len(past)>=2:
+                    result['median']=round(median(past))
+                    result['samples']=len(past)
+        result['assisted']=assisted
+        result['attempt']=course.log(db,t['id'],'practice' if op=='submit' else 'trial',assisted,
+                    answer,result,p.get('seconds',0),task=t,run=f'draft:{num}',
+                    verified=verified and (op!='check' or not result['ok']))
+        db.execute('UPDATE drafts SET closed=?,outcome=?,revision=revision+1 WHERE id=?',
+                   (int(bool(closed)),json.dumps(result),num))
+    return view(course,num)
+

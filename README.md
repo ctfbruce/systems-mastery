@@ -1,0 +1,85 @@
+# Systems Mastery
+
+Practise C on your own Linux machine. Start with an empty stadium, turn the admission rule into a program, then face a ferry that can run out of bicycle spaces before it runs out of seats.
+
+## Start the week
+
+Run this in the project folder and open [Today](http://127.0.0.1:8731/).
+
+```sh
+./mastery
+```
+
+Choose **Start session**. You can close the browser between tasks. Stop the server with Ctrl+C and run the same command next time. Use `./mastery serve --port 8732` if the default address is busy.
+
+The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubblewrap with user namespaces, and `prlimit` from util-linux. The [grader](grader.py) expects a merged `/usr` layout. It compiles C17 with warnings treated as errors and launches each test in a new isolated process. If isolation is unavailable it stops and reports the problem. Keep the server on loopback for one learner's own code.
+
+![Today, with the first C exercise and the week overview](web/preview.png)
+
+## The daily routine
+
+Aim for **three hours**. Allow 10 minutes for recall and a prediction, 150 minutes for guided tasks and independent C workshops, 10 minutes for a break and 10 minutes for a debrief. A day ends when you choose. The next session opens when the guided tasks pass. Missing a date adds no new coursework.
+
+Each day unlocks five workshops together. Follow the suggestion or pick any of the five. Each has its own C file, tests, hints and worked answer. If you already passed day one, restart the server with `./mastery` and visit [Day 1 workshops](http://127.0.0.1:8731/#reflect/1). Repair a timetable across midnight, detect booking conflicts, count disk blocks, identify a mystery reader and place a job on a rack. Your guided progress and recall dates stay intact.
+
+The plan learns separate estimates for guided tasks and workshops from completed work. Checks and submissions record time in the visible editor, counting up to three minutes per idle gap. **Edit time** corrects your cumulative practice total after paper work, external edits or interruptions. Later attempts add to that correction. You can restore the recorded total. These are estimates, and a fast learner may exhaust all five builds before three hours.
+
+| Day | What you practise |
+|---|---|
+| 1 | Print a score, read compiler diagnostics and admit a whole group or refuse it. |
+| 2 | Give a function one job. Distinguish a decision from an update. |
+| 3 | Process a stream until end of input and diagnose a lost counter. |
+| 4 | Build a bus occupancy report from a blank file and find an input that exposes a bug. |
+| 5 | Index bytes and compare logical CPU numbers with package and core labels. |
+| 6 | Split a record into ranges, identify sibling threads and classify worker pairs. |
+| 7 | Check the CPUs a child process may use. Write the ferry program from scratch. |
+
+**Run** (Ctrl+Shift+Enter) compiles your current code and shows output and diagnostics without recording an attempt. By default the program receives empty input. Use **Try input** to run an example with your own data. Run reuses that input until you leave the exercise.
+
+**Run checks** (Ctrl+Enter) shows compiler diagnostics or the first mismatch. **Submit** records a pass and unlocks the next task. Expand a case to inspect the input and both outputs. Checks compare lines after trimming leading and trailing whitespace. The app cannot judge naming, code structure or whether you ran the suggested terminal commands.
+
+After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **History** for recent submissions, diagnostics and debriefs.
+
+Four recall questions become due the morning after each completed session. Correct answers space them out to 3, 7, 21 and then 60 days. A miss brings that question back tomorrow. A round shows at most eight. **Map review** keeps a separate queue of your own self-assessments.
+
+## Use your own editor
+
+The browser autosaves the same `main.c` used by the terminal. Click **Files** to see its location. Reload from disk after outside edits. If there is a conflict, save a draft copy first.
+
+```sh
+./mastery today
+./mastery start --edit
+./mastery check
+./mastery submit
+./mastery labs 1
+./mastery start lab-1-clock --edit
+```
+
+Commands default to the next unfinished exercise. Supply an ID such as `./mastery start first-score` to revisit it. `./mastery hint` gives the next hint. For quizzes use `./mastery submit --choice 2` to choose the second option. The browser handles reviews and notes. Use `./mastery labs 1 --minutes 12` to set day one's cumulative practice time to 12 minutes.
+
+Data lives in `~/.local/share/systems-mastery` by default. The app respects `XDG_DATA_HOME`. Set `MASTERY_HOME` to use another directory. To back up progress, stop the app and copy that whole directory including `work/` and `progress.sqlite3`. To transfer self-ratings from the standalone map, export them in the original browser and import the JSON under **Local profile**.
+
+## Four paths
+
+| Syllabus | Topics | Skills | A later challenge |
+|---|---:|---:|---|
+| [Think in C](syllabi/c.md) | 23 | 175 | Give an unfamiliar library a better interface, preserve existing callers and prove cleanup on every allocation failure. |
+| [Linux and kernel internals](syllabi/linux.md) | 37 | 260 | Recover a sparse file from an unmounted ext4 image, then explain a crash recovery using journal records. |
+| [Hardware and systems programming](syllabi/hardware.md) | 27 | 194 | Scale a heat simulation across cores, then diagnose the tail latency of a network service. |
+| [Algorithms and interviews](syllabi/algorithms.md) | 30 | 179 | Derive and optimise a partition recurrence, show where the proof breaks and defend a solution on unseen inputs. |
+
+The **117 topics** contain **808 individual skills**. Each skill has a task and a check. Each topic adds an integration challenge and a changed problem to revisit later. The Markdown files are the source of truth. The [earlier lab notes](labs/) preserve worked examples and starter code under two-digit labels.
+
+
+The first seven sessions have complete lessons and automatic grading. [Weeks 2–4](first-month.md) are a suggested route. The [standalone map](skill-map.html) works without the server and keeps marks in that browser. Press `/` to search. Open Algorithms for eight blind interview prompts.
+
+## Checks and editing
+
+```sh
+python3 -B -m unittest discover -s tests -v
+python3 -B map/build.py
+```
+
+The tests compile the worked programs and the starters, check resource limits, exercise the CLI and HTTP API, and advance a temporary learner’s calendar. To walk the week through a real browser, use `node tests/browser.cjs` and `SM_NEGATIVE=1 node tests/browser.cjs` plus `SM_WORKSHOPS=1 node tests/browser.cjs` with Playwright and Chromium available. These optional tests accept `CHROMIUM_PATH` for an existing browser executable.
+
+The [pacing model](pace.py) schedules the 35 independent builds from [days 1–3](week/labs_start.py), [day 4](week/labs_mid.py) and [days 5–7](week/labs_end.py). The [first four days](week/start.py) and [final three](week/finish.py) define lessons, cases, solutions and review cards. The app reads topology and affinity once at startup and labels fallback examples when observations are unavailable. [Warm-ups](web/forecast.js) and [smaller exercises](web/repairs.js) live beside the web interface. Edit the syllabi and run the map builder to regenerate `skill-map.html`. Preserve the identifiers in `map/ids.json` when changing skill names.

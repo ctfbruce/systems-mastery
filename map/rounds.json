@@ -1,0 +1,74 @@
+[
+  {
+    "title":"Temperature alarm",
+    "prompt":"A controller samples an integer temperature once a second. Return the earliest start and length of the longest consecutive stretch at or above a threshold. Index from zero. If no sample qualifies, return (0,0). Handle up to one million samples without storing the stream.",
+    "example":"Threshold 6 and samples [6,8,3,7,6] give (0,2).",
+    "hint":"Which two stretches could still matter when the next sample arrives?",
+    "check":"For threshold 6, [7,3,6,7,9] gives (2,3). Test an empty stream and a run spanning two chunks. Require linear time and constant extra storage.",
+    "change":"Allow a single below-threshold sample inside the stretch. Can you still process a stream?",
+    "topic":"A101"
+  },
+  {
+    "title":"Shared power rail",
+    "prompt":"A cabinet can draw at most B watts. Each nonnegative integer in a list is the cost of enabling one device. Choose exactly two different devices. Count how many unordered pairs are affordable. Costs can repeat. Handle 200,000 devices with costs and budget each at most a billion.",
+    "example":"Costs [1,3,3,6] with B = 6 have three affordable pairs.",
+    "hint":"After ordering the devices, suppose the cheapest and most expensive fit. What can you already count?",
+    "check":"Four equal costs of 5 give six pairs for B = 10 and none for B = 9. Cross-check with nested loops. Use a wide result and at most O(n log n) time.",
+    "change":"Count pairs whose total lies in a closed interval, including a lower endpoint of zero.",
+    "topic":"A104"
+  },
+  {
+    "title":"Repair window",
+    "prompt":"You have two identical technicians. Each repair occupies one technician for a half-open interval [start,end). Given up to 100,000 positive-duration intervals, decide whether every repair can be covered. If so assign a technician to each request in the original input order.",
+    "example":"[0,3), [1,4), [3,6) can use technicians 1, 2, 1.",
+    "hint":"Which of the two technicians becomes available first? What does it mean if even that one is busy?",
+    "check":"[0,5), [1,3), [2,4) cannot all fit. Check every returned assignment for overlap and give a simultaneous triple when you reject. Aim for O(n log n).",
+    "change":"How many technicians are needed for an arbitrary schedule? Return the peak time as a witness.",
+    "topic":"A110"
+  },
+  {
+    "title":"Two short circuits",
+    "prompt":"A robot moves one cell up, down, left or right per second. Crossing a broken cell costs one fuse. Find the fewest seconds to the bottom right from the top left using at most two fuses. Endpoints are healthy. Return −1 if unreachable. The grid has at most 500 rows and 500 columns.",
+    "example":"In the single row .##. the robot takes three seconds. A dot is healthy and # is broken.",
+    "hint":"Can arriving at a cell sooner make you less able to finish the trip?",
+    "check":"The row .###. is impossible. A one-cell grid takes zero seconds. Compare with a reference that separates all three fuse counts. Bound work and memory by a constant times the number of cells.",
+    "change":"An unbroken tile may now take five seconds. Which rule for the order of exploration stops working?",
+    "topic":"A113"
+  },
+  {
+    "title":"Radio transmission",
+    "prompt":"Each slot offers a signed reward. You may transmit in any subset of slots but never in three consecutive slots. Return the maximum total reward. Choosing no slots is legal. Handle 200,000 rewards with magnitude at most a billion.",
+    "example":"[5,6,7,1] gives 13 by taking 6 and 7.",
+    "hint":"At the end of a prefix, what are the possible lengths of a final transmitting streak?",
+    "check":"[6,1,1,6] gives 13. All-negative input gives zero. Compare every subset on small cases and require linear time and constant extra memory for the score alone.",
+    "change":"The transmission schedule repeats in a circle with at least three slots. Account for a run crossing the join.",
+    "topic":"A120"
+  },
+  {
+    "title":"Splitting a glass rod",
+    "prompt":"A rod extends from 0 to L. You must make cuts at every listed interior coordinate. Each cut costs the length of the current piece being cut. Find the minimum total cost and return the cuts in an order achieving it. Coordinates are distinct integers. L is at most a billion and there are at most 150 cuts.",
+    "example":"For L = 10 and cuts [2,4,7], cutting at 4, 2 and 7 costs 10 + 4 + 6 = 20.",
+    "hint":"If I tell you which cut happens first, what does each remaining side need to know about the other?",
+    "check":"For L = 8 and cuts [1,2,7] the optimum is 16. Verify the cost by replaying your returned order. Compare all permutations for tiny inputs. Target cubic time and quadratic space in the cut count.",
+    "change":"Each cut now has a positive multiplier applied to its current piece length. Decide what part of your proof survives.",
+    "topic":"A124"
+  },
+  {
+    "title":"Diagnostic rig",
+    "prompt":"Run each of n tests exactly once. You choose the order. The first costs start[i] seconds and each transition i to j costs t[i][j]. There is no return to the first test. Costs are nonnegative and directed. Find the minimum total time and an order. Use n up to 17.",
+    "example":"For start = [4,2,6] and transition rows [0,3,2], [5,0,1], [2,4,0], the order 1,2,0 costs 5.",
+    "hint":"Which properties of a partial order determine the cost of every future continuation?",
+    "check":"One test costs its start time. Compare all permutations through n = 8. Show how to bound time by O(n² × 2ⁿ) and memory by O(n × 2ⁿ). Verify each test appears once.",
+    "change":"Some tests require others to have completed. Decide when the schedule is impossible.",
+    "topic":"A126"
+  },
+  {
+    "title":"Last train home",
+    "prompt":"Visit stations in increasing index order, starting at 0 and ending at n−1. Each jump advances between 1 and k stations. You collect a signed value at each visited station, including both endpoints. Maximise your score. Handle n up to a million, k from 1 to n and values with magnitude at most a billion.",
+    "example":"Values [3,−5,4,−2,6] and k = 2 give 13 by visiting 0,2,4.",
+    "hint":"Which older candidate can never be useful again after a newer candidate has an equal or better score?",
+    "check":"For [−1,−7,−2,−4] and k = 2 the answer is −7. Check against every legal previous jump on small cases. Require O(n) total time and O(k) working storage when returning only a score.",
+    "change":"Reconstruct a route as well. Explain what you retain and which memory bound changes.",
+    "topic":"A128"
+  }
+]

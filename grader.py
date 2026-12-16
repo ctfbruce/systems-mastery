@@ -1,0 +1,189 @@
+"""A bounded Linux C17 grader for the learner's own local exercises.
+
+Compile once in a private directory. Each test receives a fresh process with
+only the executable, system libraries and the three standard streams. Both
+stages use Bubblewrap. Never fall back to running a submission on the host.
+The harness and test definitions are trusted course content. Keep this runner
+local and single-user, outside the trust boundary of a public judge.
+"""
+
+from pathlib import Path
+import signal
+import subprocess
+import tempfile
+import threading
+import time
+
+_MIB = 1024 * 1024
+_MAX_SOURCE = 128 * 1024
+_MAX_OUTPUT = 64 * 1024
+_DIAGNOSTICS = 12 * 1024
+_TOOLCHAIN = ("/usr/bin/bwrap", "/usr/bin/prlimit", "/usr/bin/gcc")
+_ENV = {"PATH": "/usr/bin", "LC_ALL": "C", "HOME": "/tmp", "TMPDIR": "/tmp"}
+# Serialize the web server's compiler work even if several clicks arrive at once.
+_SLOT = threading.BoundedSemaphore(1)
+
+
+def _command(work: Path, compile_stage: bool) -> list[str]:
+    # No Python preexec_fn here. The app can be serving other threads.
+    bwrap, limits, cc = _TOOLCHAIN
+    args = [
+        bwrap, "--unshare-all", "--unshare-user", "--disable-userns",
+        "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+        "--ro-bind", "/dev/null", "/dev/null", "--symlink", "usr/lib", "/lib",
+    ]
+    if Path("/usr/lib64").is_dir():
+        args += ["--symlink", "usr/lib64", "/lib64"]
+    if compile_stage:
+        args += [
+            "--ro-bind", "/usr", "/usr",
+            "--size", str(16 * _MIB), "--tmpfs", "/tmp",
+            "--bind", str(work), "/work", "--chdir", "/work",
+        ]
+        target = [
+            cc, "-std=c17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+            "-fdiagnostics-color=never", "-fmax-errors=5", "solution.c", "-o", "exercise",
+        ]
+        cpu, memory, output, processes = "3:4", 384 * _MIB, 4 * _MIB, 16
+    else:
+        # The learner program cannot modify the executable, any of the tests,
+        # the compiler workspace or files produced by other invocations.
+        args += ["--ro-bind", "/usr/lib", "/usr/lib"]
+        if Path("/usr/lib64").is_dir():
+            args += ["--ro-bind", "/usr/lib64", "/usr/lib64"]
+        args += ["--ro-bind", limits, "/limit", "--ro-bind", str(work / "exercise"), "/exercise"]
+        limits, target = "/limit", ["/exercise"]
+        cpu, memory, output, processes = "1:2", 128 * _MIB, _MAX_OUTPUT, 0
+
+    return args + [
+        "--remount-ro", "/", "--", limits, "--core=0", "--nofile=64",
+        f"--cpu={cpu}", f"--as={memory}", f"--fsize={output}",
+        f"--nproc={processes}", "--", *target,
+    ]
+
+
+def _run(cmd: list[str], stdin: str, timeout: float) -> tuple[int | None, bytes, bytes]:
+    # Regular files let RLIMIT_FSIZE stop output floods. A captured pipe would
+    # let communicate() allocate until the host ran out of memory.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            result = subprocess.run(
+                cmd, env=_ENV, input=stdin.encode(), stdout=out, stderr=err,
+                timeout=timeout, start_new_session=True, check=False,
+            )
+            status = result.returncode
+        except subprocess.TimeoutExpired:
+            # run() kills and waits for Bubblewrap. Its parent-death signal and
+            # fresh PID namespace ensure a sleeping child cannot outlive it.
+            status = None
+        out.seek(0)
+        err.seek(0)
+        return status, out.read(_MAX_OUTPUT), err.read(_MAX_OUTPUT)
+
+
+def _text(data: bytes, limit: int = 4096) -> str:
+    suffix = "\n… [truncated]" if len(data) > limit else ""
+    return data[:limit].decode("utf-8", errors="replace") + suffix
+
+
+def _lines(data: bytes) -> list[bytes]:
+    return [line.strip() for line in data.splitlines()]
+
+
+def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | None) -> str:
+    # Bubblewrap usually translates a fatal signal to 128 + signum.
+    sig = -status if status and status < 0 else (status or 0) - 128
+    if status is None or sig in (signal.SIGXCPU, signal.SIGKILL):
+        return "Time limit reached. Check that every loop makes progress and stops at EOF."
+    if sig == signal.SIGXFSZ or max(len(stdout), len(stderr)) >= _MAX_OUTPUT:
+        return "Output limit reached (64 KiB). Check whether a loop keeps printing."
+    if sig in (signal.SIGABRT, signal.SIGFPE, signal.SIGSEGV, signal.SIGILL, signal.SIGBUS):
+        return f"Program stopped with status {status} (possible {signal.Signals(sig).name})."
+    if status:
+        return f"Program exited with status {status}. Expected a successful exit."
+    if expected is not None and _lines(stdout) != _lines(expected.encode()):
+        return "Output mismatch. Compare the expected and actual lines."
+    return ""
+
+
+def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "") -> dict:
+    """Return a JSON-ready report for (label, input, expected output) cases."""
+    return _suite(source, cases, harness)
+
+
+def experiment(source: str, stdin: str, harness: str = "") -> dict:
+    """Run one learner-chosen input. There is no answer key or pass credit."""
+    result = _suite(source, [("Custom input", stdin, "")], harness, compare=False)
+    sample = next(iter(result["results"]), {})
+    return dict(output=sample.get("actual", ""), diagnostics=result["diagnostics"],
+                error=result["error"] or sample.get("reason", ""))
+
+
+def _suite(source, cases, harness, compare=True):
+    report = dict(ok=False, passed=0, total=len(cases), results=[], error="", diagnostics="")
+    if not cases:
+        report["error"] = "This exercise has no checks configured."
+        return report
+    if not source.strip():
+        report["error"] = "Write some C code before running the checks."
+        return report
+    try:
+        size = len(source.encode())
+    except UnicodeEncodeError:
+        report["error"] = "The source must be valid UTF-8."
+        return report
+    if size > _MAX_SOURCE or "\x00" in source:
+        report["error"] = "Use a C text file up to 128 KiB without embedded zero bytes."
+        return report
+    if not _SLOT.acquire(timeout=0.25):
+        report["error"] = "Another check is running. Try again when it finishes."
+        return report
+    try:
+        with tempfile.TemporaryDirectory(prefix="mastery-c-") as tmp:
+            work = Path(tmp)
+            text = source + ('\n#line 1 "grader.c"\n' + harness if harness else "")
+            (work / "solution.c").write_text(text, encoding="utf-8")
+            status, out, err = _run(_command(work, True), "", 6)
+            report["diagnostics"] = _text(err or out, _DIAGNOSTICS)
+            if status is None:
+                report["error"] = "Compilation exceeded six seconds."
+                return report
+            if status:
+                report["error"] = (
+                    "Cannot start the isolated compiler. Check Bubblewrap and user namespaces."
+                    if err.startswith((b"bwrap:", b"prlimit:"))
+                    else "Compilation failed. Read the first diagnostic for solution.c."
+                )
+                return report
+
+            command = _command(work, False)
+            deadline = time.monotonic() + 12
+            for label, stdin, expected in cases:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    report["error"] = "The test suite exceeded its 12-second budget."
+                    return report
+                status, out, err = _run(command, stdin, min(remaining, 2))
+                if status and err.startswith((b"bwrap:", b"limit:")):
+                    report["diagnostics"] = _text(err, _DIAGNOSTICS)
+                    report["error"] = "Cannot start the isolated test program."
+                    return report
+                reason = _failure(status, out, err, expected if compare else None)
+                if not compare and err:
+                    report["diagnostics"] = _text(err, _DIAGNOSTICS)
+                report["results"].append(dict(
+                    label=label, ok=not reason, input=_text(stdin.encode()),
+                    expected=_text(expected.encode()), actual=_text(out), reason=reason,
+                ))
+                if reason:
+                    if err:
+                        report["diagnostics"] = _text(err, _DIAGNOSTICS)
+                    return report
+                report["passed"] += 1
+            report["ok"] = True
+    except (OSError, subprocess.SubprocessError) as exc:
+        report["error"] = "The C runner could not start. Check GCC, Bubblewrap and prlimit."
+        report["diagnostics"] = str(exc)[:_DIAGNOSTICS]
+    finally:
+        _SLOT.release()
+    return report
