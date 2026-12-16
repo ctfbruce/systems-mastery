@@ -176,3 +176,48 @@ class InterviewTests(unittest.TestCase):
         with self.assertRaises(providers.Unavailable):
             providers.invoke(dict(provider='openai',model='test-model'),'ask',{},providers.functions(False,True))
 
+
+    def test_tool_request_does_not_change_the_next_contract(self):
+        self.new(provider='openai',consent=True,level='Elite')
+        self.answer()
+        key=self.s['questions'][-1]['code']
+        self.send('save',source=CATALOGUE[key]['solution'],draft='An independent implementation.')
+        self.send('submit')
+        follow=dict(text='Explain the next boundary.',feedback='',hint='Unsolicited',depth='increase')
+        with patch.object(providers,'invoke',side_effect=[
+                 ('present',dict(follow)), ('approved_tests',{}), ('present',dict(follow))]):
+            self.send('answer')
+            self.assertFalse(self.s['questions'][-1]['hint'])
+            self.answer()
+        q=self.s['questions'][-1]
+        self.assertEqual(self.s['state'],'active')
+        self.assertEqual(q['code'],'read-head')
+        self.assertEqual(q['contract'],CATALOGUE['read-head']['prompt'])
+        self.assertEqual(self.s['code'],CATALOGUE['read-head']['starter'])
+        self.assertEqual(len([x for x in self.s['events'] if x['kind']=='tool']),1)
+        self.http.assert_not_called()
+
+    def test_long_evaluation_discloses_excerpts_and_preserves_original(self):
+        transcript=[dict(number=i+1,text='Observed behaviour?',answer='é'*1600,code='x'*1800)
+                    for i in range(90)]
+        context=dict(questions=transcript,rubric=providers.RUBRIC)
+        original=json.dumps(context)
+        conn=self.http.return_value
+        payload={k:'Check the trace.' for k in providers.REPORT_FIELDS}
+        response=MagicMock(status=200)
+        response.read.return_value=json.dumps(dict(output=[dict(
+            type='function_call',name='evaluate',arguments=json.dumps(payload))])).encode()
+        conn.getresponse.return_value=response
+        _,assessment=providers.invoke(dict(provider='openai',model='test-model'),
+            'Review independently',context,providers.functions(True,False))
+        data=conn.request.call_args.args[2]
+        self.assertLessEqual(len(data),48000)
+        excerpt=json.loads(json.loads(data)['input'])
+        self.assertEqual(excerpt['questions'][0]['number'],1)
+        self.assertEqual(excerpt['questions'][-1]['number'],90)
+        self.assertTrue(excerpt['partial'])
+        self.assertIn('excerpt',assessment['uncertainty'])
+        self.assertEqual(json.dumps(context),original)
+        self.assertEqual(iv.agenda(set(iv.SKILLS),'Elite',60,True),
+                         iv.agenda(set(iv.SKILLS),'Elite',60,True))
+

@@ -5,6 +5,7 @@ from datetime import datetime
 from statistics import median
 import time
 import secrets
+import random
 
 import evidence
 import providers
@@ -92,13 +93,19 @@ def studied(db):
     return eligible
 
 
-def agenda(skills,level,minutes):
+def agenda(skills,level,minutes,scripted=False):
+    rng=random.Random(941) if scripted else secrets.SystemRandom()
+    # Select only inspectable single-source exercises with a verified driver.
+    coding_by_skill={}
+    for key,t in CATALOGUE.items():
+        if (t['kind']=='code' and t['origin'] in ('week','studio') and
+                t['skill'] in skills and not t.get('files') and not t.get('prelude')):
+            coding_by_skill.setdefault(t['skill'],key)
     # Stable opening benchmark. After that the questioner has freedom within
     # the skill and can connect to previously discussed material.
     pair=next((p for p in (ANCHORS if level=='Technical' else ANCHORS[1:]+ANCHORS[:1])
                if CATALOGUE[p[0]]['skill'] in skills),None)
-    code=pair[0] if pair else next((k for k,t in CATALOGUE.items() if t['kind']=='code'
-                    and t['skill'] in skills and t['origin']=='week'),None)
+    code=pair[0] if pair else next(iter(coding_by_skill.values()),None)
     anchor=CATALOGUE[code]['skill'] if code else sorted(skills)[0]
     scope=[anchor]
     other=[k for k in CROSS if k in skills and k!=anchor]
@@ -107,7 +114,7 @@ def agenda(skills,level,minutes):
     lanes=[]
     for lane in 'CLHA':
         group=sorted(k for k in skills if k.startswith(lane) and k not in scope)
-        secrets.SystemRandom().shuffle(group)
+        rng.shuffle(group)
         lanes.append(group)
     while any(lanes):
         for group in lanes:
@@ -121,8 +128,8 @@ def agenda(skills,level,minutes):
         # contracts with known answers. Keep equivalent rematch pairs.
         assignment=pair if n==1 else next((b for b in ANCHORS if CATALOGUE[b[0]]['skill']==skill),None)
         coding=(code if n==1 else assignment[0] if n%2 and assignment else None)
-        if n>1 and n%2 and not coding and skill in ('L106.2','H116.1'):
-            coding={'L106.2':'read-head'}.get(skill)
+        if n>1 and n%2 and not coding:
+            coding='read-head' if skill=='L106.2' else coding_by_skill.get(skill)
         seed,alt=CROSS.get(skill,(TOPICS[skill[:4]]['skills'][int(skill[5:])-1][1],
             'Design a discriminating test for this claim and justify your expected result. '+TOPICS[skill[:4]]['skills'][int(skill[5:])-1][1]))
         if coding:
@@ -173,7 +180,7 @@ def new(course,p):
             eligible=studied(db) if scope=='studied' else set(SKILLS)
             if not eligible:
                 raise Problem('Study an exercise or lecture before restricting the scope, or choose the whole curriculum.')
-            stages=agenda(eligible,level,minutes)
+            stages=agenda(eligible,level,minutes,scripted=provider=='test')
         calls=p.get('calls',cfg['calls'])
         if type(calls) is not int or not 2<=calls<=cfg['calls']:
             raise Problem('Check the request budget.')
@@ -244,7 +251,7 @@ def comparison(s,old):
         a,c=q.get('submission'),b.get('submission')
         if not a or not c or any(x['result'].get('unavailable') for x in (a,c)):
             continue
-        equal=s['work'][q['code']]==old['work'][b['code']]
+        equal=s['work'][q['code']]==old['work'][b['code']] and (s['mode']=='rematch')==(old['mode']=='rematch')
         pairs.append(dict(skill=q['skill'],same=equal,
             old=c['result']['ok'],now=a['result']['ok'],oldHint=bool(b['hint']),hint=bool(q['hint']),
             seconds=[b['seconds'],q['seconds']] if equal and a['result']['ok'] and c['result']['ok']
@@ -261,7 +268,8 @@ def benchmark_record(db,s):
     history=[]
     for row in db.execute("SELECT body FROM interviews WHERE state='complete' ORDER BY id"):
         old=json.loads(row[0])
-        if old.get('disputes') or any(old[k]!=s[k] for k in ('level','scope','minutes','provider','model')):
+        if old.get('disputes') or (s['mode']=='rematch')!=(old['mode']=='rematch') or any(
+                old[k]!=s[k] for k in ('level','scope','minutes','provider','model')):
             continue
         for item in old['questions']:
             if (item.get('submission') and item.get('anchor') and item['code']==q['code']
@@ -330,13 +338,14 @@ def advance(course,s,local=False):
         for k in ('text','answer'):
             if record[k] and len(record[k])>limit:
                 record[k]=record[k][:limit]+' [truncated]'
+        if q.get('contract'):
+            record['contract']=q['contract'][:600]
         record['number']=num
         if q.get('submission'):
             sub=q['submission']
             record['result']=str(sub['result'])[:640]
             if evaluation:
                 record['code']=sub['source'][:1800]
-                record['contract']=q['contract'][:600]
         context['questions'].append(record)
     try:
         if evaluation and local:
@@ -368,14 +377,16 @@ def advance(course,s,local=False):
                 with course.db() as db:
                     if read(db,s['id'])['rev']!=s['rev']:
                         raise Conflict('Interview paused.')
-                    task=task_for(db,s,previous)
+                    previous_task=task_for(db,s,previous)
                 source=previous['submission']['source']
-                result=source if tool=='inspect_code' else results_brief(runner.assess(task,source))
+                result=source if tool=='inspect_code' else results_brief(runner.assess(previous_task,source))
                 context['tool']=dict(name=tool,result=result)
                 event(s,'tool',tool=tool,result=result)
                 allowed=False
         if evaluation:
             return complete(course,s,answer,s['provider']!='test')
+        if s['level']=='Elite':
+            answer['hint']=''
         if not answer['text'].strip():
             raise providers.Unavailable('The interviewer returned an empty question.')
         if stage.get('code') and stage.get('contract') and stage['skill'] not in task['evidence']:

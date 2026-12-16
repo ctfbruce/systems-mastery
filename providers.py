@@ -13,8 +13,12 @@ def config():
     model=os.getenv('MASTERY_INTERVIEW_MODEL','')
     key={'openai':'OPENAI_API_KEY','anthropic':'ANTHROPIC_API_KEY'}.get(name)
     enabled=name in ('openai','anthropic') and model and os.getenv(key)
+    try:
+        calls=int(os.getenv('MASTERY_INTERVIEW_CALLS','18'))
+    except ValueError:
+        calls=2
     return dict(live=name if enabled else '',model=model if enabled else '',
-                calls=max(2,min(100,int(os.getenv('MASTERY_INTERVIEW_CALLS','18')))),
+                calls=max(2,min(100,calls)),
                 maxOutput=1600,maxBytes=48000)
 
 
@@ -57,21 +61,49 @@ def invoke(session,instruction,context,tools):
     provider=session['provider']
     if provider!=cfg['live'] or session['model']!=cfg['model']:
         raise Unavailable('The configured provider or model changed. Restore the original settings to resume.')
-    user=json.dumps(context,ensure_ascii=False)
     if provider=='openai':
         host,path='api.openai.com','/v1/responses'
         headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY']}
-        body=dict(model=cfg['model'],instructions=instruction,input=user,store=False,
+        body=dict(model=cfg['model'],instructions=instruction,store=False,
             tools=[dict(type='function',name=n,description=d,parameters=s,strict=True) for n,d,s in tools],
             tool_choice='required',parallel_tool_calls=False,max_output_tokens=cfg['maxOutput'])
     else:
         host,path='api.anthropic.com','/v1/messages'
         headers={'x-api-key':os.environ['ANTHROPIC_API_KEY'],
                  'anthropic-version':os.getenv('MASTERY_ANTHROPIC_VERSION','2023-06-01')}
-        body=dict(model=cfg['model'],system=instruction,messages=[dict(role='user',content=user)],
+        body=dict(model=cfg['model'],system=instruction,messages=[dict(role='user',content='')],
             max_tokens=cfg['maxOutput'],tools=[dict(name=n,description=d,input_schema=s) for n,d,s in tools],
             tool_choice=dict(type='any',disable_parallel_tool_use=True))
-    encoded=json.dumps(body,ensure_ascii=False).encode()
+    def pack(data):
+        text=json.dumps(data,ensure_ascii=False,separators=(',',':'))
+        if provider=='openai':
+            body['input']=text
+        else:
+            body['messages'][0]['content']=text
+        return json.dumps(body,ensure_ascii=False,separators=(',',':')).encode()
+
+    encoded=pack(context)
+    view_is_partial=len(encoded)>cfg['maxBytes'] and bool(context.get('questions'))
+    if view_is_partial:
+        # Clip only the transmitted working view. The original local record,
+        # assigned question, tool permissions and rubric are immutable.
+        view=dict(context,partial=True,limits='Only excerpts follow. Mark gaps and omitted evidence as uncertain.')
+        turns=context['questions']
+        for limit in (900,480,240,120):
+            view['questions']=[{k:(v[:limit]+' [excerpt]' if isinstance(v,str) and len(v)>limit else v)
+                                for k,v in q.items()} for q in turns]
+            encoded=pack(view)
+            if len(encoded)<=cfg['maxBytes']:
+                break
+        while len(encoded)>cfg['maxBytes'] and len(view['questions'])>3:
+            # Preserve the fixed pair and the latest exchanges.
+            del view['questions'][2:2+max(1,(len(view['questions'])-3)//3)]
+            view['omitted']=len(turns)-len(view['questions'])
+            encoded=pack(view)
+        if len(encoded)>cfg['maxBytes'] and 'tool' in view:
+            tool=view['tool']
+            view['tool']=dict(name=tool['name'],excerpt=str(tool['result'])[:2000])
+            encoded=pack(view)
     if len(encoded)>cfg['maxBytes']:
         raise Unavailable('Context exceeds the interview request limit. Finish with the local evidence report.')
     headers['Content-Type']='application/json'
@@ -92,6 +124,10 @@ def invoke(session,instruction,context,tools):
         if expected is None or not isinstance(args,dict) or set(args)!=set(expected) or any(
                 not isinstance(x,str) or len(x)>6000 for x in args.values()):
             raise ValueError()
+        if call['name']=='present' and args.get('depth') not in ('increase','hold','revisit'):
+            raise ValueError()
+        if call['name']=='evaluate' and view_is_partial:
+            args['uncertainty']+=' This assessment used excerpts. Consult the complete local transcript for omitted material.'
         return call['name'],args
     except (OSError,http.client.HTTPException,StopIteration,KeyError,TypeError,ValueError):
         raise Unavailable('No valid tool response. Your work is saved. Check connectivity and model compatibility.') from None
