@@ -40,3 +40,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C113 · Where did my last eight bytes go?](C113.md) | C104, C105 | Exact record reader and CLI |
 | [C114 · Delete one key and lose three](C114.md) | C108, C112 | Bounded hash probes and scheduling |
 | [C115 · Give the loop a job interview](C115.md) | C110, C111 | Reentrant traversal and sorting |
+| [C116 · Your program sent exactly the right message. Twice.](C116.md) | C113, C112 | POSIX retries and pressure control |
+| [C117 · The last passenger and the sleeping driver](C117.md) | C107, C111 | Draining queue with explicit close |
+| [C118 · Who gave you permission to write there again?](C118.md) | C117, C109 | Publication and safe ring reuse |
