@@ -83,6 +83,7 @@ async function bootstrap(server){
    assert.equal((await state()).labsDone,1);
    await p.setViewportSize({width:390,height:844});
    await p.locator('.carry').click();
+   await p.locator('#note').waitFor();
    await p.locator('.labList summary').click();
    await p.locator('.labList .item.complete').waitFor();
    assert.equal(await p.locator('.labList .item').count(),5);
@@ -151,7 +152,8 @@ async function bootstrap(server){
    const s=await state();
    assert.equal(s.done,1);assert.equal(s.independent,0);assert.equal(s.attempts,4);
    console.log('PASS bad output, Ctrl+Enter, compiler diagnostics, repair prompt, hints, reveal, check vs submit and assisted credit');
-   await p.locator('nav a[href="#history"]').click();
+   await p.locator('nav a[href="#evolution"]').click();
+   await p.locator('.evolution a[href="#history"]').click();
    await p.locator('button[data-action="record/1"]').click();
    await p.locator('dialog[open]').waitFor();
    assert.equal(await p.locator('dialog pre').last().textContent(),external);
@@ -159,7 +161,7 @@ async function bootstrap(server){
    await p.locator('nav a[href="#map"]').click();
    const frame=p.frameLocator('iframe.mapFrame');
    await frame.locator('button.dot').first().click();
-   await frame.locator('.courseList a').first().click();
+   await frame.locator('.courseList a[href^="/#learn/"]').first().click();
    await e.waitFor();
    assert.equal(await e.inputValue(),t.solution);
    await p.goto(root+'/#map/H101.1');

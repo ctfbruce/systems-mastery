@@ -47,6 +47,10 @@ let browser,page;
  await wait('#code');assert.equal(await p.inputValue('#code'),'');
  await p.fill('#code',sol['repair-round']);await act('check');await wait('#output .good');await act('submit');
  await wait('.passnote');await wait('.quick');await act('defer');
+ await go('practice','#matches');await act('clearFilter');await wait('#matches .item');
+ assert.equal(await p.inputValue('#status'),'');
+ await p.selectOption('#mode','9');await act('choose/repair-round');
+ await act('personal/repair-round');await wait('#timer');
  await go('practice','#matches');await act('surprise');await wait('dialog .quick');await act('accept');
  await wait('#timer');await go('evolution','.evolution');await shot('evolution');
  await p.locator('.domain>summary').first().click();await p.selectOption('#span','180');await wait('.evolution');
@@ -74,9 +78,28 @@ let browser,page;
    await p.selectOption('[name=layout]','split');await p.click('[data-step=last]');assert.match(await p.innerText('.traceState'),/0 invalidations/);
   }
  }
+ if(process.env.SM_ALL_LECTURES){
+  const library=await (await p.request.get(base+'api/library')).json();
+  for(const k of Object.keys(library.items)){
+   await p.goto(base+'#lecture/'+k);
+   await p.locator('#articleBody h1').filter({hasText:k}).first().waitFor();
+   const mismatches=await p.evaluate(()=>{
+    const article=document.querySelector('#articleBody');
+    const links=[...article.querySelectorAll('a')].filter(a=>!a.hash&&!a.href.startsWith('https://')&&!a.href.startsWith('http://'));
+    return [links.length,article.querySelectorAll('script,iframe').length,document.documentElement.scrollWidth>innerWidth];
+   });
+   assert.deepEqual(mismatches,[0,0,false],k);
+  }
+  console.log('Opened',Object.keys(library.items).length,'lectures');
+ }
+ await go('studio/round-01','[data-action="fresh/round-01"]');await act('fresh/round-01');
+ await wait('#timer');await p.fill('#code','int main(void){return 0;}');
+ await act('run');await wait('#output pre');await act('submit');await wait('.passnote');
  await go('studio/two-words','[data-action="fresh/two-words"]');await act('fresh/two-words');await wait('#code');
  await p.fill('#code',sol['two-words']);await act('submit');await wait('.passnote');
  await go('studio/row-lab','[data-action="fresh/row-lab"]');await act('fresh/row-lab');await act('measure');await wait('#samples pre');
+ await p.fill('#code','Hypothesis: stride matters\nControls: hold size fixed\nCorrectness: checksum\nReproduce: same probe\nUnits: ticks\nBaseline: 1 2 3\nVariant: 2 1 3\nInterpretation: mixed\nAlternative: noise');
+ await act('dsubmit');await wait('.passnote');assert.match(await p.innerText('#output'),/human review/);
  await go('interview','#level');await shot('interview');
  await act('launch/new');await wait('#reply');await shot('room');
  await p.fill('#reply','Count complete rows and add one for a nonzero remainder.');
@@ -91,6 +114,14 @@ let browser,page;
  await act('again/retry');await act('launch/retry');await wait('#reply');await act('iv/finish');await wait('#replay');
  await go('session/1','#replay');await act('again/rematch');await act('launch/rematch');await wait('#reply');
  assert.match(await p.innerText('#messages'),/pages/);
+ await go('evolution','.evolution');await wait('.domain>summary');
+ await p.locator('.domain>summary').first().click();
+ await p.locator('.domain .branch>summary').first().click();
+ await p.locator('.domain .branch .branch>summary').first().click();await wait('.facet');
+ const download=p.waitForEvent('download');await act('exportReport');const exported=await download;
+ const data=JSON.parse(fs.readFileSync(await exported.path(),'utf8'));
+ assert.ok(data.completed>=3);
+ assert.ok(data.rows.some(r=>r.exercise==='repair-round'&&r.counted&&r.ok));
  await p.setViewportSize({width:390,height:844});
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
   await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
