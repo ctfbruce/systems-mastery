@@ -1,0 +1,28 @@
+# Think in C · The lecture bench
+
+Where is the first write you would regret if the **next** byte turned out to be wrong? Follow that question from a stadium counter to a concurrent event processor. See the [syllabus](../../syllabi/c.md), [first month](../../first-month.md) and [independent labs](../../labs/c.md). One lecture can occupy several sessions. Stop at a prediction and give the machine a chance to disagree with you.
+
+## How to use a lecture
+
+1. Start with the puzzle and a blank file. Draw the objects and mark what may change on failure.
+2. Build the smallest useful part. Check it against a tiny example you can solve by hand. Keep the first failing input. The **bench** names the precise interface tested here. Leave out `main` when using that check.
+3. Read the code again as a maintainer. Can a function do one less job? Change one rule and check how many places you touch. Open one hint at a time. If you read the solution, close it and rebuild independently the next day.
+4. Keep prediction, implementation, diagnosis and unaided transfer as separate results. Try the **return** from a blank file after a week, then again with a changed constraint. Start the **surprise** clock only when ready. Explain a wrong answer before going faster.
+
+From this directory, run these commands on Linux with Python 3.10+ and GCC or Clang.
+
+```sh
+python3 verify.py C103 --mine /path/to/my_parser.c
+python3 verify.py C103
+python3 verify.py --cc clang
+```
+
+The first command substitutes your own source for the worked answer. The second extracts the C code directly from the lecture. The last checks every available lecture. The [checker](verify.py) compiles one test file at a time with assertions and strict warnings, then runs it in a temporary directory. **Only run code you trust.** These are local compiler calls with your permissions. A temporary working directory provides no isolation. No progress is saved. The checks cover the named bench, leaving larger builds, timing experiments and explanations for your own evidence.
+
+Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width integer types. The language baseline is C17. Links to [WG14 N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) use the freely available C11 draft for clauses shared with C17. POSIX interfaces are called out separately.
+
+## Lectures
+
+| Topic | Bring | What to keep |
+|---|---|---|
+| [C103 · Which seven did you change?](C103.md) | C102 | A decimal parser that preserves both outputs on error |
