@@ -37,10 +37,10 @@ Status here describes authored Markdown. The live course and its automated gradi
 | A121 · Budgets and knapsack | A119 | 6 | [How did you pack the same boot twice?](A121.md) |
 | A122 · Grids and sequence alignment | A119 | 6 | [Two recordings of the same thunderstorm](A122.md) |
 | A123 · Subsequences and chains | A119, A106, A105 | 6 | [A perfectly sorted answer that never happened](A123.md) |
-| A124 · Intervals and games | A120, A122 | 6 | Planned |
-| A125 · DAGs, trees and rerooting | A119, A112, A113 | 5 | Planned |
-| A126 · Subsets and frontier states | A121, A113 | 6 | Planned |
-| A127 · Digit DP and constrained strings | A119, A117 | 6 | Planned |
+| A124 · Intervals and games | A120, A122 | 6 | [The last biscuit on the plate](A124.md) |
+| A125 · DAGs, trees and rerooting | A119, A112, A113 | 5 | [Move the depot one street over](A125.md) |
+| A126 · Subsets and frontier states | A121, A113 | 6 | [The part of yesterday that sticks out](A126.md) |
+| A127 · Digit DP and constrained strings | A119, A117 | 6 | [The ten-thousandth ticket](A127.md) |
 | A128 · Optimising hard recurrences | A118, A123, A109 | 6 | Planned |
 | A129 · Mixed hard problems | A115, A116, A124 | 5 | Planned |
 | A130 · Blind interview rounds | A129, A127, A128 | 6 | Planned |

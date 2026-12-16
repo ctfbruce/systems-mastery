@@ -841,3 +841,177 @@ def a123():
     assert max(len(p) for p in subsets(heights) if inc(p))==3
     assert max(len(p) for p in subsets([1,4,2,3,1]) if any(
         inc(p[:i+1]) and inc(p[i:][::-1]) for i in range(1,len(p)-1)))==4
+
+def a124():
+    assert 10*30*5+10*5*60==4500
+    assert 30*5*60+10*30*60==27000
+    def cut(n,order):
+        total=0
+        ends=[0,n]
+        for x in order:
+            total+=min(a for a in ends if a>x)-max(a for a in ends if a<x)
+            ends.append(x)
+        return total
+    assert cut(10,[2,4,7])==24
+    assert min((cut(10,p),p) for p in permutations([2,4,7]))==(20,(4,2,7))
+    for markers in [(2,4,7),(1,2,3,5,7,8,9)]:
+        points=(0,*markers,10)
+        @lru_cache(None)
+        def sticks(l,r):
+            return min((points[r]-points[l]+sticks(l,k)+sticks(k,r) for k in range(l+1,r)),default=0)
+        assert sticks(0,len(points)-1)==min(cut(10,p) for p in permutations(markers))
+    def biscuits(s):
+        return max((math.prod(s[i-1:i+2])+biscuits(s[:i]+s[i+1:])
+                    for i in range(1,len(s)-1)),default=0)
+    assert biscuits([1,2,3,4,1])==36
+    @lru_cache(None)
+    def game(s,count=1):
+        return max((max(sum(s[:i])-game(s[i:],count),sum(s[-i:])-game(s[:-i],count))
+                    for i in range(1,min(count,len(s))+1)),default=0)
+    @lru_cache(None)
+    def minimax(s,count,turn):
+        if not s:
+            return 0
+        moves=[(s[:i],s[i:]) for i in range(1,min(count,len(s))+1)]
+        moves+=[(s[-i:],s[:-i]) for i in range(1,min(count,len(s))+1)]
+        return (max if turn==1 else min)(turn*sum(gone)+minimax(remaining,count,-turn)
+                                          for gone,remaining in moves)
+    assert game((8,15,3,7),1)==11 and game((8,15,3,7),2)==13
+    for s in words(3,6):
+        signed=tuple(i-1 for i in s)
+        for count in [1,2]:
+            assert game(signed,count)==minimax(signed,count,1)
+
+
+def a125():
+    nodes='ABCDEF'
+    roads=['AB','BC','BD','DE','DF']
+    gain=dict(zip(nodes,[2,6,3,5,4,1]))
+    legal=[p for p in subsets(nodes) if not any(x in p and y in p for x,y in roads)]
+    assert max((sum(gain[x] for x in p),p) for p in legal)==(11,('B','E','F'))
+    assert max(len(p) for p in subsets(roads) if len(set(''.join(p)))==2*len(p))==2
+    def dist(start,q):
+        lengths={start:0}
+        todo=deque([start])
+        while todo:
+            u=todo.popleft()
+            for e in roads:
+                if u not in e:
+                    continue
+                v=e.replace(u,'')
+                if v not in lengths:
+                    lengths[v]=lengths[u]+(3 if q and e=='BD' else 1)
+                    todo.append(v)
+        return sum(lengths[x]*c for x,c in zip(nodes,q or [1]*6))
+    assert [dist(x,None) for x in nodes]==[11,7,11,7,11,11]
+    assert [dist(x,[1,0,2,1,2,0]) for x in nodes]==[18,14,16,14,16,20]
+
+
+def tilings(h,w,obstacles):
+    def col(c):
+        return (obstacles>>(h*c))&((1<<h)-1)
+    table=Counter({0:1})
+    for c in range(w):
+        new=Counter()
+        def place(taken,out):
+            available=(1<<h)-1-taken
+            if not available:
+                new[out]+=ways
+                return
+            bit=available&-available
+            if available&(bit<<1):
+                place(taken|bit|(bit<<1),out)
+            if c+1<w and not col(c+1)&bit:
+                place(taken|bit,out|bit)
+        for mask,ways in table.items():
+            if not mask&col(c):
+                place(mask|col(c),0)
+        table=new
+    return table[0]
+
+
+def a126():
+    assert 3**20==3486784401
+    total=0
+    for mask in range(1<<6):
+        got=set()
+        s=mask
+        while True:
+            total+=1
+            got.add(s)
+            if not s:
+                break
+            s=(s-1)&mask
+        assert got=={x for x in range(1<<6) if x&mask==x}
+    assert total==3**6
+    jobs=[[1,2,6],[1,8,9],[5,4,2]]
+    assert min((sum(row[i] for row,i in zip(jobs,p)),p) for p in permutations(range(3)))==(5,(1,0,2))
+    assert tilings(2,4,0)==5
+    for h,w in product(range(1,4),range(1,5)):
+        @lru_cache(None)
+        def brute(free):
+            if not free:
+                return 1
+            i,j=min(free)
+            return sum(brute(free-{(i,j),p}) for p in [(i,j+1),(i+1,j)] if p in free)
+        for obstacles in range(1<<(h*w)):
+            free=frozenset((i,j) for i in range(h) for j in range(w)
+                           if not obstacles>>(j*h+i)&1)
+            transposed=sum(1<<(i*w+j) for i in range(h) for j in range(w) if (i,j) not in free)
+            assert tilings(h,w,obstacles)==brute(free)==tilings(w,h,transposed)
+
+
+def a127():
+    def legal(x):
+        s=str(x)
+        return all(a!=b for a,b in zip(s,s[1:]))
+    def valid(x,k=7):
+        return x%k==0 and sum(map(int,str(x)))%3==1 and '010' not in str(x) and legal(x)
+    assert [sum(map(legal,range(x+1))) for x in [0,9,10,99,100]]==[1,10,11,91,91]
+    assert len([i for i in range(101) if legal(i) and '0' in str(i)])==10
+    def solve(bound,k,rank=None):
+        digits=list(map(int,str(bound)))
+        cap=bound+1 if rank is None else rank
+        def advance(i,tight,prev,r,s,q):
+            for d in range((digits[i] if tight else 9)+1):
+                tied=tight and d==digits[i]
+                if prev is None and d==0:
+                    yield d,(i+1,tied,None,r,s,q)
+                elif d!=prev:
+                    if q==2 and d==0:
+                        continue
+                    q2=1 if d==0 else 2 if q==1 and d==1 else 0
+                    yield d,(i+1,tied,d,(r*10+d)%k,(s+d)%3,q2)
+        @lru_cache(None)
+        def count(i,tight,prev,r,s,q):
+            if i==len(digits):
+                return int(r==0 and s==1)
+            return min(cap,sum(count(*state) for _,state in advance(i,tight,prev,r,s,q)))
+        state=(0,True,None,0,0,0)
+        total=count(*state)
+        if rank is None:
+            return total
+        if rank<1 or rank>total:
+            return None
+        value=0
+        while state[0]<len(digits):
+            for x,nextstate in advance(*state):
+                block=count(*nextstate)
+                if block>=rank:
+                    state=nextstate
+                    value=value*10+x
+                    break
+                rank-=block
+            else:
+                raise AssertionError("unranking exhausted its options")
+        return value
+    for k in range(1,10):
+        direct=0
+        for b in range(500):
+            direct+=valid(b,k)
+            assert direct==solve(b,k)
+    small=[i for i in range(500) if valid(i)]
+    assert len(small)==20 and small[:3]==[7,28,49] and small[-1]==490
+    assert [solve(499,7,i) for i in range(22)]==[None]+small+[None]
+    x=solve(10**100-1,7,10000)
+    assert x==350497 and valid(x) and sum(map(valid,range(x+1)))==10000
