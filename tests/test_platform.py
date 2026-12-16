@@ -118,6 +118,39 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(r['summaries'],evolution.report(self.c)['summaries'])
         self.assertLess(len(evolution.report(self.c,30)['rows']),len(r['rows']))
 
+    def test_graded_paths_can_reach_every_pilot_without_guest_or_self_rating(self):
+        # Follow prerequisite gates. Only a successfully submitted, eligible
+        # exercise may produce new coverage in this simulation.
+        targets={'A119','L106','H116'}
+        solved=set()
+        with self.c.db() as db:
+            for _ in range(80):
+                p=coach.profile(self.c,db,CATALOGUE)
+                if not solved:
+                    self.assertFalse(targets.intersection(p['ready']))
+                choices=[t for t in p['deck'] if t['kind'] in ('quiz','shell','code')
+                         and t['origin']!='card' and t['ready'] and t['id'] not in solved]
+                if not choices:
+                    break
+                for t in choices:
+                    k=t['id']
+                    self.c.log(db,k,'submit' if t['origin']=='week' else 'practice',
+                               False,'synthetic',dict(ok=True),30,task=CATALOGUE[k],run='path:'+k)
+                    solved.add(k)
+            self.assertTrue(targets.issubset(p['ready']),targets.difference(p['ready']))
+            self.assertTrue({'two-objects','query-ledger','weigh-packets','last-ticket',
+                             'wrapper-boundary','elapsed-ns','parts-of-an-address','first-gap'}<=solved)
+            self.assertNotIn('guest-identity',solved)
+
+    def test_prerequisite_lab_contracts(self):
+        for t in json.loads((catalogue.ROOT/'content/foundations.exercise.json').read_text()):
+            with self.subTest(exercise=t['id']):
+                task=CATALOGUE[t['id']]
+                result=runner.assess(task,task['solution'])
+                self.assertTrue(result['ok'],result)
+                self.assertFalse(runner.assess(task,task['starter'])['ok'])
+
+
     def test_fast_slow_and_missed_days(self):
         def estimate(seconds):
             with self.c.db() as db:

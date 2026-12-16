@@ -1,0 +1,547 @@
+[
+  {
+    "id": "two-objects",
+    "title": "When the compiler agrees but the linker refuses",
+    "version": 1,
+    "kind": "shell",
+    "type": "Debugging",
+    "minutes": 12,
+    "skill": "C111.5",
+    "lecture": "C111",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "C111.5": [
+        "implementation"
+      ]
+    },
+    "prompt": "This Bash script creates a tiny library and a client. Keep the two C files separate. Replace the broken build with a C17 compile step for each, producing tally.o and client.o. Link them into a program named seats and run it on standard input. The checker also links the two objects again in reverse order and checks that their symbols resolve.",
+    "starter": "set -eu\ncat >tally.h <<'EOF'\nint remaining(int capacity, int taken);\nEOF\ncat >tally.c <<'EOF'\n#include \"tally.h\"\nint remaining(int capacity, int taken) { return capacity - taken; }\nEOF\ncat >client.c <<'EOF'\n#include <stdio.h>\n#include \"tally.h\"\nint main(void) {\n    int n, used;\n    if (scanf(\"%d %d\", &n, &used) != 2) return 1;\n    printf(\"%d\\n\", remaining(n,used));\n    return 0;\n}\nEOF\ngcc -std=c17 client.c -o seats\n./seats\n",
+    "solution": "set -eu\ncat >tally.h <<'EOF'\nint remaining(int capacity, int taken);\nEOF\ncat >tally.c <<'EOF'\n#include \"tally.h\"\nint remaining(int capacity, int taken) { return capacity - taken; }\nEOF\ncat >client.c <<'EOF'\n#include <stdio.h>\n#include \"tally.h\"\nint main(void) {\n    int n, used;\n    if (scanf(\"%d %d\", &n, &used) != 2) return 1;\n    printf(\"%d\\n\", remaining(n,used));\n    return 0;\n}\nEOF\ngcc -std=c17 -c client.c -o client.o\ngcc -std=c17 -c tally.c -o tally.o\ngcc client.o tally.o -o seats\n./seats\n",
+    "cases": [
+      [
+        "Partial booking",
+        "19 8\n",
+        "11\n"
+      ],
+      [
+        "Full",
+        "47 47\n",
+        "0\n"
+      ],
+      [
+        "No booking",
+        "250 0\n",
+        "250\n"
+      ]
+    ],
+    "examples": [
+      [
+        "Partial booking",
+        "19 8\n",
+        "11\n"
+      ]
+    ],
+    "hints": [
+      "The header gives a declaration. Which translation unit supplies the definition?",
+      "Use -c to stop before linking."
+    ],
+    "explain": "The client type-checks with the header alone. Its unresolved call needs the definition in tally.o at link time.",
+    "suffix": "\ntest -s tally.o && test -s client.o || exit 1\ngcc tally.o client.o -o rebuilt\ntest \"$(printf \"8 3\\n\" | ./rebuilt)\" = 5 || exit 1\n"
+  },
+  {
+    "id": "last-ticket",
+    "title": "The name comes back",
+    "version": 1,
+    "kind": "shell",
+    "type": "Filesystem",
+    "minutes": 9,
+    "skill": "L102.4",
+    "lecture": "L102",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "L102.4": [
+        "implementation"
+      ]
+    },
+    "prompt": "In a fresh directory the starter creates ticket from the first input line. Keep its original contents accessible under a hard link named kept. Remove ticket, then create a new ticket containing the second line. Print kept followed by ticket. Leave both files for the checker. It holds an independent link to the original when it checks your work.",
+    "starter": "set -eu\nIFS= read -r old\nIFS= read -r new\nprintf '%s\\n' \"$old\" >ticket\nln ticket original\n",
+    "solution": "set -eu\nIFS= read -r old\nIFS= read -r new\nprintf '%s\\n' \"$old\" >ticket\nln ticket original\nln ticket kept\nrm ticket\nprintf '%s\\n' \"$new\" >ticket\ncat kept ticket\n",
+    "cases": [
+      [
+        "Two names",
+        "Blue\nOrange\n",
+        "Blue\nOrange\n"
+      ],
+      [
+        "Spaces and globs",
+        "a * b\n*x\n",
+        "a * b\n*x\n"
+      ],
+      [
+        "Equal data",
+        "A\nA\n",
+        "A\nA\n"
+      ]
+    ],
+    "examples": [
+      [
+        "Two names",
+        "Blue\nOrange\n",
+        "Blue\nOrange\n"
+      ]
+    ],
+    "hints": [
+      "Leave the starter’s link called original in place.",
+      "Truncating ticket in place would affect every hard link. Remove the name first."
+    ],
+    "explain": "An independent name preserves the old object. Recreating ticket binds that name to a new object, even when both byte strings match.",
+    "suffix": "\n[[ -f kept && ! -L kept && -f ticket && ! -L ticket && kept -ef original && ! ticket -ef kept ]] || exit 1\n"
+  },
+  {
+    "id": "wrapper-boundary",
+    "title": "A return value changes at the boundary",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 8,
+    "skill": "L105.5",
+    "lecture": "L105",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "L105.5": [
+        "implementation"
+      ]
+    },
+    "prompt": "Implement translate for a simulated open call. The raw result is a descriptor from 0 to 100000 or a negative error between -4095 and -1. On error return -1 and store the positive error in *saved. On success return the descriptor unchanged and leave *saved alone. Each input contains the raw result and a previous error. Printout is handled by the driver.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nlong translate(long raw, int *saved) {\n    *saved = 0;\n    return raw;\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nlong translate(long raw, int *saved) {\n    if (raw >= 0) return raw;\n    *saved = (int)-raw;\n    return -1;\n}\n",
+    "cases": [
+      [
+        "1",
+        "-2 99",
+        "-1 2"
+      ],
+      [
+        "2",
+        "0 4",
+        "0 4"
+      ],
+      [
+        "3",
+        "91 11",
+        "91 11"
+      ],
+      [
+        "4",
+        "-1 22",
+        "-1 1"
+      ],
+      [
+        "5",
+        "-4095 1",
+        "-1 4095"
+      ],
+      [
+        "6",
+        "-13 0",
+        "-1 13"
+      ],
+      [
+        "7",
+        "100000 2",
+        "100000 2"
+      ]
+    ],
+    "examples": [
+      [
+        "1",
+        "-2 99",
+        "-1 2"
+      ]
+    ],
+    "hints": [
+      "Descriptor zero is valid.",
+      "A nonzero value in saved says nothing by itself about this call."
+    ],
+    "explain": "Check the return first. On failure the simulated wrapper converts the negative code and replaces the result with -1.",
+    "harness": "\nint main(void) {\n    long raw;\n    int saved;\n    if (scanf(\"%ld%d\", &raw, &saved) != 2) return 1;\n    long value = translate(raw, &saved);\n    printf(\"%ld %d\\n\", value, saved);\n    return 0;\n}\n"
+  },
+  {
+    "id": "elapsed-ns",
+    "title": "Across the second boundary",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 10,
+    "skill": "H105.2",
+    "lecture": "H105",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "H105.2": [
+        "implementation"
+      ]
+    },
+    "prompt": "Two monotonic clock samples arrive as seconds and nanoseconds. Each seconds field is between 0 and 4000000000 and each nanoseconds field is below a billion. Return elapsed nanoseconds as a signed long long, or -1 for a backwards sample. Equal timestamps are valid. Do not use floating point.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nlong long elapsed(long long s, long long ns, long long end, long long end_ns) {\n    return (end - s) + (end_ns - ns);\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nlong long elapsed(long long s, long long ns, long long end, long long end_ns) {\n    long long dt = (end - s) * 1000000000LL + (end_ns - ns);\n    return dt < 0 ? -1 : dt;\n}\n",
+    "cases": [
+      [
+        "1",
+        "1 999999999 2 1",
+        "2"
+      ],
+      [
+        "2",
+        "0 0 0 0",
+        "0"
+      ],
+      [
+        "3",
+        "30 0 29 999999997",
+        "-1"
+      ],
+      [
+        "4",
+        "3999999999 999999999 4000000000 0",
+        "1"
+      ],
+      [
+        "5",
+        "0 0 4000000000 999999999",
+        "4000000000999999999"
+      ],
+      [
+        "6",
+        "77 90 77 40",
+        "-1"
+      ],
+      [
+        "7",
+        "55 0 55 1",
+        "1"
+      ]
+    ],
+    "examples": [
+      [
+        "1",
+        "1 999999999 2 1",
+        "2"
+      ]
+    ],
+    "hints": [
+      "Which unit does each difference use?",
+      "Subtract before scaling. A negative nanosecond field difference can be valid."
+    ],
+    "explain": "Use signed arithmetic wide enough for the whole measurement. The sign of the combined difference reveals backwards observations.",
+    "harness": "\nint main(void) {\n    long long a, b, c, d;\n    if (scanf(\"%lld%lld%lld%lld\", &a,&b,&c,&d) != 4) return 1;\n    printf(\"%lld\\n\",elapsed(a,b,c,d));\n    return 0;\n}\n"
+  },
+  {
+    "id": "parts-of-an-address",
+    "title": "Two addresses, one set",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 12,
+    "skill": "H109.1",
+    "lecture": "H109",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "H109.1": [
+        "implementation"
+      ]
+    },
+    "prompt": "Split a byte address into tag, set index and offset. The model uses consecutive byte addresses, B bytes per line and S sets. Both B and S are powers of two from 1 to 4096. The set is the line number modulo S. Print three unsigned decimal integers in tag, set, offset order. The driver reads address, B and S. Addresses fit in 64 bits.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nvoid split_address(unsigned long long a, unsigned b, unsigned s) {\n    printf(\"%llu %u %u\\n\", a, b, s);\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nvoid split_address(unsigned long long a, unsigned b, unsigned s) {\n    unsigned long long line = a / b;\n    printf(\"%llu %llu %llu\\n\", line / s, line % s, a % b);\n}\n",
+    "cases": [
+      [
+        "1",
+        "323 64 4",
+        "1 1 3"
+      ],
+      [
+        "2",
+        "0 64 4",
+        "0 0 0"
+      ],
+      [
+        "3",
+        "63 64 4",
+        "0 0 63"
+      ],
+      [
+        "4",
+        "64 64 4",
+        "0 1 0"
+      ],
+      [
+        "5",
+        "255 64 4",
+        "0 3 63"
+      ],
+      [
+        "6",
+        "256 64 4",
+        "1 0 0"
+      ],
+      [
+        "7",
+        "7 1 1",
+        "7 0 0"
+      ],
+      [
+        "8",
+        "18446744073709551615 4096 4096",
+        "1099511627775 4095 4095"
+      ],
+      [
+        "9",
+        "1099511627782 2 8",
+        "68719476736 3 0"
+      ]
+    ],
+    "examples": [
+      [
+        "1",
+        "323 64 4",
+        "1 1 3"
+      ]
+    ],
+    "hints": [
+      "First remove the byte offset.",
+      "Divide the line number by the number of sets and keep both quotient and remainder."
+    ],
+    "explain": "Every S lines the set index repeats. The tag distinguishes those lines. This model excludes hashing and physical address translation.",
+    "harness": "\nint main(void) {\n    unsigned long long a;\n    unsigned b,s;\n    if (scanf(\"%llu%u%u\",&a,&b,&s)!=3) return 1;\n    split_address(a,b,s);\n    return 0;\n}\n"
+  },
+  {
+    "id": "first-gap",
+    "title": "Which number went missing?",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 12,
+    "skill": "A102.5",
+    "lecture": "A102",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "A102.5": [
+        "implementation"
+      ]
+    },
+    "prompt": "An array of at most 64 unsigned IDs contains numbers from 0 to 63 with possible duplicates. Return the smallest absent ID, or 64 if none is missing. Use one 64-bit membership word. The driver reads n followed by the IDs. Tests check the answer. Explain your space bound separately.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nunsigned first_gap(const unsigned ids[], unsigned n) {\n    (void)ids;\n    return n;\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nunsigned first_gap(const unsigned ids[], unsigned n) {\n    uint64_t bits = 0;\n    for (unsigned i=0; i<n; ++i) bits |= UINT64_C(1) << ids[i];\n    for (unsigned i=0; i<64; ++i)\n        if (!(bits & (UINT64_C(1) << i))) return i;\n    return 64;\n}\n",
+    "cases": [
+      [
+        "1",
+        "4 3 1 1 0",
+        "2"
+      ],
+      [
+        "2",
+        "0",
+        "0"
+      ],
+      [
+        "3",
+        "2 3 5",
+        "0"
+      ],
+      [
+        "4",
+        "4 0 1 2 3",
+        "4"
+      ],
+      [
+        "5",
+        "3 0 0 3",
+        "1"
+      ],
+      [
+        "6",
+        "4 63 31 0 1",
+        "2"
+      ],
+      [
+        "7",
+        "64 63 62 61 60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0",
+        "64"
+      ],
+      [
+        "8",
+        "63 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62",
+        "63"
+      ],
+      [
+        "9",
+        "36 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 33 61 62 63",
+        "32"
+      ]
+    ],
+    "examples": [
+      [
+        "1",
+        "4 3 1 1 0",
+        "2"
+      ]
+    ],
+    "hints": [
+      "The second occurrence of an ID should make no change.",
+      "Give the 1 in the shift the right width before shifting."
+    ],
+    "explain": "Set one bit per identifier, then scan for the lowest clear bit. Test all 64 positions before returning the sentinel. No shift by 64 is necessary.",
+    "harness": "\nint main(void) {\n    unsigned n, ids[64];\n    if (scanf(\"%u\",&n)!=1 || n>64) return 1;\n    for (unsigned i=0; i<n; ++i)\n        if (scanf(\"%u\",&ids[i])!=1 || ids[i]>=64) return 1;\n    printf(\"%u\\n\",first_gap(ids,n));\n    return 0;\n}\n"
+  },
+  {
+    "id": "query-ledger",
+    "title": "Return a slice of the ledger",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 16,
+    "skill": "A103.2",
+    "lecture": "A103",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "A103.1": [
+        "implementation"
+      ],
+      "A103.2": [
+        "implementation"
+      ]
+    },
+    "prompt": "Given n signed daily changes and q requests, print one total for each half-open interval [l, r). The driver reads n, q, then n values, then q pairs. Both n and q are at most 64. Each change is between minus and plus one billion. Precompute a prefix table once and answer each request in constant time. The checks verify results. Review the complexity in your explanation.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nvoid ranges(const int a[], unsigned n, const unsigned l[], const unsigned r[], unsigned q) {\n    (void)a; (void)n; (void)l; (void)r; (void)q;\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nvoid ranges(const int a[], unsigned n, const unsigned l[], const unsigned r[], unsigned q) {\n    long long prefix[65] = {0};\n    for (unsigned i=0; i<n; ++i)\n        prefix[i+1] = prefix[i] + a[i];\n    for (unsigned i=0; i<q; ++i)\n        printf(\"%lld\\n\",prefix[r[i]] - prefix[l[i]]);\n}\n",
+    "cases": [
+      [
+        "Middle",
+        "3 3 2 -5 4 0 2 1 3 2 2",
+        "-3\n-1\n0"
+      ],
+      [
+        "No rows",
+        "0 1 0 0",
+        "0"
+      ],
+      [
+        "No queries",
+        "1 0 7",
+        ""
+      ],
+      [
+        "Wide totals",
+        "64 3 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 0 64 3 64 63 64",
+        "64000000000\n61000000000\n1000000000"
+      ],
+      [
+        "Below zero",
+        "7 3 -1000000000 -1000000000 -1000000000 -1000000000 -1000000000 -1000000000 -1000000000 0 7 1 1 3 6",
+        "-7000000000\n0\n-3000000000"
+      ],
+      [
+        "All pairs",
+        "6 28 2 0 -2 5 6 -8 0 0 0 1 0 2 0 3 0 4 0 5 0 6 1 1 1 2 1 3 1 4 1 5 1 6 2 2 2 3 2 4 2 5 2 6 3 3 3 4 3 5 3 6 4 4 4 5 4 6 5 5 5 6 6 6",
+        "0\n2\n2\n0\n5\n11\n3\n0\n0\n-2\n3\n9\n1\n0\n-2\n3\n9\n1\n0\n5\n11\n3\n0\n6\n-2\n0\n-8\n0"
+      ]
+    ],
+    "examples": [
+      [
+        "Middle",
+        "3 3 2 -5 4 0 2 1 3 2 2",
+        "-3\n-1\n0"
+      ]
+    ],
+    "hints": [
+      "Write down the prefix for zero entries.",
+      "The prefix at index r covers exactly r elements. Subtract the part before l."
+    ],
+    "explain": "The empty prefix gives the left boundary a uniform meaning. A 64-bit accumulator handles the largest valid sum.",
+    "harness": "\nint main(void) {\n    unsigned n,q,l[64],r[64];\n    int a[64];\n    if (scanf(\"%u%u\",&n,&q)!=2 || n>64 || q>64) return 1;\n    for (unsigned i=0;i<n;++i) if (scanf(\"%d\",&a[i])!=1) return 1;\n    for (unsigned i=0;i<q;++i)\n        if (scanf(\"%u%u\",&l[i],&r[i])!=2 || l[i]>r[i] || r[i]>n) return 1;\n    ranges(a,n,l,r,q);\n    return 0;\n}\n"
+  },
+  {
+    "id": "weigh-packets",
+    "title": "Choose a parcel",
+    "version": 1,
+    "kind": "code",
+    "type": "Function",
+    "minutes": 18,
+    "skill": "A111.2",
+    "lecture": "A111",
+    "difficulty": "Intermediate",
+    "evidence": {
+      "A111.2": [
+        "implementation"
+      ]
+    },
+    "prompt": "Count the subsets of n individually numbered packets whose weights total exactly target. Two packets of equal weight remain distinct. Weights are integers from 0 to 100. The empty selection counts once for target zero. The driver reads n (0 to 16), target (0 to 1600), then n weights. Explore include and exclude decisions. Do not mutate the input.",
+    "starter": "#include <stdio.h>\n#include <stdint.h>\n\nunsigned ways(const unsigned w[], unsigned n, unsigned target) {\n    (void)w; (void)n;\n    return target == 0;\n}\n",
+    "solution": "#include <stdio.h>\n#include <stdint.h>\n\nunsigned ways(const unsigned w[], unsigned n, unsigned target) {\n    if (n == 0) return target == 0;\n    unsigned count = ways(w,n-1,target);\n    if (w[n-1] <= target)\n        count += ways(w,n-1,target-w[n-1]);\n    return count;\n}\n",
+    "cases": [
+      [
+        "1",
+        "4 3 1 2 3 3",
+        "3"
+      ],
+      [
+        "2",
+        "0 0",
+        "1"
+      ],
+      [
+        "3",
+        "0 8",
+        "0"
+      ],
+      [
+        "4",
+        "3 3 1 5 6",
+        "0"
+      ],
+      [
+        "5",
+        "3 0 0 0 0",
+        "8"
+      ],
+      [
+        "6",
+        "4 2 0 1 0 1",
+        "4"
+      ],
+      [
+        "7",
+        "16 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+        "65536"
+      ],
+      [
+        "8",
+        "16 72 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9",
+        "12870"
+      ],
+      [
+        "9",
+        "16 1600 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100",
+        "1"
+      ],
+      [
+        "10",
+        "9 24 7 1 3 7 9 2 12 19 0",
+        "12"
+      ]
+    ],
+    "examples": [
+      [
+        "1",
+        "4 3 1 2 3 3",
+        "3"
+      ]
+    ],
+    "hints": [
+      "What changes when the final weight is zero?",
+      "Stop when no packets remain. Branch on the last packet only when the subtraction is valid."
+    ],
+    "explain": "Inclusion and exclusion partition selections by packet identity. Reaching zero too early loses all remaining choices among zero-weight packets.",
+    "harness": "\nint main(void) {\n    unsigned n,target,w[16];\n    if (scanf(\"%u%u\",&n,&target)!=2 || n>16 || target>1600) return 1;\n    for (unsigned i=0; i<n; ++i)\n        if (scanf(\"%u\",&w[i])!=1 || w[i]>100) return 1;\n    printf(\"%u\\n\",ways(w,n,target));\n    return 0;\n}\n"
+  }
+]
