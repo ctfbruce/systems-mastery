@@ -1,5 +1,6 @@
 """Append-only assessment index. Old rows remain the authority on answers."""
 import json
+from datetime import date, timedelta
 import pathways
 from catalogue import REGISTRY, DISPLAY, freeze
 
@@ -43,6 +44,30 @@ def definition(db,key):
     return json.loads(db.execute('SELECT body FROM definitions WHERE hash=?',(key,)).fetchone()[0])
 
 
+def transfer_dates(db,catalogue):
+    """Reserve a changed problem until a week after a successful original.
+
+    Freeze eligibility at first opening. An early peek, including opening a
+    copy without saving, makes this practice rather than a cold assessment.
+    """
+    changed={k:t['transferFrom'] for k,t in catalogue.items() if t.get('transferFrom')}
+    seen={k for k, in db.execute('SELECT exercise FROM drafts UNION SELECT exercise FROM attempts')}
+    if not changed.keys()-seen:
+        return {}
+    # A panel may have already shown this programming question.
+    for body, in db.execute('SELECT body FROM interviews'):
+        seen.update(q.get('code') for q in json.loads(body).get('questions',[]))
+    sources=set(changed.values())
+    passed={}
+    for k,version,day in db.execute("""
+        SELECT a.exercise,a.version,substr(a.at,1,10) FROM attempts a
+        JOIN observations o ON a.id=o.attempt
+        WHERE o.counted AND a.ok ORDER BY a.id"""):
+        if k in sources and catalogue[k]['version']==version:
+            passed.setdefault(k,date.fromisoformat(day)+timedelta(days=7))
+    return {k:passed[source] for k,source in changed.items() if k not in seen and source in passed}
+
+
 def index(db,row,t,run=None,verified=True,legacy=False):
     k=row['exercise']
     num=row['id']
@@ -57,14 +82,14 @@ def index(db,row,t,run=None,verified=True,legacy=False):
     frozen=remember(db,t) if t and not legacy else None
     db.execute('INSERT INTO observations VALUES(?,?,?,?,?,?,?,?)',
                (num,frozen,run,int(prior[2]!=0),int(fresh),int(verified),int(counted),int(legacy)))
-    if t and t.get('transferFrom') and fresh and run.startswith('draft:'):
-        # Credit transfer only for an unseen changed problem after an independent
-        # original solve. A labelled or assisted problem supplies no such signal.
-        blind=db.execute('SELECT blind FROM drafts WHERE id=?',(int(run.split(':')[1]),)).fetchone()
-        if blind and blind[0] and row['ok'] and not row['assisted'] and db.execute(
-                '''SELECT 1 FROM observations o JOIN attempts a ON a.id=o.attempt
-                   WHERE a.exercise=? AND o.counted AND a.ok AND NOT a.assisted''',
-                (t['transferFrom'],)).fetchone():
+    if (counted and t and t.get('transferFrom') and fresh and run.startswith('draft:')
+            and row['ok'] and not row['assisted'] and row['mode']=='practice'):
+        # No credit for a successful check alone, or for waiting a week
+        # between looking at the problem and submitting an old draft.
+        draft=db.execute("""SELECT id FROM drafts WHERE id=? AND kind='delayed' AND blind
+            AND NOT EXISTS(SELECT 1 FROM drafts WHERE exercise=? AND id!=?)""",
+            (run[6:],k,run[6:])).fetchone()
+        if draft:
             db.execute('INSERT OR IGNORE INTO facets VALUES(?,?,?)',(num,REGISTRY[t['skill']]['id'],'transfer'))
     if t:
         db.executemany('INSERT INTO facets VALUES(?,?,?)',(
@@ -92,16 +117,22 @@ def migrate(db,catalogue):
 def events(db):
     rows={}
     for r in db.execute('''SELECT a.id,a.at,a.exercise,a.version,a.ok,a.mode,a.assisted,a.seconds,
-          o.run,o.first_try,o.fresh,o.verified,o.counted,o.legacy,f.skill,f.dimension
+          o.run,o.first_try,o.fresh,o.verified,o.counted,o.legacy,f.skill,f.dimension,d.kind AS draft_kind
           FROM attempts a JOIN observations o ON a.id=o.attempt
+          LEFT JOIN drafts d ON d.id=CASE WHEN o.run LIKE 'draft:%' THEN cast(substr(o.run,7) AS integer) END
           LEFT JOIN facets f ON f.attempt=a.id ORDER BY a.id'''):
         if r['id'] not in rows:
             item=dict(r)
             item.pop('skill')
             item.pop('dimension')
             item['facets']=[]
+            item['guided']=r['exercise'].startswith('bench-c')
+            if item['guided']:
+                item['assisted']=1
             item['day']=r['at'][:10]
             rows[r['id']]=item
+        if r['dimension']=='transfer' and r['draft_kind']!='delayed':
+            continue  # Legacy transfer had no delay or first-open requirement.
         if r['skill'] in DISPLAY:
             item['facets'].append((DISPLAY[r['skill']],r['dimension']))
     return list(rows.values())

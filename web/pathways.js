@@ -13,7 +13,7 @@ function challengeCard(d){
  if(p.finished){
   const saved=d.tasks.filter(t=>t.optional);
   return `<div class="pathStrip panel"><div>${group('Your diagnostic')}<strong>${esc(p.title)}</strong>
-   <small>${saved.length?saved.length+' guided tasks are optional.':'Full route available.'} ${p.retained?'Return passed independently.':p.due?'A fresh problem is ready.':'Changed problem on '+dateString(p.scheduled)+'.'}</small></div>
+   <small>${saved.length?saved.length+' guided tasks are optional.':'Full route available.'} ${p.retained?'Passed a delayed blind challenge.':p.returned?'Return practised without hints.':p.due?'A fresh problem is ready.':'Changed problem on '+dateString(p.scheduled)+'.'}</small></div>
    ${p.due?link('return/'+d.day,'Try it','primary'):link('draft/'+p.draft,'See my code','subtle')}</div>`;
  }
  if(!hasChallenge(d))return '';
@@ -35,7 +35,7 @@ pageHandlers.challenge=async id=>{
 pageHandlers.return=async id=>{
  const p=dayBy(+id)?.placement;
  return `<section class="narrow panel reader">${group('Delayed practice')}<h1>Can you still do it?</h1>
- <p>${p?.due?'Here’s the same idea in a different setting. Start without notes or the earlier solution.':p?.retained?'You have already passed this return independently.':'This return isn’t due yet.'}</p>
+ <p>${p?.due?'Here’s the same idea in a different setting. Start without notes or the earlier solution.':p?.returned?'You have completed this return.':'This return isn’t due yet.'}</p>
  <div class="actions">${p?.due?button('fresh/'+p.review,'Open problem','primary'):''}${link('review','Review','subtle')}</div></section>`;
 };
 function placementHelp(t){
@@ -83,7 +83,7 @@ function reviewExtras(){
 }
 
 function bridge(x,open=false){
- const past=x.attempt?`${button('record/'+x.attempt,'Your '+x.dimension+' · '+dateString(x.date),'subtle')}`:'';
+ const past=x.attempt?`${button('record/'+x.attempt,'Your '+(x.guided?'guided ':'')+x.dimension+' · '+dateString(x.date),'subtle')}`:'';
  return `<details class="bridge" ${open?'open':''}><summary>
  <span>${group(x.from+' → '+x.to)}<strong>${esc(x.title)}</strong></span>${icon('right')}</summary>
  <div>${past}<p>${inline(x.link)}</p>
@@ -174,7 +174,7 @@ pageHandlers.discover=async k=>{
  return `<section class="narrow"><div class="between">${link('library',icon('back')+' Lectures','subtle')}${link('lecture/'+k,'Read the chapter','subtle')}</div>
  <section class="panel reader"><div class="between">${group(k+' · Try before reading')}${icon('key',20)}</div>
  <h1>${esc(book.title)}</h1>
- ${intro.covered?`<p>You've demonstrated ${intro.covered} practical ${intro.covered===1?'skill':'skills'} here. You can jump to the independent problem.</p>`:''}
+ ${intro.covered?`<p>You’ve passed checks without hints on ${intro.covered} practical ${intro.covered===1?'skill':'skills'} here. You can jump to the independent problem.</p>`:''}
  <div id="discovery"></div></section></section>`;
 };
 function displayDiscovery(index){
@@ -189,8 +189,8 @@ function displayDiscovery(index){
  if(index===4){
   text=`${group('Independent problem')}${md(intro.independent)}
   <div class="actions">${button('fresh/'+intro.project,'Record a self-check',intro.build?'btn':'primary')}${footer}</div>
-  ${intro.build?`<div class="callout">${group('Graded exercise')}<h3>${esc(intro.buildTitle)}</h3><p>The grader checks this exercise. Your project above stays a self-check.</p>${button('fresh/'+intro.build,'Start graded exercise','primary')}</div>`:
-  '<p>Save your project self-check to move the reading plan forward. It earns no implementation credit.</p>'}`;
+  ${intro.build?`<div class="callout">${group('Graded exercise')}<h3>${esc(intro.buildTitle)}</h3><p>${intro.guided?'This guided exercise has a worked solution. A pass records practice.':'The grader checks this exercise.'} Your project above stays a self-check.</p>${button('fresh/'+intro.build,'Start graded exercise','primary')}</div>`:
+  '<p>Saving your project opens follow-up practice. It earns no implementation credit.</p>'}`;
  }else if(index%2===0){
   text=`${index===2?`<details><summary>Recall the first question</summary>${md(intro.steps[0].question)}</details>`:''}
   ${group(index===2?'Change one assumption':'Try without notes')}${md(step.question)}

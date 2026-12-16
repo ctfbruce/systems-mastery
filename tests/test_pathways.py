@@ -299,7 +299,10 @@ class PathwayTests(Profile):
         self.assertNotEqual(aided["draft"], clean["draft"])
         self.assertFalse(clean["hints"])
         self.solve(clean)
-        self.assertTrue(self.course.state()["days"][0]["placement"]["retained"])
+        placement = self.course.state()["days"][0]["placement"]
+        self.assertTrue(placement["returned"])
+        self.assertFalse(placement["due"])
+        self.assertFalse(placement["retained"])
         self.assertEqual(self.rows("SELECT attempt FROM facets WHERE dimension='transfer'"), [])
 
 

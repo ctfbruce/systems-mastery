@@ -61,6 +61,8 @@ def validate(entries):
         for skill,dims in t['evidence'].items():
             check(skill in SKILLS and dims and len(dims)==len(set(dims)) and
                   set(dims)<=set(DIMENSIONS), 'unknown skill or dimension')
+            if t['kind']!='journal':
+                check('transfer' not in dims,'transfer requires a delayed blind submission')
             if t['kind']=='quiz':
                 check(set(dims)<={'recall','tracing','understanding','diagnosis'}, 'invalid quiz credit')
         graph[key] = t['requires']
@@ -130,6 +132,12 @@ def build(exercises, days, cards):
     for p in sorted((ROOT/'content').glob('*.exercise.json')):
         for x in json.loads(p.read_text()):
             add(x,'studio')
+    from algorithm_tasks import tasks as algorithm_tasks
+    from changed_tasks import tasks as changed_tasks
+    for task in changed_tasks():
+        add(task,'studio')
+    for task in algorithm_tasks():
+        add(task,'studio')
     # Only reviewed bench contracts are enabled. Author scripts never run.
     benches={
         'C121':(['1'],'Implement records and columns from C121. Sum units for a selected channel using either layout. Only workload correctness is assessed.'),
@@ -160,6 +168,13 @@ def build(exercises, days, cards):
         if check.is_file() and lecture_path(topic):
             body=lecture_path(topic).read_text()
             before,_,driver=check.read_text().partition('#include "answer.c"')
+            # A student function calling exit(0) must not look like a whole
+            # successful test run. All bench drivers end in int main(void).
+            body_before_end,brace,tail=driver.rpartition('}')
+            if not brace or tail.strip() or 'int main(void)' not in body_before_end:
+                raise ValueError('Missing bench entry point '+topic)
+            driver=('#ifdef NDEBUG\n#error Keep assertions enabled\n#endif\n'
+                    '#include <stdio.h>\n'+body_before_end+'    puts("Checks complete");\n}\n')
             parts=re.findall(r'^```c\n(.*?)^```$',body,re.M|re.S)
             if parts:
                 skills=[topic+'.'+d for d in indexes]
@@ -175,13 +190,14 @@ def build(exercises, days, cards):
                 if topic=='C120':
                     extra['files']={'main':'#include "archive.h"\n','archive.h':(ROOT/'lectures/c/examples/C120/archive.h').read_text()}
                 add(dict(id='bench-'+topic.lower(),skill=skills[0],lecture=topic,
+                     guided=True,version=2,
                      requires=TOPICS[topic]['requires'],
                      title=TOPICS[topic]['title']+' · Bench',kind='code',type='Function',minutes=25,
                      environment='scratch' if topic=='C113' else 'threads' if topic in ('C117','C118','C123') else 'gcc',
                      prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,prelude=before,
                      hints=['Check the first invalid input and the final valid input.'],
                      explain='Compare the boundary conditions in the worked code with your own.',
-                     cases=[('Lecture assertions','','')],evidence={s:['implementation'] for s in skills},**extra),'studio')
+                     cases=[('Lecture assertions','','Checks complete')],evidence={s:['implementation'] for s in skills},**extra),'studio')
     rounds=ROOT/'lectures/algorithms/rounds'
     if (rounds/'key.md').is_file():
         guide=(rounds/'key.md').read_text()

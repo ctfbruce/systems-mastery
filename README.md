@@ -24,6 +24,15 @@ Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. 
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
+## What a pass means
+
+- **Guided build passed** means your implementation met the checks for a problem with a worked solution in the lecture. It moves the study plan forward.
+- **Passed without hints** means you passed this copy without requesting help in the editor. Repeating a familiar program is useful practice.
+- **Independent transfer** requires a different problem, first opened blind at least seven days after the original pass and solved without hints. You can run, test and debug your own code in that copy. Opening a reserved problem early uses it for practice instead. The app cannot see outside help, so try these with your notes closed.
+- **Self-checks** save your reasoning. They can advance study where there is no executable assessment. They never award implementation credit.
+
+Rapid recognition schedules the first revisit for tomorrow. Extra correct answers before a scheduled revisit leave the date alone. A miss brings that card back tomorrow.
+
 ## After the first session
 
 **Today** offers an adaptive programme alongside the week. Set your time budget, subject priority and surprise frequency in **Local profile**. Check the same recommendations at the terminal with `./mastery plan`.
@@ -56,7 +65,7 @@ The plan learns separate estimates for guided tasks and workshops from completed
 
 **Run** (Ctrl+Shift+Enter) compiles your current code and shows output and diagnostics without recording an attempt. By default the program receives empty input. Use **Try input** to run an example with your own data. Run reuses that input until you leave the exercise.
 
-**Run checks** (Ctrl+Enter) shows compiler diagnostics or the first mismatch. **Submit** records a pass and unlocks the next task. Expand a case to inspect the input and both outputs. Checks compare lines after trimming leading and trailing whitespace. The app cannot judge naming, code structure or whether you ran the suggested terminal commands.
+**Run checks** (Ctrl+Enter) shows compiler diagnostics or the first mismatch. **Submit** records a pass and unlocks the next task. Expand a case to inspect the input and both outputs. Most checks ignore surrounding whitespace on each line. Shell exercises that require preservation can compare every byte. The app cannot judge naming, code structure or whether you ran the suggested terminal commands.
 
 After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **Evolution → Submission history & notes** for submissions, diagnostics and debriefs.
 

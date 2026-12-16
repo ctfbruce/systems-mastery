@@ -31,7 +31,7 @@ def offer(course,forced=False):
         p=coach.profile(course,db,CATALOGUE)
         groups={k:[] for k in TIMERS}
         for t in p['deck']:
-            if not t['ready'] or t['kind'] not in ('quiz','code','shell') or t['minutes']>30:
+            if t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','code','shell') or t['minutes']>30:
                 continue
             group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
                    else 'Investigation' if t['minutes']<=15 else 'Wildcard')
@@ -61,10 +61,15 @@ def begin(course,p):
                 return dict(id=previous)
             p=dict(blind=task['origin']=='return')
             timer=None
+        if task.get('transferFrom'):
+            resume=db.execute("SELECT id FROM drafts WHERE exercise=? AND kind='delayed' AND NOT closed",
+                              (task['id'],)).fetchone()
+            if resume:
+                return dict(id=resume[0])
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
         if p.get('inline'):
-            if not task.get('lecture') or task['kind'] not in ('code','shell','quiz'):
+            if task.get('transferFrom') or not task.get('lecture') or task['kind'] not in ('code','shell','quiz'):
                 raise Problem('This exercise has no inline editor.')
             if p['inline']!=key:
                 raise Conflict('This exercise changed. Copy your draft before reloading the lecture.')
@@ -72,9 +77,14 @@ def begin(course,p):
                                 (key,)).fetchone()
             if existing:
                 raise Conflict('Another tab started this exercise. Copy your text and reload.')
+        blind=bool(p.get('blind') or timer)
+        kind='inline' if p.get('inline') else task['kind']
+        if task.get('transferFrom') and blind and kind!='inline':
+            due=evidence.transfer_dates(db,CATALOGUE).get(task['id'])
+            if due and course.clock()>=due:
+                kind='delayed'
         cur=db.execute("""INSERT INTO drafts(exercise,definition,born,kind,source,blind,timer)
-            VALUES(?,?,?,?,?,?,?)""",(task['id'],key,stamp(),'inline' if p.get('inline') else task['kind'],source,
-                                      int(bool(p.get('blind') or timer)),timer))
+            VALUES(?,?,?,?,?,?,?)""",(task['id'],key,stamp(),kind,source,int(blind),timer))
         return dict(id=cur.lastrowid)
 
 
@@ -92,6 +102,9 @@ def view(course,num):
         d,t=load(db,num)
         obj={k:t[k] for k in ('id','title','version','kind','type','skill','prompt','theory','choices','harness',
                               'examples','minutes','lecture','rubric','requires','environment','files','clocked','prelude') if k in t}
+        obj['guided']=bool(t.get('guided') or t['id'].startswith('bench-c'))
+        if t.get('privateChecks') or t.get('transferFrom'):
+            obj.pop('harness',None)
         if d['blind'] and not d['closed']:
             obj.update(title='Mystery problem',skill='',theory='',lecture='',requires=[],type='Blind challenge')
         obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
@@ -103,8 +116,10 @@ def view(course,num):
         if t['origin']=='return':
             obj['returnDay']=t['day']
         if d['closed'] or d['revealed']:
+            variants=[k for k in t.get('variants',[])+t.get('transfer',[])
+                      if not CATALOGUE.get(k,{}).get('transferFrom')]
             obj.update(solution=t.get('solution',''),answer=t.get('answer'),explain=t['explain'],
-                       variants=t.get('variants',[])+t.get('transfer',[]),mistakes=t.get('mistakes',[]))
+                       variants=variants,mistakes=t.get('mistakes',[]))
         if d['hints'] or obj['outcome']:
             obj['remedial']=t.get('remedial',[])
             obj['repair']=t.get('repair')
@@ -165,7 +180,8 @@ def update(course,p):
         if result.get('unavailable'):
             raise Problem(result['error'])
     closed=op=='submit' and (result['ok'] or result.get('unverified'))
-    assisted=bool(d['hints'] or d['revealed'])
+    guided=bool(t.get('guided') or t['id'].startswith('bench-c'))
+    assisted=bool(d['hints'] or d['revealed'] or guided)
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
         load(db,num,p['revision'])
@@ -179,10 +195,14 @@ def update(course,p):
                 if len(past)>=2:
                     result['median']=round(median(past))
                     result['samples']=len(past)
+        result['guided']=guided
         result['assisted']=assisted
         result['attempt']=course.log(db,t['id'],'practice' if op=='submit' else 'trial',assisted,
                     answer,result,p.get('seconds',0),task=t,run=f'draft:{num}',
                     verified=verified)
+        if closed and t.get('transferFrom'):
+            result['transfer']=bool(db.execute("SELECT 1 FROM facets WHERE attempt=? AND dimension='transfer'",
+                                              (result['attempt'],)).fetchone())
         if t['origin']=='diagnostic' and closed:
             pathways.finish(course,db,t,result,num)
         db.execute('UPDATE drafts SET closed=?,outcome=?,revision=revision+1 WHERE id=?',

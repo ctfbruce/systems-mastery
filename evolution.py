@@ -64,7 +64,7 @@ def summary(month,series,prior):
             for f in r['facets']:
                 if f not in before and f not in seen:
                     seen.add(f)
-                    items.append(dict(id=r['id'],text=f'{SKILLS[f[0]]} · first independent {f[1]} evidence on {r["day"]}.'))
+                    items.append(dict(id=r['id'],text=f'{SKILLS[f[0]]} · first {f[1]} pass without hints on {r["day"]}.'))
     counts=Counter(r['exercise'] for r in series if r['counted'] and not r['ok'])
     for k,n in counts.most_common(3):
         if n>=2:

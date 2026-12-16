@@ -34,9 +34,11 @@ def article(course,k):
             "SELECT definition,id,revision,source FROM drafts WHERE kind='inline' AND closed=0")}
     checks=[]
     for t in CATALOGUE.values():
-        if t.get('lecture')!=k:
+        if t.get('lecture')!=k or t.get('transferFrom'):
             continue
-        check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes') if a in t}
+        check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes','prelude','guided') if a in t}
+        if t.get('privateChecks'):
+            check.pop('harness',None)
         key,_=freeze(t)
         check['key']=key
         if key in drafts:

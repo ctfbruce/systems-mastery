@@ -8,9 +8,12 @@ const server=cp.spawn('python3',['-Bu','-c',`
 from server import make_server
 from training import CATALOGUE
 import json, datetime as dt
+import coach
 h=make_server(0)
+with h.course.db() as db:
+    coach.settings(db,dict(coach.DEFAULTS,frequency='Off'))
 h.course.clock=lambda: dt.date(2026,12,16)+dt.timedelta(days=7 if (h.course.home/'later').exists() else 0)
-print(json.dumps([h.server_port,{k:CATALOGUE[k].get('solution') for k in ['placement-1','placement-2','revisit-1','first-diagnostic','free-rows']}]))
+print(json.dumps([h.server_port,{k:CATALOGUE[k].get('solution') for k in ['placement-1','placement-2','revisit-1','bench-c107','changed-echo','first-diagnostic','free-rows']}]))
 h.serve_forever()`],{cwd:path.resolve(__dirname,'..'),env:{...process.env,MASTERY_HOME:home},stdio:['ignore','pipe','inherit']});
 let browser,p;
 (async()=>{
@@ -111,6 +114,11 @@ let browser,p;
  await act('dsubmit');
  await p.waitForSelector('.passnote');
  assert.match(await p.innerText('.passnote'),/Self-check/);
+ await go('lecture/C107','[data-id="bench-c107"] textarea');
+ assert.match(await p.innerText('[data-id="bench-c107"]'),/Guided build/);
+ await p.fill('[data-id="bench-c107"] textarea',answers['bench-c107']);
+ await act('inlineTest/bench-c107');
+ await p.waitForSelector('[data-id="bench-c107"] .good');
  await go('recognition','#round');
  await act('beginRound');await p.waitForSelector('#timer');
  assert.equal(await p.locator('#round .answer').count(),0);
@@ -130,6 +138,17 @@ let browser,p;
  await p.waitForSelector('#code');await p.fill('#code',answers['revisit-1']);await act('submit');
  await p.waitForSelector('.passnote');
  assert.ok((await state()).days[0].placement.retained);
+ await go('today','.dayPlan');
+ await p.locator('.dayPlan summary').click();
+ await p.click('a[href="#blind/changed-echo"]');
+ await act('mystery/changed-echo');
+ await p.waitForSelector('#code');
+ assert.match(await p.innerText('.paper'),/Provided interface/);
+ assert.doesNotMatch(await p.innerText('.paper'),/C107|Test driver/);
+ await p.fill('#code',answers['changed-echo']);
+ await act('submit');
+ await p.waitForSelector('.passnote');
+ assert.match(await p.innerText('.passnote'),/Independent transfer/);
  assert.deepEqual(errors,[]);
  console.log('PASS challenges, skipped work, learning steps, evidence, bridges, recognition, mobile, delayed check');
 })().catch(async e=>{

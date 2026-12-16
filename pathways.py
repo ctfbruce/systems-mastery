@@ -33,11 +33,15 @@ def placements(db, today, passed):
                   replaces=[k for k in t['replaces'] if k not in passed])
         if row:
             review=f'revisit-{day}'
-            done=db.execute("""SELECT 1 FROM attempts WHERE exercise=? AND ok AND NOT assisted
-                       AND mode='practice' AND substr(at,1,10)>=?""",(review,row['scheduled'])).fetchone()
+            done=db.execute("""SELECT max(EXISTS(SELECT 1 FROM facets f
+                       JOIN observations o ON o.attempt=f.attempt
+                       JOIN drafts d ON o.run=('draft:'||d.id)
+                       WHERE f.attempt=a.id AND f.dimension='transfer' AND d.kind='delayed'))
+                       FROM attempts a WHERE exercise=? AND ok AND NOT assisted
+                       AND mode='practice' AND substr(at,1,10)>=?""",(review,row['scheduled'])).fetchone()[0]
             info.update(optional=json.loads(row['optional']),scheduled=row['scheduled'],
-                        draft=row['draft'],finished=True,review=review,retained=bool(done),
-                        due=not done and row['scheduled']<=str(today))
+                        draft=row['draft'],finished=True,review=review,returned=done is not None,retained=bool(done),
+                        due=done is None and row['scheduled']<=str(today))
         result[day]=info
     return result
 
@@ -110,9 +114,9 @@ def connections(db,topic=None):
     """Only refer to a particular encounter when the source skill was verified."""
     from catalogue import DISPLAY
     prior={}
-    for row in db.execute("""SELECT f.skill,a.at,a.id,f.dimension FROM facets f
+    for row in db.execute("""SELECT f.skill,a.at,a.id,f.dimension,a.exercise FROM facets f
         JOIN attempts a ON f.attempt=a.id JOIN observations o ON a.id=o.attempt
-        WHERE o.verified AND o.counted AND a.ok AND NOT a.assisted
+        WHERE o.verified AND o.counted AND a.ok AND (NOT a.assisted OR a.exercise LIKE 'bench-c%')
         AND f.dimension IN ('implementation','diagnosis','tracing','understanding')
         ORDER BY f.dimension='implementation',a.id"""):
         prior[DISPLAY.get(row['skill'])]=row
@@ -125,7 +129,8 @@ def connections(db,topic=None):
         item=dict(bridge,sourceName=SKILLS[skill],targetName=TOPICS[target]['title'],
                   route=('lecture/' if lecture_path(target) else 'map/')+target)
         if src:
-            item.update(date=src['at'][:10],attempt=src['id'],dimension=src['dimension'])
+            item.update(date=src['at'][:10],attempt=src['id'],dimension=src['dimension'],
+                        guided=src['exercise'].startswith('bench-c'))
         out.append(item)
     return sorted(out,key=lambda x:x.get('attempt',0),reverse=True)
 
@@ -145,25 +150,45 @@ def builds(catalogue):
     return choices
 
 
-def reading_frontier(rows,catalogue):
-    """Reading can advance without granting verified skill or unlocking graded prerequisites."""
+def study_progress(rows,catalogue):
+    """Advance practice through completed work. This never grants a skill.
+
+    Self-checked projects bridge only topics without an executable contract.
+    A correct guided build opens the next topic even while a cold test is due.
+    """
     contracts=builds(catalogue)
     studied=set()
+    foundations={'C101':set(),'C102':set()}
+    applied={'C101':{'C101.4','C101.6','C101.8'},'C102':{'C102.3','C102.4','C102.5'}}
     for r in rows:
         key=r['exercise']
-        if key not in catalogue or r['version']!=catalogue[key]['version']:
+        task=catalogue.get(key)
+        if not task or r['version']!=task['version']:
             continue
         if key.startswith('challenge-') and r['mode']=='practice':
             topic=key.removeprefix('challenge-').upper()
             if topic not in contracts:
                 studied.add(topic)
-        elif r['counted'] and r['ok'] and not r['assisted'] and catalogue[key]['kind'] in ('code','shell'):
-            studied.update(s[:4] for s,d in r['facets'] if d in ('implementation','diagnosis'))
+        elif r['counted'] and r['ok'] and task['kind'] in ('code','shell'):
+            for skill,dim in r['facets']:
+                if dim not in ('implementation','diagnosis'):
+                    continue
+                topic=skill[:4]
+                if topic in foundations:
+                    foundations[topic].add(skill)
+                    if len(foundations[topic])<2 or foundations[topic].isdisjoint(applied[topic]):
+                        continue
+                studied.add(topic)
 
     @lru_cache(None)
     def ready(k):
         return all(q in studied and ready(q) for q in TOPICS[k]['requires'])
-    return [k for k in TOPICS if k not in studied and ready(k)]
+    return studied,[k for k in TOPICS if ready(k)]
+
+
+def reading_frontier(rows,catalogue):
+    studied,ready=study_progress(rows,catalogue)
+    return [k for k in ready if k not in studied]
 
 
 def introduction(db,course,k):
@@ -176,13 +201,18 @@ def introduction(db,course,k):
     practical={s for (s,d),f in state.items() if s.startswith(k+'.') and d in
                ('diagnosis','implementation') and f['status'] in coach.POSITIVE}
     tasks=builds(CATALOGUE).get(k,[])
-    solved={r['exercise'] for r in rows if r['ok'] and r['counted'] and not r['assisted']}
+    solved={r['exercise'] for r in rows if r['ok'] and r['counted'] and
+            CATALOGUE.get(r['exercise'],{}).get('version')==r['version']}
+    # Reserve unseen changes for delayed, blind attempts.
+    tasks=[t for t in tasks if not t.get('transferFrom')] or tasks
     def priority(t):
         missing=sum(s.startswith(k+'.') and s not in practical for s in t['evidence'])
-        return (t['id'] in solved, -missing, t.get('lecture')!=k, t['minutes'])
+        return (t['id'] in solved, k=='A119' and t['id']!='step-count',
+                t['skill'][:4]!=k, -missing, t.get('lecture')!=k, t['minutes'])
     build=min(tasks,key=priority) if tasks else None
     repeated=any(r['exercise']=='challenge-'+k.lower() and r['mode']=='practice' for r in rows)
     project=('return-' if repeated else 'challenge-')+k.lower()
     return dict(steps=bank('openers-'+SUBJECT_FILES[k[0]])[k],covered=len(practical),
                 independent=CATALOGUE[project]['prompt'],project=project,
+                guided=bool(build and build.get('guided')),
                 build=build['id'] if build else None,buildTitle=build['title'] if build else None)

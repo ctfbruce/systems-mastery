@@ -61,6 +61,8 @@ function checkBox(q){
  const code=['code','shell'].includes(q.kind);
  return `<section class="inlineCheck" data-id="${q.id}" data-key="${q.key}" data-copy="${q.copy||''}" data-revision="${q.revision||0}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
  ${md(q.prompt)}
+ ${q.guided?'<small>Guided build · Compare with the lecture after your attempt. This check earns practice credit.</small>':''}
+ ${q.prelude?'<details open><summary>Provided interface</summary><pre>'+esc(q.prelude)+'</pre></details>':''}
  ${q.harness?'<details><summary>Test driver</summary><pre>'+esc(q.harness)+'</pre></details>':''}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
  <div class="actions">${button('inlineTest/'+q.id,'Submit code','primary')}${button('fullInline/'+q.id,'Full editor')}<small class="inlineState">${q.copy?'Saved locally':''}</small></div>`:
  q.choices.map((c,i)=>button('inlineTest/'+q.id+'/'+i,inline(c),'btn')).join(' ')}
@@ -126,6 +128,8 @@ mounts.lecture=()=>{
   const heads=body.querySelectorAll('h2');
   const pos=article.topic==='A119'?5:1;
   if(heads[pos])heads[pos].before(lab);
+  const tolls=lab.querySelector('[data-id="toll-crossing"]');
+  if(tolls&&heads[6])heads[6].before(tolls);
   const prediction=lab.querySelector('.inlineCheck'),opener=body.querySelector('details');
   if(prediction&&opener&&article.topic!=='H116')opener.before(prediction);
   wireTrace($('.trace'));

@@ -10,10 +10,12 @@ import evidence
 import pathways
 from catalogue import SUBJECTS, TOPICS, LEVELS, lecture_path
 
-INDEPENDENT='Independently demonstrated'
+PRACTISED='Passed without hints'
+GUIDED='Guided build passed'
+INDEPENDENT='Independent transfer'
 ASSISTED='Practised with assistance'
 STALE='Insufficient recent evidence'
-POSITIVE={INDEPENDENT,'Retained'}
+POSITIVE={PRACTISED,INDEPENDENT,'Retained'}
 DEFAULTS={'frequency':'Occasional','budget':180,'priority':'C'}
 # FSRS-6 parameters. Binary answers only supply Again or Good.
 W=(.212,1.2931,2.3065,8.2956,6.4133,.8334,3.0194,.001,1.8722,.1666,.796,1.4835,
@@ -81,7 +83,7 @@ def aggregate(rows,today,catalogue):
     total=defaultdict(int)
     for r in rows:
         total[r['run']]+=r['seconds']
-        if not r['counted']:
+        if not r['counted'] or catalogue.get(r['exercise'],{}).get('version')!=r['version']:
             continue
         for f in r['facets']:
             by[f][r['run']]=r
@@ -102,20 +104,31 @@ def aggregate(rows,today,catalogue):
         slow=total[last['run']]>current.get('minutes',10)*90
         factor=(.75+ratio*.5)*(1-.12*level)*(.65 if not last['first_try'] else 1)*(.8 if slow else 1)
         gap=max(2,min(120,round((5 if dim in ('recall','tracing') else 7)*2**min(5,len(spaced)-1)*factor)))
-        if not last['ok'] or last['assisted']:
+        changed=(skill,'transfer') in last['facets']
+        # Familiar builds can refresh fluency. Repetition of exactly one
+        # implementation is never proof of independent problem solving.
+        if dim!='recall' and not changed:
+            gap=min(gap,14)
+        if last.get('guided') and last['ok']:
+            gap=7
+        elif not last['ok'] or last['assisted']:
             gap=1
         if not last['ok']:
             status='Rusty' if good else 'Learning'
+        elif last.get('guided'):
+            status=GUIDED
         elif last['assisted']:
             status=ASSISTED
         elif age>max(90,gap*3):
             status=STALE
         elif age>gap*1.5:
             status='Rusty'
-        elif len(spaced)>=2:
+        elif dim=='transfer' and changed:
+            status=INDEPENDENT
+        elif (dim=='recall' and len(spaced)>=2) or (changed and len(spaced)>=2):
             status='Retained'
         else:
-            status=INDEPENDENT
+            status=PRACTISED
         result[(skill,dim)]=dict(status=status,n=len(group),independent=len(good),age=age,
             last=last['day'],lastGood=good[-1]['day'] if good else None,interval=gap,
             due=age>=gap,next=str(date.fromisoformat(last['day'])+timedelta(days=gap)),
@@ -175,33 +188,19 @@ def profile(course,db,catalogue):
     speeds=estimates(rows,catalogue)
     prefs_now=prefs(db)
     recent=defaultdict(list)
-    coverage=defaultdict(set)
-    practical=set()
     days_since=defaultdict(lambda:60)
     for r in rows:
         recent[r['exercise']].append(r)
         for skill,dim in r['facets']:
             key=skill[0]
             days_since[key]=min(days_since[key],(now-date.fromisoformat(r['day'])).days)
-    for (skill,dim),x in state.items():
-        if x['status'] in POSITIVE and dim!='recall':
-            coverage[skill[:4]].add(skill)
-            if dim in ('implementation','diagnosis'):
-                practical.add(skill[:4])
-    # Gate advancement on both breadth and an actual build or repair.
-    assessable=defaultdict(set)
-    for item in catalogue.values():
-        if item['kind'] not in ('journal','experiment'):
-            for s,dims in item['evidence'].items():
-                if dims!=['recall']:
-                    assessable[s[:4]].add(s)
-    ready={k for k,v in coverage.items() if k in practical and len(v)>=min(3,len(assessable[k]))}
+    studied,ready=pathways.study_progress(rows,catalogue)
+    eligible=studied.intersection(ready)
     def unlocked(k):
         if k in TOPICS:
-            return k in ready and all(unlocked(x) for x in TOPICS[k]['requires'])
-        return any(r['counted'] and r['ok'] and not r['assisted'] and
+            return k in eligible
+        return any(r['counted'] and r['ok'] and
                    r['version']==catalogue[k]['version'] for r in recent[k])
-    discover=[k for k in TOPICS if all(unlocked(q) for q in TOPICS[k]['requires'])]
     weak=pending_repairs(db,rows)
     from isolation import guest_ready
     vm_ready=guest_ready()
@@ -222,6 +221,9 @@ def profile(course,db,catalogue):
             current[s[0]].add(s)
     low={lane:round(8*(1-len(current[lane])/len(samples))) for lane,samples in known.items() if len(samples)>=3}
     due_cards={x[0] for x in db.execute('SELECT card FROM reviews WHERE due<=?',(str(now),))}
+    delayed=evidence.transfer_dates(db,catalogue)
+    opened={k for k, in db.execute('SELECT DISTINCT exercise FROM drafts')}
+    resuming=dict(db.execute("SELECT exercise,id FROM drafts WHERE kind='delayed' AND NOT closed"))
     deck=[]
     for k,t in catalogue.items():
         if t['origin'] in ('diagnostic','return'):
@@ -236,6 +238,8 @@ def profile(course,db,catalogue):
                         r['version']==t['version'] for r in past)
         new=not any(r['version']==t['version'] for r in past)
         allowed=all(unlocked(q) for q in t['requires']) and (t['kind']!='guest' or vm_ready)
+        reserved=k in resuming or bool(t.get('transferFrom') and not past and k not in opened)
+        cold=reserved and k in delayed and now>=delayed[k]
         requested=t['kind']=='code' and bool(weak.intersection(t['evidence']))
         if t['origin']=='week':
             try:
@@ -265,11 +269,12 @@ def profile(course,db,catalogue):
             kind=t['kind'],minutes=minutes,difficulty=t['difficulty'],version=t['version'],
             seen=bool(past),failed=any(not r['ok'] and r['verified'] for r in past),
             assisted=any(r['assisted'] for r in past),due=k in due_cards if t['origin']=='card' else bool(due),rusty=aged,independent=independent,
+            guided=bool(t.get('guided')),reserved=reserved,cold=cold,resume=resuming.get(k),
             fresh=new,ready=allowed,score=round(score,2),last=last.get('day'),origin=t['origin'],
             needed=requested,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
     return dict(deck=deck,rows=rows,state=state,settings=prefs_now,spent=spent,done=done,active=active,
-                discover=pathways.reading_frontier(rows,catalogue),ready=discover)
+                discover=[k for k in ready if k not in studied],ready=ready,studied=studied)
 
 
 def programme(course,db,catalogue,session):
@@ -299,6 +304,11 @@ def programme(course,db,catalogue,session):
     remaining-=reserve
     today=str(course.clock())
     available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin']!='card']
+    # Hold back the changed contract, including its title, until its first
+    # scheduled blind attempt. The full Practice catalogue remains browsable.
+    cold=[t for t in p['deck'] if t['resume']]
+    cold.extend(t for t in available if t['cold'])
+    available=[t for t in available if not t['reserved']]
     covered=set()
     review_budget=min(40,remaining//3)
     for d in session['days']:
@@ -310,6 +320,17 @@ def programme(course,db,catalogue,session):
                 covered.update(catalogue[slot['review']]['evidence'])
                 review_budget-=mins
                 break
+    # A substantial changed build may occupy the main work block. A
+    # permanent 40-minute review cap would exclude the advanced tasks.
+    for t in cold:
+        if t['minutes']<=remaining:
+            if t['resume']:
+                put('Continue the changed problem',t['minutes'],'draft/'+str(t['resume']),'Resume')
+            else:
+                put('One week later · changed problem',t['minutes'],'blind/'+t['id'],'Try without notes')
+            covered.update(t['skills'])
+            review_budget=max(0,review_budget-t['minutes'])
+            break
     for pattern in session['patterns'][:1]:
         t=next((t for t in available if t['id']==pattern['id']),None)
         if t and t['minutes']<=review_budget and choose(t,'Test a recurring pattern'):
@@ -333,7 +354,15 @@ def programme(course,db,catalogue,session):
     if not early or session['done']+session['optional']>=18:
         read={x[0]:x[1] for x in db.execute('SELECT topic,updated FROM reading')}
         options=[k for k in p['discover'] if lecture_path(k) and read.get(k,'')[:10]!=today]
-        options.sort(key=lambda k:(k[0]!=p['settings']['priority'],read.get(k,''),k))
+        # Bias towards C initially, while keeping all available lanes in rotation.
+        recent={lane:max((r['day'] for r in p['rows'] if r['exercise'] in catalogue
+                  and catalogue[r['exercise']]['skill'][0]==lane),default='') for lane in SUBJECTS}
+        def order(k):
+            lane=k[0]
+            age=(course.clock()-date.fromisoformat(recent[lane])).days if recent[lane] else 30
+            bonus=3 if lane==p['settings']['priority'] else 0
+            return (-min(30,age)-bonus,read.get(k,''),k)
+        options.sort(key=order)
         if options and remaining>=20:
             key=options[0]
             put(TOPICS[key]['title'],35,'discover/'+key,'Try before reading')
@@ -357,12 +386,13 @@ def programme(course,db,catalogue,session):
         if challenge:
             selected.add(challenge['id'])
             put('A problem without a label',challenge['minutes'],'blind/'+challenge['id'],'Cold challenge')
-    # Prefer a long project periodically, only after a topic has some
-    # independent evidence. Fill short gaps with useful, unseen work.
+    # Projects without graders must still be offered. Variations wait
+    # until the original has actually been attempted and saved.
     project_day=course.clock().toordinal()%3==0
     available=[t for t in available if t['type'] not in ('Project','Variation') or
-               (not early and any(s.startswith(t['skill'][:4]) and f['status'] in POSITIVE
-                                for (s,d),f in p['state'].items()))]
+               (not early and ((t['type']=='Project' and
+                (t['skill'][:4] in p['studied'] or t['skill'][:4] in p['discover'])) or
+                (t['type']=='Variation' and t['skill'][:4] in p['studied'])))]
     for t in sorted(available,key=lambda t:(project_day and t['type']!='Project',-t['score'])):
         if len(picks)>=10 or remaining<=0:
             break

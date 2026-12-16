@@ -173,10 +173,11 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(self.profile()['state'][key]['status'],coach.ASSISTED)
         self.today+=dt.timedelta(days=1)
         self.solve('first-score')
-        self.assertEqual(self.profile()['state'][key]['status'],coach.INDEPENDENT)
+        self.assertEqual(self.profile()['state'][key]['status'],coach.PRACTISED)
         self.today+=dt.timedelta(days=6)
         self.solve('first-score')
-        self.assertEqual(self.profile()['state'][key]['status'],'Retained')
+        self.assertEqual(self.profile()['state'][key]['status'],coach.PRACTISED)
+        self.assertEqual(self.profile()['state'][key]['independent'],2)
         self.today+=dt.timedelta(days=30)
         self.assertEqual(self.profile()['state'][key]['status'],'Rusty')
         self.today+=dt.timedelta(days=150)
@@ -237,6 +238,8 @@ class PlatformTests(unittest.TestCase):
 
     def test_assisted_then_independent_and_transfer(self):
         for k,hint,blind in [('repair-round',True,False),('repair-round',False,False),('repair-packs',False,True)]:
+            if blind:
+                self.today+=dt.timedelta(days=7)
             d=studio.begin(self.c,dict(id=k,blind=blind))['id']
             if hint:
                 studio.update(self.c,dict(op='hint',draft=d,revision=0))
@@ -246,6 +249,8 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(len(r['metrics']['assisted']),1)
         self.assertEqual(len(r['metrics']['solo']),2)
         self.assertEqual(r['skills']['C101.5']['transfer']['independent'],1)
+        self.assertEqual(r['skills']['C101.5']['transfer']['status'],coach.INDEPENDENT)
+        self.assertEqual(r['skills']['C101.5']['diagnosis']['status'],'Retained')
 
     def test_reading_notes_and_reflection_conflicts(self):
         p=dict(topic='H116',section='Intro',marks=['Intro'],notes='my note',revision=0,seconds=15)

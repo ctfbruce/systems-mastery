@@ -15,7 +15,7 @@ function domainView(k,lane){
  <summary><div class="between"><h3><i class="lane mark${k}"></i> ${esc(lane.name)}</h3><span>${lane.current} / ${lane.total}</span></div>
  ${ribbon(lane.current*100/lane.total)}
  <small>${lane.tested?lane.tested+' assessed · '+lane.depth+' current dimensions · '+lane.retained+' retained':'No verified assessments yet'}</small></summary>
- <p>Best month by distinct independent skills · ${lane.peak?lane.peak+' ('+lane.best+')':'no record'}<br>This month · ${lane.now} ${inspectIds(lane.ids,'Inspect')}</p>
+ <p>Best month by skills passed without hints · ${lane.peak?lane.peak+' ('+lane.best+')':'no record'}<br>This month · ${lane.now} ${inspectIds(lane.ids,'Inspect')}</p>
  ${topics.map(t=>`<details class="branch"><summary>${esc(trend.topics[t])} <small>${ids.filter(s=>s.startsWith(t)&&trend.skills[s]).length} / ${ids.filter(s=>s.startsWith(t)).length} assessed</small></summary>
  ${ids.filter(s=>s.startsWith(t)).map(s=>`<details class="branch"><summary>${esc(trend.registry[s])} <small>${Object.keys(trend.skills[s]||{}).length} / 8</small></summary>
  ${trend.dimensions.map(d=>{
@@ -47,14 +47,14 @@ pageHandlers.evolution=async()=>{
  <div class="metrics">
  ${metric(duration(t.seconds),'Training time',t.rows.map(r=>r.id),'Recorded work, time corrections and logged activities')}
  ${metric(t.completed,'Exercises solved',m.passed,'Distinct verified tasks, excluding recall')}
- ${metric((m.solo?.length||0)+' / '+(m.assisted?.length||0),'Independent / assisted',m.passed,'One successful solution per clean copy')}
+ ${metric((m.solo?.length||0)+' / '+(m.assisted?.length||0),'No hints / supported',m.passed,'One pass per copy. Lecture builds count as supported.')}
  </div>
  <div class="panel reader"><div class="between"><h2>Training rhythm</h2>${button('activity','Time log','subtle')}</div>${historyGraph(t.buckets)}</div>
  <div class="board"><section>
- <h2>Across the curriculum</h2><p class="muted">Current evidence across all dates. Breadth counts skills with a current independent result. Depth counts the demonstrated dimensions within them.</p>
+ <h2>Across the curriculum</h2><p class="muted">Current evidence across all dates. Breadth counts skills with a current pass without hints. Depth counts the demonstrated dimensions within them.</p>
  ${Object.entries(t.domains).map(([k,v])=>domainView(k,v)).join('')}
- <details class="panel mini"><summary>How to read the evidence</summary><p>Verified results apply only to the dimensions an exercise checks. A second independent solve at least three days later supports retention. Assisted solves and misses are separate. A recent miss after success or a long gap flags rust. Longer gaps leave too little recent evidence.</p><p>Intervals reflect difficulty, prior outcomes and solve time. They are scheduling estimates. The counts describe observations and never certify an entire subject.</p></details>
- <div class="panel reader"><h2>Implementation time</h2><p>Median active time to an independent solution, grouped by exercise and version. Includes earlier checks in the same copy.</p>
+ <details class="panel mini"><summary>How to read the evidence</summary><p>Verified results apply only to the dimensions an exercise checks. A regular pass records that you used no hints in that attempt. Independent transfer requires a changed problem opened blind at least a week after the original pass, solved without help. Repeating the same code exercise cannot earn retention. Recall is tracked separately. A recent miss after success or a long gap flags rust. Longer gaps leave too little recent evidence.</p><p>Intervals reflect difficulty, prior outcomes and solve time. They are scheduling estimates. The counts describe observations and never certify an entire subject.</p></details>
+ <div class="panel reader"><h2>Implementation time</h2><p>Median active time to a solution without hints, grouped by exercise and version. Includes earlier checks in the same copy.</p>
  ${t.speed.map(x=>`<div class="between change"><span>${esc(x.name)} · v${x.version}</span>${inspectIds(x.samples.map(y=>y[1]),duration(x.median)+' · '+x.samples.length+' solves')}</div>`).join('')||'<small>No timed independent implementations in this period.</small>'}</div>
  <div class="panel reader"><h2>Recurring difficulties</h2><p>Repeated unsuccessful attempts in this period. Inspect the answers to distinguish a misconception from a typo.</p>${recurring.map(v=>`<div class="between change">${esc(v[0].title)} ${inspectIds(v.map(x=>x.id),v.length+' misses')}</div>`).join('')||'<small>No repeated misses recorded.</small>'}</div>
  </section><aside>
@@ -62,10 +62,10 @@ pageHandlers.evolution=async()=>{
  <div class="panel mini">${group('Balance')}<h3>${t.weakest?esc(t.domains[t.weakest].name):'Gather more evidence'}</h3>
  <p>Lowest share of assessed skills currently demonstrated, among subjects with at least three assessed skills and five encounters.</p>
  ${Object.values(t.domains).filter(x=>!x.tested).map(v=>'<small>'+esc(v.name)+' · unassessed</small><br>').join('')}</div>
- <div class="panel mini">${group('Last 30 days')}<p>Independent outcomes in up to ten recent encounters compared with up to ten earlier ones.</p><h3>Improving fastest</h3>${evidenceTrend(t.changes.filter(x=>x.delta>0).slice(0,5))}<h3>Slipping</h3>${evidenceTrend(t.changes.filter(x=>x.delta<0).reverse().slice(0,5))}</div>
+ <div class="panel mini">${group('Last 30 days')}<p>Outcomes without hints in up to ten recent encounters compared with up to ten earlier ones.</p><h3>Improving fastest</h3>${evidenceTrend(t.changes.filter(x=>x.delta>0).slice(0,5))}<h3>Slipping</h3>${evidenceTrend(t.changes.filter(x=>x.delta<0).reverse().slice(0,5))}</div>
  <div class="panel mini"><h3>Interviews</h3>${t.sessions.map(i=>link('session/'+i.id,esc(i.level+' · '+i.provider+' · '+i.state+' · '+i.started.slice(0,10)),'item')).join('')||'<p>Your interviews will appear here.</p>'}${link('interview','Open interviews','subtle')}</div>
  </aside></div>
- <div class="panel reader"><h2>Monthly field notes</h2><p>All active months. Completed summaries stay in this profile.</p>${t.summaries.map((m,i)=>`<details ${!i?'open':''}><summary>${m.period} · ${m.attempts} records · ${m.independent} independent successes</summary>${m.items.map(x=>`<p>${esc(x.text)} ${button('record/'+x.id,'View','subtle')}</p>`).join('')||'<p>No first demonstrations or repeated misses.</p>'}</details>`).join('')}</div>
+ <div class="panel reader"><h2>Monthly field notes</h2><p>All active months. Completed summaries stay in this profile.</p>${t.summaries.map((m,i)=>`<details ${!i?'open':''}><summary>${m.period} · ${m.attempts} records · ${m.independent} passes without hints</summary>${m.items.map(x=>`<p>${esc(x.text)} ${button('record/'+x.id,'View','subtle')}</p>`).join('')||'<p>No first demonstrations or repeated misses.</p>'}</details>`).join('')}</div>
  </div>`;
 };
 mounts.evolution=()=>{

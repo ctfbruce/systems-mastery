@@ -63,7 +63,7 @@ class Discovery(unittest.TestCase):
             self.assertEqual(later['ready'],start['ready'])
             self.assertFalse(later['state'])
 
-    def test_saved_project_moves_reading_only(self):
+    def test_saved_project_opens_practice_without_granting_evidence(self):
         with self.c.db() as db:
             for key in ['two-words','last-ticket']:
                 self.c.log(db,key,'practice',False,'synthetic',dict(ok=True),30,
@@ -79,7 +79,9 @@ class Discovery(unittest.TestCase):
         with self.c.db() as db:
             after=coach.profile(self.c,db,CATALOGUE)
         self.assertEqual(before['state'],after['state'])
-        self.assertEqual(before['ready'],after['ready'])
+        self.assertNotIn('L104',before['ready'])
+        self.assertIn('L104',after['ready'])
+        self.assertTrue(next(t['ready'] for t in after['deck'] if t['id']=='challenge-l104'))
         self.assertIn('L104',after['discover'])
         self.assertNotIn('L103',after['discover'])
         self.assertEqual(reading.article(self.c,'L103')['intro']['project'],'return-l103')
