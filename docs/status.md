@@ -4,17 +4,17 @@
 
 [Open the temporary preview](http://127.0.0.1:8732/) · [Practice](http://127.0.0.1:8732/#practice) · [Lecture shelf](http://127.0.0.1:8732/#library) · [Interview rehearsal](http://127.0.0.1:8732/#interview)
 
-The preview uses an empty, temporary profile with live model calls disabled. Its work clears when the preview stops. Run `./mastery preview` to reopen it later. The original server on port 8731 was left running. Save any ongoing work before restarting it. A browser refresh alone cannot reload the Python service.
+The preview uses an empty, temporary profile with live model calls disabled. Its work clears when the preview stops. Run `./mastery preview` to reopen it later. I did not restart the regular service. It restarted independently after the code changes. I confirmed the launch command and listener without accessing the learner profile.
 
 ## Using your existing progress
 
-In the terminal running the original `./mastery`, stop that server with Ctrl+C. Keep your usual profile environment. From the project directory run the following to back up the database and work files before the upgrade.
+Open or refresh [Today](http://127.0.0.1:8731/) for normal use. For a future backup, save ongoing work and stop the server with Ctrl+C. Keep your usual profile environment. From the project directory, the following saves a fresh copy and restarts the app.
 
 ```sh
 ./mastery backup "${XDG_DATA_HOME:-$HOME/.local/share}/systems-mastery-backup-$(date +%Y%m%d-%H%M%S)" && ./mastery
 ```
 
-Then refresh [Today](http://127.0.0.1:8731/). The additive migration preserves old records. Legacy attempts retain their recorded answers and results. Earlier problem definitions may be unavailable. See `docs/platform.md` in the project for restoration, content examples, model configuration and isolation details.
+The additive migration preserves old records. Legacy attempts retain their recorded answers and results. Earlier problem definitions may be unavailable. See `docs/platform.md` in the project for restoration, content examples, model configuration and isolation details.
 
 ## Delivery
 
