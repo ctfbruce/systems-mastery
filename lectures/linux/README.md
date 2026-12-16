@@ -24,14 +24,14 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
 - Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
-- Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125, L127 and L128 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring. L128 exercises a synthetic extent-tree fragment, excluding full image recovery.
+- Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125, L127, L128, L131 and L132 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring. L128 exercises a synthetic extent-tree fragment, excluding full image recovery. L131 and L132 check in-memory models of a bounded byte stream and split virtqueue.
 - L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
 
 ## Route
 
 <!-- lane index -->
 
-**30 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**32 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
@@ -65,8 +65,8 @@ These are standalone lesson sources. They don't modify the app, learner state or
 | [L128 · Read an ext4 image by hand](L128.md) | L102, L113, C113 | 1. Read a superblock · 2. Locate a block group · 3. Decode an inode · 4. Walk directory records · 5. Follow extents · 6. Read allocation bitmaps · 7. Reject unsupported layouts |
 | [L129 · Journaling and interrupted updates](L129.md) | L126, L128 | 1. Draw an update · 2. Read a transaction · 3. Follow a sync request · 4. Order an application save · 5. Make recovery reproducible · 6. Inspect replay · 7. Validate recovered state |
 | [L130 · Temporary files, overlays and snapshots](L130.md) | L129 | 1. Bound a tmpfs · 2. Compare lifetimes · 3. Assemble an overlay · 4. Observe copy-up · 5. Explain whiteouts · 6. Take a snapshot · 7. Test the snapshot boundary |
-| L131 · Write a pollable kernel device | L125, L123 | Planned |
-| L132 · Interrupts, DMA and virtqueues | L131, L126 | Planned |
+| [L131 · Write a pollable kernel device](L131.md) | L125, L123 | 1. Register a device · 2. Own per-open state · 3. Copy safely · 4. Bound the queue · 5. Sleep and wake · 6. Advertise readiness · 7. Tear down safely |
+| [L132 · Interrupts, DMA and virtqueues](L132.md) | L131, L126 | 1. Discover a virtual device · 2. Map interrupt context · 3. Draw DMA addresses · 4. Track ownership · 5. Publish descriptors · 6. Follow completion · 7. Test batching |
 | L133 · From a service name to a connected socket | L108, L114 | Planned |
 | L134 · Sockets, packets and congestion | L108, L114, L133 | Planned |
 | L135 · Namespaces, cgroups and containers | L104, L117, L124 | Planned |
