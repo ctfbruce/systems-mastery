@@ -31,7 +31,7 @@ These are standalone lesson sources. They don't modify the app, learner state or
 
 <!-- lane index -->
 
-**34 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**37 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
@@ -69,6 +69,6 @@ These are standalone lesson sources. They don't modify the app, learner state or
 | [L132 · Interrupts, DMA and virtqueues](L132.md) | L131, L126 | 1. Discover a virtual device · 2. Map interrupt context · 3. Draw DMA addresses · 4. Track ownership · 5. Publish descriptors · 6. Follow completion · 7. Test batching |
 | [L133 · From a service name to a connected socket](L133.md) | L108, L114 | 1. Read the private topology · 2. Choose a route · 3. Resolve the next hop · 4. Follow the local resolver · 5. Read a DNS exchange · 6. Try all addresses · 7. Diagnose a bind address |
 | [L134 · Sockets, packets and congestion](L134.md) | L108, L114, L133 | 1. Trace a route · 2. Follow a receive path · 3. Account for UDP loss · 4. Detect truncation · 5. Observe TCP startup · 6. Test TCP framing · 7. Separate flow from congestion · 8. Inspect processing load |
-| L135 · Namespaces, cgroups and containers | L104, L117, L124 | Planned |
-| L136 · KVM and the boundary of a virtual CPU | L120, L118 | Planned |
-| L137 · Own a kernel performance investigation | L129, L134, L135, L110 | Planned |
+| [L135 · Namespaces, cgroups and containers](L135.md) | L104, L117, L124 | 1. Inventory namespaces · 2. Create a PID namespace · 3. Isolate mounts · 4. Map user IDs · 5. Separate networks · 6. Budget CPU time · 7. Bound memory safely · 8. Trace kernel ownership |
+| [L136 · KVM and the boundary of a virtual CPU](L136.md) | L120, L118 | 1. Locate the layers · 2. Create a VM · 3. Prepare a vCPU · 4. Translate twice · 5. Handle guest I/O · 6. Account for hidden exits · 7. Trace an interrupt |
+| [L137 · Own a kernel performance investigation](L137.md) | L129, L134, L135, L110 | 1. Freeze the symptom · 2. Build a baseline · 3. Generate competing hypotheses · 4. Trace a single outlier · 5. Isolate the cause · 6. Patch the right layer · 7. Review correctness · 8. Defend the result |
