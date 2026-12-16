@@ -1,0 +1,722 @@
+[
+  {
+    "id": "last-empty-seat",
+    "skill": "C101.4",
+    "prompt": "A shuttle seats 12. Nine people are aboard. A group of four arrives, then a group of three. Groups travel together or wait for the next bus. Which admission rule works?",
+    "choices": [
+      "Fill the remaining seats from each group.",
+      "Accept whenever at least one seat is free.",
+      "Check the whole group before seating it.",
+      "Reject a request that exactly fills the shuttle."
+    ],
+    "answer": 2,
+    "why": "Checking first keeps a refused group from altering the count. Capping the count at twelve looks safe but splits the first group.",
+    "follow": "Give the passenger count after each group and the condition for accepting a group.",
+    "example": "Stay at nine, then reach twelve. Accept a group when its size is no greater than the seats remaining."
+  },
+  {
+    "id": "row-of-trays",
+    "skill": "C101.5",
+    "prompt": "You have 22 apples. A crate holds six. The shop will display only full crates. Which calculation describes the display and the loose apples?",
+    "choices": [
+      "Use the whole-number quotient and the remainder.",
+      "Round the quotient upward and report no leftovers.",
+      "Round to the nearest crate and subtract its capacity.",
+      "Use the remainder as the number of full crates."
+    ],
+    "answer": 0,
+    "why": "The quotient counts complete groups. The remainder is what they leave. Rounding up answers how many containers would be needed to ship everything.",
+    "follow": "Explain what the two results mean, then do it again for 24 apples.",
+    "example": "Three full crates and four loose apples. At 24 there are four full crates and zero loose apples."
+  },
+  {
+    "id": "inside-the-box",
+    "skill": "C101.6",
+    "prompt": "A score is 8. A helper receives a copy, adds 3 and returns the total. The caller prints its original score and sees 8. Which change makes the caller retain 11?",
+    "choices": [
+      "Call the helper twice with the original score.",
+      "Give the helper's parameter the caller's variable name.",
+      "Print the local score inside the helper.",
+      "Assign the returned total to the caller’s score."
+    ],
+    "answer": 3,
+    "why": "The helper receives a value. Matching variable names do not link storage. Printing inside the helper would show 11 once while leaving the caller's score at 8.",
+    "follow": "Name the two places holding a score and trace what happens when the helper returns.",
+    "example": "The caller keeps 8. The helper computes 11 in its own copy. The caller must store the returned 11 before printing."
+  },
+  {
+    "id": "no-laps-yet",
+    "skill": "C101.7",
+    "prompt": "A cycling display divides total seconds by completed laps. At startup there are no completed laps. The display must show ‘waiting’ without calculating an average. Which evaluation order is safe?",
+    "choices": [
+      "Compute the average, then hide it if the lap count is zero.",
+      "Test the lap count first, then divide if positive.",
+      "Check whether elapsed seconds exceed zero before division.",
+      "Divide by one whenever no lap has finished."
+    ],
+    "answer": 1,
+    "why": "An integer division by zero is already invalid by the time you hide the result. Substituting one fabricates a completed lap.",
+    "follow": "What should happen to the division itself at startup?",
+    "example": "Check the lap count first. With zero laps the division is never evaluated, and the display shows ‘waiting’."
+  },
+  {
+    "id": "last-whistle",
+    "skill": "C101.8",
+    "prompt": "A counter receives changes until the input ends. Zero is a real change for audit purposes. One input contains 4, 0, −2, then ends. Which rule handles an empty input too?",
+    "choices": [
+      "Stop at the first zero change.",
+      "Process a change only after the reader reports success.",
+      "Process the last value once more after the reader stops.",
+      "Count each read attempt, including the final failed attempt."
+    ],
+    "answer": 1,
+    "why": "The reader's status distinguishes a value from the absence of one. Stopping at zero would miss the final −2 and fail to count the zero.",
+    "follow": "How many changes are processed and what total should each input produce?",
+    "example": "Process three changes for a total of 2. On empty input process zero changes for a total of 0."
+  },
+  {
+    "id": "ticket-tear",
+    "skill": "C102.3",
+    "prompt": "A seven-byte label reads ABC|XYZ. A view stores a starting position and the first position beyond its field. Positions start at zero. Which view selects XYZ?",
+    "choices": [
+      "Start at 3 and stop before 6.",
+      "Start at 4 and stop before 6.",
+      "Start at 5 and stop before 8.",
+      "Start at 4 and stop before 7."
+    ],
+    "answer": 3,
+    "why": "The end boundary may equal the buffer length. Using 6 as the stop omits Z because 6 is still its position.",
+    "follow": "Give both boundaries and compute the length without copying the letters.",
+    "example": "The separator is at 3. X starts at 4 and the view ends at 7, just beyond Z. Its length is 7 minus 4, or 3."
+  },
+  {
+    "id": "empty-seats",
+    "skill": "C102.4",
+    "prompt": "A form stores one field between each pair of commas, plus the fields before the first and after the last. The line is ‘,A,,B,’. How should a reader preserve every field?",
+    "choices": [
+      "End fields on each comma and at the end of the line.",
+      "Treat runs of adjacent commas as one separator.",
+      "End fields only when a comma is encountered.",
+      "Ignore the first and last separators before scanning."
+    ],
+    "answer": 0,
+    "why": "The line boundary closes a final field even after a trailing comma. Processing commas alone returns just four fields.",
+    "follow": "List the field lengths and the starting position of the last one, counting bytes from zero.",
+    "example": "The lengths are 0, 1, 0, 1, 0. The line has six bytes, so the final empty view begins at position 6."
+  },
+  {
+    "id": "last-room",
+    "skill": "C102.2",
+    "prompt": "A luggage tag has room for eight bytes. Its identifier is eight ASCII letters. A printer expects a conventional zero-terminated C string. Which handoff preserves the full identifier?",
+    "choices": [
+      "Replace the eighth letter with a zero in the original tag.",
+      "Write the terminator at zero-based index 8 in the tag.",
+      "Copy the eight letters into nine bytes and terminate there.",
+      "Pass the tag unchanged because its capacity is known."
+    ],
+    "answer": 2,
+    "why": "The printer needs an actual terminator. Overwriting the last letter makes a shorter identifier, and index eight is beyond an eight-byte array.",
+    "follow": "Count the payload bytes, the total bytes required and the last legal index of the original tag.",
+    "example": "The payload takes eight bytes. A separate terminating zero brings the total to nine. The tag's legal indices are 0 through 7."
+  },
+  {
+    "id": "white-pixel",
+    "skill": "C102.6",
+    "prompt": "On a machine with eight-bit bytes, a standard C input reader returns an integer for each byte or an end indicator. A scan stops at a white pixel of value 255. What should the reader preserve?",
+    "choices": [
+      "Only a signed eight-bit value before the end check.",
+      "An unsigned byte with zero reserved to mark the end.",
+      "An unsigned byte with 255 reserved to mark the end.",
+      "The original integer through the end check."
+    ],
+    "answer": 3,
+    "why": "Narrowing before testing can collapse a valid 255 and the end indicator into one representation. The original integer result keeps those cases distinct.",
+    "follow": "Predict the number of pixels and the number of white ones for bytes 00 FF 41 FF followed by normal end.",
+    "example": "Four pixels, two of them white. Keep the integer result until the end check. All values from 0 through 255 are data."
+  },
+  {
+    "id": "passing-histogram",
+    "skill": "C102.7",
+    "prompt": "A byte counter swaps the bins for 65 and 255. Every test checking the total number of bytes still passes. Which new test would catch this exact swap?",
+    "choices": [
+      "Use unequal frequencies for 65 and 255 and check each bin.",
+      "Use one of each byte value and check each bin.",
+      "Check the grand total on a much longer input.",
+      "Shuffle the input and check that the grand total stays fixed."
+    ],
+    "answer": 0,
+    "why": "A swap preserves the sum. Even checking every bin fails to expose this swap if both bins happen to have the same count.",
+    "follow": "Design the shortest input that gives different expected counts and name the two affected bins.",
+    "example": "A single byte of value 65 suffices. Bin 65 must be 1 and bin 255 must be 0. All other bins stay zero."
+  },
+  {
+    "id": "moving-stripes",
+    "skill": "A101.3",
+    "prompt": "A strip printer reports red, red, blue, blue, blue, red. You need the earliest longest uninterrupted run in one pass, and the paper disappears behind the printer. Which summary suffices?",
+    "choices": [
+      "Keep the most common colour and its total frequency.",
+      "Keep the active suffix and the earliest best run so far.",
+      "Keep the two longest completed runs and ignore the active run.",
+      "Keep the last colour and best length only."
+    ],
+    "answer": 1,
+    "why": "A rare colour can form the longest stretch. The active run grows even before a colour changes, so a completed-run summary alone can miss a winner at end of input.",
+    "follow": "What information describes a run still growing, and what result should the printer return here?",
+    "example": "Remember the previous colour and current suffix length, plus the best length and start and the running position. Blue starts at index 2 and lasts three."
+  },
+  {
+    "id": "shared-calendar",
+    "skill": "L101.6",
+    "prompt": "A machine has 16 logical CPUs online. One worker thread is allowed to run only on CPU IDs 2, 3 and 8. Which count describes its eligible placements right now?",
+    "choices": [
+      "Count the physical sockets installed in the host.",
+      "Count all online logical CPUs in the machine.",
+      "Count online IDs in this worker's allowed set.",
+      "Count the worker processes currently running."
+    ],
+    "answer": 2,
+    "why": "The allowed set intersects the online set at three IDs. A host inventory of 16 describes a different question, and sibling threads can share a physical core.",
+    "follow": "What facts would you still need before saying how many physical cores those placements represent?",
+    "example": "Three logical placements. Check each allowed ID's physical package and core identifier, because two IDs can be sibling threads on one core."
+  },
+  {
+    "id": "clockwork-lamps",
+    "skill": "H101.5",
+    "prompt": "Two lamps are driven by registers. On the same clock edge each register takes the other register's previous value. The left lamp starts on and the right starts off. How should you model the update?",
+    "choices": [
+      "Read both old values, then commit both new values together.",
+      "Update left first and feed its new value to right.",
+      "Update right first and feed its new value to left.",
+      "Apply both rules repeatedly until the pair stops changing."
+    ],
+    "answer": 0,
+    "why": "Both inputs are sampled at one edge. Updating one lamp immediately lets its new value reach the other in that same step and destroys the swap.",
+    "follow": "Predict both lamps after the next two edges.",
+    "example": "After one edge left is off and right is on. After two edges they return to on and off. Both registers sample the old pair together."
+  },
+  {
+    "id": "whiteboard-pointer",
+    "skill": "C103.8",
+    "prompt": "A parser keeps a view into a caller's reusable line buffer. The next read replaces that buffer's bytes. Yesterday's saved field now shows part of today's message. What preserves the old field?",
+    "choices": [
+      "Save a second copy of the pointer and length.",
+      "Make the parser's view read-only and reuse the same buffer.",
+      "Keep a separate copy of the selected bytes.",
+      "Store the original field length in a larger integer."
+    ],
+    "answer": 2,
+    "why": "A second view still points to the same bytes. Read-only access through a view limits that reader but does not prevent the owner from rewriting the buffer.",
+    "follow": "Distinguish what the view owns from what the buffer owner can change.",
+    "example": "The view holds a location and length. The owner may overwrite the bytes there. Give the saved field its own copy, or retain its original backing storage unchanged."
+  },
+  {
+    "id": "winter-meter",
+    "skill": "A103.2",
+    "prompt": "A fixed log records signed changes. A small example is +5, −2, +7, −4. An analyst will query overlapping slices on much longer logs. Which preparation gives constant work per sum query?",
+    "choices": [
+      "Sort the changes and cache their original positions.",
+      "Store the greatest change seen at every boundary.",
+      "Keep only the running total and the last change.",
+      "Store a running total at each boundary including zero."
+    ],
+    "answer": 3,
+    "why": "Boundary totals share all earlier work. Subtraction cancels the shared prefix. Sorting would scramble the order that defines a slice.",
+    "follow": "Write the five boundary readings, then give the change from boundary 1 up to boundary 4.",
+    "example": "The readings are 0, 5, 3, 10, 6. Subtract the reading at 1 from the reading at 4 to get 1."
+  },
+  {
+    "id": "cello-room",
+    "skill": "L103.3",
+    "prompt": "An ordinary user knows a score's exact name. The parent directory grants search but denies listing. The score itself is readable, all earlier directories allow search and there are no additional restrictions. What would isolate the two permissions?",
+    "choices": [
+      "Treat a failed directory listing as proof that the score is unreadable.",
+      "Compare opening the known path with reading the directory entries.",
+      "Read the score's mode alone to predict both operations.",
+      "Compare two different names inside the same directory."
+    ],
+    "answer": 1,
+    "why": "These are different directory operations. An inability to enumerate all children does not prevent a lookup when the child name is already known and search is allowed.",
+    "follow": "Predict a direct open of the known score and a request to list names in the directory.",
+    "example": "The direct open can succeed. Listing the directory names fails. Looking up a known child requires search, while enumerating names needs directory read permission."
+  },
+  {
+    "id": "two-landing-pads",
+    "skill": "H102.2",
+    "prompt": "Four logical CPU IDs have package and core pairs. ID 0 has (0,2), ID 1 has (0,3), ID 4 has (0,2), ID 5 has (1,2). How would you pick two hardware threads of the same core?",
+    "choices": [
+      "Group by the reported core number alone.",
+      "Group adjacent logical CPU numbers.",
+      "Group all IDs belonging to one package.",
+      "Group by the full package and core pair."
+    ],
+    "answer": 3,
+    "why": "A core number may recur on another package. Numerical closeness of logical IDs alone says nothing about sibling placement.",
+    "follow": "Which two IDs share a core, and what ambiguity would comparing only the core number introduce?",
+    "example": "IDs 0 and 4 both map to package 0, core 2. Comparing only core number 2 would wrongly include ID 5 on a different package."
+  },
+  {
+    "id": "receipt-refund",
+    "skill": "A104.4",
+    "prompt": "A clerk buys the longest consecutive group of receipts costing at most 1. A receipt of 2 is followed by a refund of 1, entered as −1. Which quick test tells you whether removing an expensive start forever is safe?",
+    "choices": [
+      "Compare the two-receipt trace with every possible contiguous slice.",
+      "Test only longer lists of positive receipts with the same budget.",
+      "Sort the receipts by cost before checking which ones fit.",
+      "Check the algorithm with a larger budget so the first receipt fits."
+    ],
+    "answer": 0,
+    "why": "The small trace directly challenges permanent removal. Tests with only nonnegative costs preserve the very assumption a refund breaks.",
+    "follow": "Trace which start gets lost and how the later receipt changes its eligibility.",
+    "example": "After 2, the start at index 0 looks unaffordable. The next receipt lowers that same slice to 1. Both receipts together are the winning length-two group."
+  },
+  {
+    "id": "same-bookmark",
+    "skill": "L106.2",
+    "prompt": "A regular file contains ABCD. One descriptor is duplicated. With no buffering or other readers, the original reads one byte and the duplicate then reads one. Which comparison reveals whether they share a position?",
+    "choices": [
+      "Compare the numerical values of the descriptors.",
+      "Compare duplicated handles with two separate opens.",
+      "Check whether both descriptors refer to the same file contents.",
+      "Read twice from the original descriptor alone."
+    ],
+    "answer": 1,
+    "why": "Separate descriptor numbers can refer to a single advancing file position. Verifying the same file identity cannot distinguish one open description from two.",
+    "follow": "Predict both bytes, then predict them again if the second descriptor came from opening the file separately.",
+    "example": "The duplicated pair yields A then B because both refer to one open file description. Two independent opens at offset zero yield A then A."
+  },
+  {
+    "id": "conveyor-ends",
+    "skill": "H106.7",
+    "prompt": "A multiplier takes four clock cycles from acceptance to result. It accepts a new independent input every cycle. Four independent products are waiting. What predicts the end of the batch?",
+    "choices": [
+      "Multiply latency by the number of independent inputs.",
+      "Use the acceptance interval as the latency of every product.",
+      "Allow four cycles initially, then one per result.",
+      "Add four input cycles after the first result appears."
+    ],
+    "answer": 2,
+    "why": "Independent work can overlap inside the unit. Four times four is appropriate when each input needs its predecessor's result or the unit cannot overlap operations.",
+    "follow": "Number cycles from one and state when all four results appear. Then make every product depend on the previous result.",
+    "example": "Independent inputs start in cycles 1, 2, 3, 4 and finish at the ends of cycles 4, 5, 6, 7. A dependent chain starting each operation the next cycle finishes after 16."
+  },
+  {
+    "id": "last-uncut-page",
+    "skill": "C107.4",
+    "prompt": "A notebook owns a full, nonempty array. A request to grow its backing storage to a larger valid nonzero size fails. The notebook must remain readable. How should a resize publish the outcome?",
+    "choices": [
+      "Keep a temporary result and publish only after success.",
+      "Replace the owning pointer immediately, then test whether it is null.",
+      "Increase capacity before asking for memory and keep the old pointer on failure.",
+      "Release the original storage before requesting the larger array."
+    ],
+    "answer": 0,
+    "why": "An unsuccessful nonzero reallocation leaves the original allocation in place. Overwriting its only pointer loses access to the very contents the caller expects to keep.",
+    "follow": "Name the three pieces of state that should still describe the old array after failure.",
+    "example": "The owning pointer, logical length and capacity stay unchanged. The original bytes are still owned and readable after a failed nonzero reallocation."
+  },
+  {
+    "id": "snowplough",
+    "skill": "A106.3",
+    "prompt": "Crates weighing 3, 2, 2, 4, 1, 4 must travel in order, over at most three days. Crates cannot be split. Find the least daily capacity. What kind of search is justified?",
+    "choices": [
+      "Sort crates by weight and make three similarly sized piles.",
+      "Search for a capacity that fills every day exactly.",
+      "Try only capacities equal to individual crate weights.",
+      "Find the first capacity whose packing fits the day limit."
+    ],
+    "answer": 3,
+    "why": "At any fixed capacity taking the longest fitting prefix never leaves more work than a feasible rival after the same number of days. Feasibility is monotone. Sorting would violate the delivery order.",
+    "follow": "Test capacities 5 and 6 by packing each day as far as it goes. Why can no larger capacity make a feasible schedule impossible?",
+    "example": "At 5 the groups are (3,2), (2), (4,1), (4). At 6 they are (3,2), (2,4), (1,4). A larger boat can always keep the same grouping."
+  },
+  {
+    "id": "empty-letterbox",
+    "skill": "L108.1",
+    "prompt": "One process drains a pipe. The writing process exits, but a helper still holds an unused duplicate of the write end. A nonblocking reader asks for one byte. What separates temporary emptiness from the end of the stream?",
+    "choices": [
+      "Use the original writer's process exit as the end marker.",
+      "Treat an empty pipe buffer as end of stream immediately.",
+      "Track all remaining write ends and read again after the final close.",
+      "Count reader references to determine when no more bytes can arrive."
+    ],
+    "answer": 2,
+    "why": "End of stream requires all write references gone and existing data drained. An idle helper with a duplicate is still a potential writer.",
+    "follow": "Predict the result before and after the helper closes its copy, assuming no new data arrives.",
+    "example": "With a writer still open, the empty nonblocking read reports EAGAIN. After the last write end closes, the empty pipe returns zero for a positive-length read."
+  },
+  {
+    "id": "one-cycle-short",
+    "skill": "H106.3",
+    "prompt": "A load produces data at the end of its memory stage. The next instruction needs that data at the beginning of its execute stage, which would occur in that same cycle. A bypass exists for the following cycle. What resolves the conflict?",
+    "choices": [
+      "Use the cycle-5 result at the beginning of cycle 5.",
+      "Delay the consumer one cycle, then use the bypass.",
+      "Wait for an unrelated younger instruction to retire first.",
+      "Allocate a different destination register to the load."
+    ],
+    "answer": 1,
+    "why": "The reason for waiting is the time the value becomes available. Renaming the register removes naming conflicts but cannot produce this data earlier.",
+    "follow": "If the value appears at the end of cycle 5, give the earliest legal execute cycle and the idle-slot count.",
+    "example": "Execute can begin in cycle 6. The original cycle-5 execution slot cannot consume a value arriving at its end, so there is one bubble."
+  },
+  {
+    "id": "shared-title",
+    "skill": "A107.3",
+    "prompt": "Five table slots are searched in sequence, wrapping at the end. Keys 1 and 6 both start at slot 1 and currently occupy slots 1 and 2. Removing 1 makes 6 disappear from lookups. Which deletion rule repairs the problem without moving keys?",
+    "choices": [
+      "Treat the removed slot as if it had never been used.",
+      "Mark the slot reusable but let later lookups pass through.",
+      "Always insert immediately at the first reusable slot.",
+      "Stop a lookup after checking the key's home location."
+    ],
+    "answer": 1,
+    "why": "An empty-never-used slot can end a search, while a deleted slot cannot. Immediately reusing a deleted slot on insertion may create a second copy of a key farther along.",
+    "follow": "What must a later insertion of key 6 do when it reaches slot 1?",
+    "example": "Record slot 1 as reusable but continue probing. Find the existing 6 at slot 2 and update it in place. Stop after a full circuit if necessary."
+  },
+  {
+    "id": "snow-day",
+    "skill": "L117.2",
+    "prompt": "A worker is woken at 12 ms, starts running at 18 ms and finishes at 20 ms after running continuously. Which evidence separates waiting for a CPU from time executing?",
+    "choices": [
+      "Treat the entire wake-to-finish duration as CPU execution.",
+      "Use the wall clock at completion and count the number of cores.",
+      "Use a single snapshot saying the worker was runnable.",
+      "Match the wake event to the next switch onto a CPU."
+    ],
+    "answer": 3,
+    "why": "A runnable task can be waiting for a processor. Only a switch onto a CPU marks the beginning of the measured execution interval in this trace.",
+    "follow": "How much of the wake-to-finish interval was spent runnable but off the CPU? Assume a shared clock and no lost events.",
+    "example": "Six milliseconds passed between the wake event and the scheduling switch onto a CPU. Two milliseconds were spent running."
+  },
+  {
+    "id": "rewritten-address",
+    "skill": "H107.2",
+    "prompt": "An instruction reads logical register R and writes a new R. A younger instruction reads R, followed by another writer of R. The initial physical register is P3. Fresh destinations are P8 and P9. Which rule keeps every reader on the right version?",
+    "choices": [
+      "Bind each instruction’s sources before updating its destination mapping.",
+      "Assign all new destinations first, then bind every source to the last one.",
+      "Let readers look up the current mapping only when execution begins.",
+      "Make each new writer reuse the previous writer's physical register."
+    ],
+    "answer": 0,
+    "why": "Source tags describe a particular version of the value. Looking up the latest map during execution could redirect a delayed reader to an unrelated younger writer.",
+    "follow": "Name the physical source of each reader and the final speculative mapping.",
+    "example": "The first instruction reads P3, then publishes P8 as its destination. The younger reader binds to P8. The final writer changes the mapping to P9 without changing that earlier binding."
+  },
+  {
+    "id": "smudged-stamp",
+    "skill": "C112.6",
+    "prompt": "An importer acquires a file, a buffer and an index in that order. Its normal tests pass. You suspect a leak only when the third acquisition fails. Which experiment isolates that path?",
+    "choices": [
+      "Import a much larger valid file and measure peak memory once.",
+      "Repeat only successful imports and compare the final record counts.",
+      "Force one failure per run and audit the live resources.",
+      "Fail every acquisition simultaneously and inspect the first error."
+    ],
+    "answer": 2,
+    "why": "The later failure path runs only if the earlier resources were acquired. Failing everything at once exercises just the earliest exit and can leave the suspect cleanup untouched.",
+    "follow": "Describe the resource ledger expected on that failure, and what earlier failure points you would test next.",
+    "example": "After index creation fails, release the buffer and file once each. No index was acquired. Then force failure on the first and second acquisitions and check that only actually acquired resources are released."
+  },
+  {
+    "id": "distant-gong",
+    "skill": "A109.4",
+    "prompt": "Each latency sample wants the position of the first later sample strictly greater than itself. The values are 5, 3, 3, 6, 1, 4. What can process the stream in linear total work?",
+    "choices": [
+      "Keep only the largest unresolved reading seen so far.",
+      "Remove an earlier waiting position whenever an equal reading arrives.",
+      "Process unresolved positions oldest first and stop at the first larger value.",
+      "Keep unresolved positions, popping smaller values from the newest end."
+    ],
+    "answer": 3,
+    "why": "An older large reading can block an oldest-first scan. On 9, 3, 6 the 9 still waits but the 3 has an answer. The newest end holds the smallest outstanding values, which can be resolved together.",
+    "follow": "Which zero-based positions are first answered by the 6? Explain why the two equal samples stay unresolved together.",
+    "example": "Positions 2, 1 and 0 are resolved by position 3. Equal values fail the strict comparison. Each waiting position is removed only once."
+  },
+  {
+    "id": "two-notebooks",
+    "skill": "L120.5",
+    "prompt": "A parent populates a private writable mapping, creates a child, and keeps both processes alive. The child overwrites half of the original pages. Which experiment separates memory that stays shared from pages copied on write?",
+    "choices": [
+      "Check bytes and private dirty counts with a shared control.",
+      "Compare the virtual addresses in parent and child after the writes.",
+      "Read only the parent's total virtual address space before and after.",
+      "Count how many times the child requested a new mapping."
+    ],
+    "answer": 0,
+    "why": "Identical virtual addresses can refer to different physical storage. The byte check tests isolation and the shared control helps separate the write effect from unrelated changes in accounting.",
+    "follow": "Name an observation on the bytes and a memory-accounting comparison that would make your conclusion stronger.",
+    "example": "Check that the parent still sees the old bytes and the child sees the new ones. Compare per-mapping private dirty memory before and after the writes, repeating with a shared mapping as a control."
+  },
+  {
+    "id": "unopened-letters",
+    "skill": "H107.5",
+    "prompt": "A processor may retire two instructions per cycle in program order. The oldest instruction is waiting on memory. The next three have all completed. No exceptions or other stalls occur. Which policy preserves the visible instruction sequence?",
+    "choices": [
+      "Retire the two youngest completed results now.",
+      "Retire the first completed pair anywhere in the queue.",
+      "Retire only a ready prefix beginning at the oldest instruction.",
+      "Retire any completed instruction whose destination differs from the oldest one."
+    ],
+    "answer": 2,
+    "why": "Execution can finish out of order while retirement remains ordered. Different destinations do not make a younger change safe to expose if the older instruction could still fault.",
+    "follow": "Predict retirement this cycle, then the first two cycles in which the oldest result is available. Assume all four remain queued.",
+    "example": "Nothing retires while the head is waiting. Once the first result is available at the retirement decision, the first two retire together and the other two retire on the following cycle."
+  },
+  {
+    "id": "worker-woke-late",
+    "skill": "C117.5",
+    "prompt": "Two consumers wait for work under a mutex. A producer inserts one item and wakes both. The first consumer takes it. The other consumer now holds the mutex and finds an empty queue. What rule prevents an invalid removal?",
+    "choices": [
+      "Treat any wakeup as a guarantee that an item has been reserved.",
+      "Recheck the shared condition under the mutex.",
+      "Remove one item before reacquiring the mutex.",
+      "Check the item count only when the worker first starts."
+    ],
+    "answer": 1,
+    "why": "A wakeup means the shared state may have changed. Even a genuine notification can be followed by another consumer taking the item before this thread acquires the mutex.",
+    "follow": "Describe the condition the second consumer should recheck, including a clean queue shutdown case.",
+    "example": "While the queue is empty and still open, wait again with the mutex. If it is empty and closed, finish. Otherwise remove an item while holding the mutex."
+  },
+  {
+    "id": "same-free-memory",
+    "skill": "L122.7",
+    "prompt": "Two toy page allocators have four free pages each. The first has pages 0 to 3 free and can merge them. The other has 0, 2, 4 and 6. What distinguishes their ability to allocate four consecutive physical pages without moving data?",
+    "choices": [
+      "Compare aligned blocks and merge opportunities.",
+      "Compare only the total number of free pages.",
+      "Count how many virtual pages fit in four physical pages.",
+      "Use the sum of free bytes divided by the request size."
+    ],
+    "answer": 0,
+    "why": "Both totals are four pages. The placement of those pages determines whether they form one eligible block. Dividing totals silently assumes they can be moved or freely combined.",
+    "follow": "Name the required block order for four pages and explain which layout can satisfy it.",
+    "example": "An order-two block contains four aligned consecutive pages. Pages 0 through 3 can form one. The separated pages cannot even form an adjacent pair."
+  },
+  {
+    "id": "paper-door",
+    "skill": "A113.6",
+    "prompt": "A courier gets one pass through a locked door. At a junction, a two-step route has already used the pass. A four-step route arrives there with the pass intact. The only exit requires one more locked door. What distinction must survive a visit?",
+    "choices": [
+      "Record just the shortest distance to each junction.",
+      "Prefer the earliest arrival and use the pass status only to break equal times.",
+      "Allow the pass to reset whenever the route changes direction.",
+      "Treat each junction and pass status as a separate situation."
+    ],
+    "answer": 3,
+    "why": "An earlier arrival dominates a later one only when it can take at least the same future moves. A pass can be worth more than the two saved steps.",
+    "follow": "Explain why keeping only the earliest arrival at this junction can make a reachable exit appear unreachable.",
+    "example": "The two-step arrival has no legal continuation through the exit. The four-step arrival still has the pass. Keep a separate earliest arrival for each pair of junction and remaining-pass state."
+  },
+  {
+    "id": "one-page-too-many",
+    "skill": "H110.4",
+    "prompt": "A translator keeps the 32 most recently used distinct pages in any slots. A program reads one byte per page in the same cyclic order forever. Which test isolates the translation effect of adding a thirty-third page?",
+    "choices": [
+      "Count the copies of each byte stored in the data cache.",
+      "Cycle through 32 pages, then separately through 33.",
+      "Compare the first cold reference of two unrelated pages.",
+      "Divide the number of bytes read by the data cache line size."
+    ],
+    "answer": 1,
+    "why": "A page in the longer cycle has 32 different intervening translations. It falls out of a 32-entry least-recently-used table. The amount of payload data alone misses that reuse distance.",
+    "follow": "Predict the translation misses per round after warm-up for 32 pages and for 33. Assume no other memory references.",
+    "example": "With 32 pages every translation remains resident, so there are zero misses per later round. With 33, each page is evicted just before it returns, giving 33 misses per round."
+  },
+  {
+    "id": "board-of-arrows",
+    "skill": "L127.3",
+    "prompt": "Several asynchronous requests are outstanding. A second request finishes before the first, and the application plans to recycle the first request's storage. Which accounting rule preserves the owner of each result?",
+    "choices": [
+      "Match completion number one to submission number one.",
+      "Reuse the request storage as soon as cancellation is submitted.",
+      "Assign distinct IDs to live requests and match results using those IDs.",
+      "Match results by the number of transferred bytes."
+    ],
+    "answer": 2,
+    "why": "Completion order and transfer lengths do not identify a request. Requesting cancellation is also insufficient evidence that the original operation has stopped using its resources.",
+    "follow": "State what must stay live until a request reaches its terminal completion, even if cancellation has been requested.",
+    "example": "Keep the request identity and any storage the operation can still access valid. Match the terminal result with that operation before reusing its slot. A cancellation request has its own outcome."
+  },
+  {
+    "id": "staircase-again",
+    "skill": "A119.2",
+    "prompt": "A crew can climb one or three steps per move, with no consecutive long jumps. Two crews reach step 3, one by a single long jump and the other by three short jumps. What information is sufficient to count legal continuations?",
+    "choices": [
+      "Keep the step and the previous jump type.",
+      "Track only the current step.",
+      "Track the step and whether any long jump has ever occurred.",
+      "Track only the number of jumps left before step 6."
+    ],
+    "answer": 0,
+    "why": "The two histories end at the same step but allow different next moves. Remembering whether a long jump ever occurred would wrongly keep banning another long jump after an intervening short one.",
+    "follow": "How many continuations from step 3 reach exactly step 6 for each of those histories?",
+    "example": "After the long jump only three short moves work. After three short moves either one long jump or three short moves works. Remember the step and whether the previous jump was long."
+  },
+  {
+    "id": "neighbours-at-work",
+    "skill": "H116.4",
+    "prompt": "Two workers each update their own independent atomic counter. Moving the counters apart speeds the program up. Which experiment most directly tests whether the original layout made the cores exchange ownership of the same cache line?",
+    "choices": [
+      "Replace both counters with one shared atomic counter.",
+      "Compare one worker on one core with two workers on different cores.",
+      "Compare parallel updates with running the workers one at a time.",
+      "Vary only the verified line placement of two counters."
+    ],
+    "answer": 3,
+    "why": "Two distinct counters can contend through one line. A single shared counter introduces true sharing, so it changes both the data dependency and the layout. Timing alone cannot identify a specific coherence protocol.",
+    "follow": "What must you hold fixed, what should you vary, and what outcome would support the hypothesis?",
+    "example": "Keep the same physical cores, operations, iteration counts and warm-up. Verify actual addresses and vary only whether the counters share a line. Repeat in alternating order and compare times and final totals."
+  },
+  {
+    "id": "second-hand-tickets",
+    "skill": "C118.3",
+    "prompt": "One producer and one consumer repeatedly reuse a single non-atomic payload slot. A release and matching acquire publish each new payload. After reading, the consumer must allow reuse. Which additional ordering rule does that handoff need?",
+    "choices": [
+      "Let the producer overwrite the slot as soon as it announces the first value.",
+      "Use a stronger publication for the first write but leave reuse uncoordinated.",
+      "Have the producer acquire a read-complete signal before reuse.",
+      "Let the producer read the payload to guess whether the consumer has finished."
+    ],
+    "answer": 2,
+    "why": "The original publication orders a producer write before a consumer read. It says nothing about that read finishing before the next overwrite. The reuse signal must order those operations too.",
+    "follow": "Give the order that must connect the consumer's last payload read to the next producer write.",
+    "example": "The consumer finishes reading, then releases an empty indication. The producer acquires that indication before overwriting. The first publication and this return handoff protect opposite directions."
+  },
+  {
+    "id": "single-red-boot",
+    "skill": "A121.2",
+    "prompt": "A rescue kit has capacity four. Only one item is available, of weight two and reward seven. A one-row optimiser reports fourteen. Which way of updating capacity prevents this mistake while still using one row?",
+    "choices": [
+      "For each item update capacities from large to small.",
+      "Process capacities from smallest to largest for each item.",
+      "Process each capacity twice to stabilise its reward.",
+      "Treat a value of zero in the starting row as an unreachable state."
+    ],
+    "answer": 0,
+    "why": "A decreasing pass reads a smaller capacity before it has been modified for this item. An increasing pass deliberately permits the same item to appear again.",
+    "follow": "Identify the two cells involved in the accidental reuse, and the correct answer if supply really were unlimited.",
+    "example": "Updating capacity 2 first gives it reward 7. Capacity 4 then reads that new 7 and adds the same item a second time. One item permits 7. Unlimited supply permits 14."
+  },
+  {
+    "id": "saved-but-gone",
+    "skill": "L129.4",
+    "prompt": "An editor writes a temporary file beside a document on a local Linux filesystem. Readers must see a complete version and the new name must survive a crash after success. Assume sync requests are honoured. Which order supports both claims?",
+    "choices": [
+      "Sync the new file, then rename it and immediately declare success.",
+      "Sync the new file, rename it into place, then sync its directory.",
+      "Sync the directory first, rename the unsynced file, then close it.",
+      "Remove the old name first, create the replacement, then sync the file."
+    ],
+    "answer": 1,
+    "why": "Syncing a file covers its contents under the stated assumptions. The later rename changes the directory, so the earlier file sync alone cannot establish that the new name survives a crash.",
+    "follow": "Explain separately what protects the new bytes, what switches the visible name and what asks for the directory change to persist.",
+    "example": "Finish writing the temporary file and sync it. Rename it over the destination, then sync the containing directory. Check each operation and report failures. A directory-sync failure after rename leaves durability uncertain."
+  },
+  {
+    "id": "one-last-carton",
+    "skill": "H120.7",
+    "prompt": "A producer publishes completed queue records only in groups of eight. A finite job produces ten records. At shutdown the consumer has seen eight and is still waiting. Which protocol change preserves batching during the run?",
+    "choices": [
+      "Publish a full group of eight at shutdown even if only two entries are valid.",
+      "Let the consumer scan beyond the published boundary for nonzero records.",
+      "Announce end of stream immediately and omit the last partial group.",
+      "Publish all completed records including any final partial group before signalling end."
+    ],
+    "answer": 3,
+    "why": "The cursor tells the consumer which payloads are valid. Advancing past unwritten slots risks exposing stale entries. A final short publication preserves every real record.",
+    "follow": "Give the publication sizes and state what must happen before the consumer may declare the stream complete.",
+    "example": "Publish eight, then the remaining two completed records. Make that final publication visible before announcing completion. The consumer drains the published records before finishing."
+  },
+  {
+    "id": "last-card-on-table",
+    "skill": "A124.6",
+    "prompt": "Two players take turns collecting one number from either end of a row. They both play optimally and must take every number, including negatives. Which smaller question makes one rule work for both turns?",
+    "choices": [
+      "At each turn take the larger exposed endpoint.",
+      "Find the best score difference that the next player can force on the remaining interval.",
+      "Add the next player's best score difference to the current pick.",
+      "Allow the current player to stop whenever both endpoints are negative."
+    ],
+    "answer": 1,
+    "why": "Changing turns reverses whose advantage is being measured. Taking the larger 8 immediately would expose 15 to the opponent. A forced negative move also cannot be skipped.",
+    "follow": "For 8, 15, 3, 7, give the best first move and the guaranteed final difference. How does the opponent's advantage enter?",
+    "example": "Take 7 first. Optimal replies leave the first player with 22 against 11, a difference of 11. A positive advantage on the remaining row belongs to the opponent, so subtract it."
+  },
+  {
+    "id": "postcards-together",
+    "skill": "L134.6",
+    "prompt": "A sender on a TCP connection emits length-prefixed records with payload lengths 5 and 3. One read contains the first header and two payload bytes. The next contains everything else. Which receiver strategy is insensitive to these read boundaries?",
+    "choices": [
+      "Treat a read containing a header as a complete record.",
+      "Wait for a read whose size exactly equals the announced payload length.",
+      "Retain partial records and parse across read boundaries.",
+      "Assume the next read begins with the second record's header."
+    ],
+    "answer": 2,
+    "why": "TCP preserves byte order. A read can contain a fragment or several messages. Waiting for a perfectly sized read can strand valid data already received.",
+    "follow": "Describe the partial state after the first read and how to handle an orderly close at that point.",
+    "example": "Remember the validated length of 5 and the two payload bytes already collected, or that three are missing. A close then means a truncated record. Otherwise finish the first payload and continue through the second record."
+  },
+  {
+    "id": "quiet-last-socket",
+    "skill": "H124.4",
+    "prompt": "A connection reports only transitions to readable. The event loop processes 4 KiB of a 12 KiB arrival to be fair. No further bytes arrive and the connection stays open. What prevents the remaining work from stalling?",
+    "choices": [
+      "Wait for another transition to readable before doing any further work.",
+      "Increase the per-turn limit to 8 KiB and wait after that.",
+      "Keep a local queue of connections whose turns ended before draining.",
+      "Treat the exhausted fairness budget as proof the socket is empty."
+    ],
+    "answer": 2,
+    "why": "A continuously readable connection need not provide another edge. Raising the byte budget merely moves the location of the same bug. A local continuation keeps both progress and fairness.",
+    "follow": "After the first 4 KiB, where must the connection be recorded and when can the loop safely wait for a new notification?",
+    "example": "Put the connection on a local ready list when the fairness budget expires. Continue taking bounded turns until a read reports temporary unavailability, end or a terminal error."
+  },
+  {
+    "id": "two-address-books",
+    "skill": "L136.4",
+    "prompt": "A guest virtual page 4 maps to guest physical page 8. A second table maps guest physical page 8 to host physical page 21. Both page sizes are 4 KiB. The guest accesses byte 37 of its virtual page. Which route gives the backing physical address?",
+    "choices": [
+      "Use guest physical page 8 as the host physical page.",
+      "Compose the two page mappings while retaining the offset.",
+      "Add guest and host page numbers together before restoring the offset.",
+      "Use the monitor's virtual pointer as the final host physical address."
+    ],
+    "answer": 1,
+    "why": "The second table consumes the first table's output. A host process may access the same backing bytes through a separate virtual mapping, whose number does not identify the host physical page.",
+    "follow": "Give the page number and offset after each step and explain which address a monitor's userspace pointer represents.",
+    "example": "The first result is guest physical page 8, offset 37. The second is host physical page 21, offset 37, or byte address 86,053. A monitor pointer lives in its own host virtual address space."
+  },
+  {
+    "id": "sliding-bound",
+    "skill": "A128.6",
+    "prompt": "Split 1, 2, 2, −2 into two nonempty consecutive groups to minimise the sum of their squared totals. A shortcut assumes a growing prefix never moves the best cut left. How can you tell a broken proof from a wrong answer?",
+    "choices": [
+      "Compare the restricted minimum with all cuts on each prefix.",
+      "Check whether the full four-reading total is still positive.",
+      "Look only for negative readings and declare every result incorrect.",
+      "Compare just the final legal cut with the preceding prefix's best score."
+    ],
+    "answer": 0,
+    "why": "A negative value undermines a familiar monotonicity proof, but it does not prove every instance fails. Here the winning cut actually retreats, and excluding the earlier cut changes the computed minimum.",
+    "follow": "Find the best cuts for the first three entries and for all four. What price results if the second search cannot move left?",
+    "example": "For three readings the best cut follows item 2, costing 13. For four the candidate costs are 5, 9 and 29. The true cut follows item 1. Searching from item 2 gives 9 and misses 5."
+  },
+  {
+    "id": "one-long-request",
+    "skill": "H126.3",
+    "prompt": "A dashboard stores 100 sorted latencies. The first 99 are all 2 microseconds and the last is 900 microseconds. A nearest-rank p99 graph stays at 2. Which check establishes whether the graph and the long request can both be real?",
+    "choices": [
+      "Treat p99 as the mean of the slowest one percent.",
+      "Discard the largest value before computing the rank.",
+      "Conclude that the dashboard must have omitted the long request.",
+      "Inspect the ranked observation and the maximum separately."
+    ],
+    "answer": 3,
+    "why": "The 99th ordered observation excludes the single slowest request here. A nearest-rank percentile picks one observation. One extreme observation cannot support a precise tail-rate estimate.",
+    "follow": "Compute the ranks for p99 and p99.9 in this sample, and explain what the latter can reveal about rare events.",
+    "example": "The ceiling of 0.99 times 100 is 99, so p99 is 2. The ceiling of 0.999 times 100 is 100, so p99.9 is 900. Here p99.9 is just the maximum of one small sample."
+  }
+]
