@@ -1,5 +1,5 @@
 """Small independent checks for worked examples. Run python3 -B check.py."""
-from collections import Counter, defaultdict, deque
+from collections import Counter, deque
 from functools import lru_cache
 from itertools import combinations, permutations, product, accumulate
 from pathlib import Path
@@ -57,7 +57,7 @@ def a119():
                 if not closed[0]:
                     cost[0]=0
                 for i in range(1,n+1):
-                    options=[(cost[k]+prices[i],k) for k in (i-1,i-3) if k>=0 and cost[k]!=None]
+                    options=[(cost[k]+prices[i],k) for k in (i-1,i-3) if k>=0 and cost[k] is not None]
                     if options and not closed[i]:
                         cost[i],parent[i]=min(options)
                 assert cost[n]==min((sum(prices[i] for i in r) for r in good),default=None)
@@ -70,8 +70,9 @@ def a119():
     check_c(119,'#include <assert.h>\nint main(void) {\n'+'\n'.join(checks)+'\n}\n')
 
 def run():
-    selected = set(sys.argv[1:])
+    selected = {s.lower() for s in sys.argv[1:]}
     checks = sorted((k,v) for k,v in globals().items() if re.fullmatch('a1[0-9]{2}',k))
+    assert {k for k,_ in checks} == {f"a{i}" for i in range(101,131)}
     assert not selected - {k for k,v in checks}, "Unknown chapter"
     for key,check in checks:
         if not selected or key in selected:
@@ -1015,3 +1016,260 @@ def a127():
     assert [solve(499,7,i) for i in range(22)]==[None]+small+[None]
     x=solve(10**100-1,7,10000)
     assert x==350497 and valid(x) and sum(map(valid,range(x+1)))==10000
+
+def partitions(s,fast=False):
+    p=list(accumulate(s,initial=0))
+    n=len(s)
+    rows=[[(0,None)]+[(math.inf,None)]*n]
+    work=0
+    for g in range(1,n+1):
+        row=[(math.inf,None)]*(n+1)
+        def cell(j,lo,hi):
+            nonlocal work
+            candidates=range(lo,min(hi,j-1)+1)
+            work+=len(candidates)
+            row[j]=min((rows[-1][i][0]+(p[j]-p[i])**2,i) for i in candidates)
+            return row[j][1]
+        def solve(l,r,lo,hi):
+            if l>r:
+                return
+            mid=(l+r)//2
+            split=cell(mid,lo,hi)
+            solve(l,mid-1,lo,split)
+            solve(mid+1,r,split,hi)
+        if fast:
+            solve(g,n,g-1,n-1)
+        else:
+            for j in range(g,n+1):
+                cell(j,g-1,n-1)
+        rows.append(row)
+    return rows,work
+
+
+def a128():
+    s=[2,0,3,1,2,4]
+    rows,_=partitions(s)
+    assert rows[2][2:]==[(4,1),(13,1),(20,1),(34,3),(72,4)]
+    assert rows[3][6]==(50,5) and rows[2][5][1]==3
+    for s in words(3,6):
+        assert partitions(s)[0]==partitions(s,True)[0]
+    sn=[1,2,2,-2]
+    assert partitions(sn)[0][2][2:]==[(5,1),(13,2),(5,1)]
+    assert partitions(sn,True)[0][2][4]==(9,2)
+    for s in words(4,5):
+        seq=[x-1 for x in s]
+        p=list(accumulate(seq,initial=0))
+        lohi=[(l,r) for l,r in spans(len(seq)) if l<r]
+        for target in range(1,5):
+            q=deque()
+            ans=math.inf
+            for j,x in enumerate(p):
+                while q and x-p[q[0]]>=target:
+                    ans=min(ans,j-q.popleft())
+                while q and p[q[-1]]>=x:
+                    q.pop()
+                q.append(j)
+            assert ans==min((r-l for l,r in lohi if sum(seq[l:r])>=target),default=math.inf)
+        if not seq:
+            continue
+        for k in range(1,5):
+            q=deque([0])
+            scores=[seq[0]]
+            for i,x in enumerate(seq[1:],1):
+                while i-q[0]>k:
+                    q.popleft()
+                scores.append(x+scores[q[0]])
+                while q and scores[q[-1]]<=scores[i]:
+                    q.pop()
+                q.append(i)
+                assert scores[i]==x+max(scores[max(0,i-k):i])
+
+
+def orchard(grid):
+    h,w=len(grid),len(grid[0])
+    old={(0,0):grid[0][0]}
+    for t in range(1,h+w-1):
+        new={}
+        for i,j in product(range(h),repeat=2):
+            if 0<=t-i<w and 0<=t-j<w:
+                here=grid[i][t-i]+(grid[j][t-j] if i!=j else 0)
+                new[i,j]=here+max(old.get((i-x,j-y),-math.inf) for x,y in product(range(2),repeat=2))
+        old=new
+    paths=[]
+    for downs in combinations(range(h+w-2),h-1):
+        i=j=0
+        route={(i,j)}
+        for t in range(h+w-2):
+            i+=t in downs
+            j+=t not in downs
+            route.add((i,j))
+        paths.append(route)
+    score=lambda cells:sum(grid[i][j] for i,j in cells)
+    oracle=max(score(a|b) for a,b in product(paths,repeat=2))
+    assert old[h-1,h-1]==oracle
+    solo=max(map(score,paths))
+    return oracle,solo,max(score(a|b) for a,b in product(paths,repeat=2) if score(a)==solo)
+
+
+def a129():
+    assert orchard([[2,-1,7],[3,9,-2],[0,6,1]])[0]==25
+    assert orchard([[0,0,0],[1,2,1],[1,2,0]])==(7,5,6)
+    for seq in product([-1,1],repeat=9):
+        orchard([seq[:3],seq[3:6],seq[6:]])
+    costs=[[2,3,math.inf],[2,math.inf,9],[math.inf,2,4]]
+    assert min((max(row[i] for row,i in zip(costs,p)),p) for p in permutations(range(3)))==(4,(1,0,2))
+    jobs=[(0,2,4),(2,4,4),(4,6,4),(0,4,7)]
+    assert max(sum(w for s,e,w in x) for x in subsets(jobs) if len(x)<=2 and
+               all(a[1]<=b[0] or b[1]<=a[0] for a,b in combinations(x,2)))==11
+    bounds=[(-math.inf,0,0),(-math.inf,1,0)]
+    pending=[]
+    emitted=[]
+    events=[(0,5),(1,6),(0,9),(1,8),(1,6),(0,None),(1,None)]
+    for i,(s,t) in enumerate(events):
+        f,_,j=bounds[s]
+        if t is None:
+            bounds[s]=(math.inf,s,j)
+        else:
+            assert t>=f
+            pending.append((t,s,j))
+            bounds[s]=(max(f,t-2),s,j+1)
+        while pending and min(pending)<min(bounds):
+            emitted.append(min(pending))
+            pending.remove(emitted[-1])
+        if i==3:
+            assert emitted==[(5,0,0),(6,1,0)]
+    assert not pending and [t for t,s,j in emitted]==[5,6,6,8,9]
+
+def round_fair():
+    for tosses in words(2,10):
+        meter=0
+        answer=(0,0)
+        first={0:0}
+        for i,toss in enumerate(tosses,1):
+            meter+=1 if toss else -1
+            first.setdefault(meter,i)
+            answer=max(answer,(i-first[meter],-first[meter]))
+        oracle=max((r-l,-l) for l,r in spans(len(tosses))
+                   if tosses[l:r].count(1)==tosses[l:r].count(0))
+        assert answer==oracle
+        if tosses==tuple(int(ch=='H') for ch in 'HHTHTTHTH'):
+            assert answer==(8,0)
+
+
+def round_packets():
+    def scan(marker,packets):
+        table=[0]
+        for i,ch in enumerate(marker[1:],1):
+            j=table[-1]
+            while j and marker[j]!=ch:
+                j=table[j-1]
+            table.append(j+(marker[j]==ch))
+        count=matched=0
+        out=[]
+        for chunk in packets:
+            for ch in chunk:
+                while matched and marker[matched]!=ch:
+                    matched=table[matched-1]
+                matched+=marker[matched]==ch
+                count+=1
+                if matched==len(marker):
+                    out.append(count-matched)
+                    matched=table[-1]
+        return out
+    for marker,s in product(words(2,4),words(2,6)):
+        if marker:
+            expected=[i for i in range(len(s)) if s[i:i+len(marker)]==marker]
+            for i in range(len(s)+1):
+                assert scan(marker,[s[:i],(),s[i:]])==expected
+    assert scan(b'A'*4096,[b'A']*4097)==[0,1]
+
+
+def round_tolls():
+    def price(paths,passes,changed):
+        return min(sum(x for i,x in enumerate(route) if i not in waive)
+                   for route in paths for waive in subsets(range(len(route))) if len(waive)<=passes
+                   and (not changed or all(b-a>1 for a,b in zip(waive,waive[1:]))))
+    paths=[[9,2,8],[6,6]]
+    assert [price(paths,i,False) for i in range(3)]==[12,6,0]
+    assert [price(paths,i,True) for i in range(3)]==[12,6,2]
+    assert price([[9,0,8]],2,True)==0 and price([[9,8]],2,True)==8
+
+
+def round_windows():
+    for requests in subsets(spans(3)):
+        inspections=[]
+        for start,end in sorted(requests,key=lambda pair:pair[1]):
+            if not inspections or inspections[-1]<start:
+                inspections.append(end)
+        assert len(inspections)==next(len(dates) for dates in subsets(range(4))
+                                      if all(any(a<=d<=b for d in dates) for a,b in requests))
+
+
+def round_reels():
+    def reels(s,q,alternate):
+        if q==0 or q>len(s):
+            return (0,1) if q==len(s)==0 else (math.inf,0)
+        red=[0,*accumulate(c=='R' for c in s)]
+        def mismatch(i,j,c):
+            return red[j]-red[i] if c=='B' else j-i-red[j]+red[i]
+        row={(j,c):(mismatch(0,j,c),1) for j in range(1,len(s)+1) for c in 'RB'}
+        for g in range(2,q+1):
+            prev=row
+            row={}
+            for j in range(g,len(s)+1):
+                for c in 'RB':
+                    options=[(prev[i,d][0]+mismatch(i,j,c),prev[i,d][1])
+                             for i in range(g-1,j) for d in 'RB' if not alternate or c!=d]
+                    val=min(options)[0]
+                    row[j,c]=(val,sum(n for v,n in options if v==val))
+        opts=[row[len(s),c] for c in 'RB']
+        val=min(opts)[0]
+        return val,sum(n for v,n in opts if v==val)
+    def brute(s,q,alternate):
+        hist=Counter()
+        for cuts in combinations(range(1,len(s)),q-1):
+            for colors in product('RB',repeat=q):
+                if alternate and any(x==y for x,y in zip(colors,colors[1:])):
+                    continue
+                total=sum(ch!=color for a,b,color in zip((0,)+cuts,cuts+(len(s),),colors)
+                          for ch in s[a:b])
+                hist[total]+=1
+        return min(hist),hist[min(hist)]
+    for pattern in words(2,6):
+        s=''.join('RB'[i] for i in pattern)
+        for q in range(1,len(s)+1):
+            for alt in [False,True]:
+                assert reels(s,q,alt)==brute(s,q,alt)
+    assert reels('RBRRBBR',3,True)==(1,1)
+    assert reels('RRR',2,True)==(1,2) and reels('RRR',2,False)==(0,2)
+    assert reels('RBRB',3,True)==(1,2)
+
+
+def round_observatory():
+    import heapq
+    streams=[[(2,'A'),(2,'B'),(4,'C')],[(2,'D'),(3,'E')],[]]
+    def merge(streams):
+        current=[(s[0][0],i,0) for i,s in enumerate(streams) if s]
+        heapq.heapify(current)
+        out=[]
+        while current:
+            time,i,j=heapq.heappop(current)
+            out.append(streams[i][j][1])
+            if j+1<len(streams[i]):
+                nxt=streams[i][j+1][0]
+                if nxt<time:
+                    return None
+                heapq.heappush(current,(nxt,i,j+1))
+        return out
+    assert merge(streams)==list('ABDEC')
+    assert merge([[(5,'a'),(4,'b')]]) is None
+    assert merge([[(1,i),(1,i)] for i in range(512)])==[i for i in range(512) for _ in range(2)]
+
+
+def a130():
+    round_fair()
+    round_packets()
+    round_tolls()
+    round_windows()
+    round_reels()
+    round_observatory()
