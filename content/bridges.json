@@ -1,0 +1,407 @@
+[
+  {
+    "from": "C101.4",
+    "to": "A101",
+    "title": "Which number earns a place on the scoreboard?",
+    "link": "Every arrival gives you a proposal. The running total keeps only the changes you actually accepted, which is exactly the kind of promise a loop invariant makes about a prefix.",
+    "limit": "An ordinary running sum includes every term, so adding the raw changes can give a different result.",
+    "question": "At 82 of 100 seats, parties of 19 and 18 arrive in that order. Each party stays together. What are the next two displayed counts?",
+    "answer": "82, then 100. The rejected 19 leaves the room exactly as it was, so the next 18 fit."
+  },
+  {
+    "from": "C101.5",
+    "to": "H110",
+    "title": "Which page holds the last seat?",
+    "link": "Dividing a seat number by the row width finds its row. Use the same quotient and remainder on a byte address to find its virtual page number and offset.",
+    "limit": "The quotient identifies a virtual page, while a translation still has to tell you which physical page backs it.",
+    "question": "Pages hold 4,096 bytes and addresses start at zero. Which page and offset contain byte 8,191?",
+    "answer": "Page 1, offset 4,095. Byte 8,192 would be the first byte of page 2."
+  },
+  {
+    "from": "C101.7",
+    "to": "H108",
+    "title": "What is a processor allowed to guess?",
+    "link": "A guard lets you reason about which expression C evaluates. A processor may begin work ahead of a branch decision, but its committed result must still respect the language rule.",
+    "limit": "C's short-circuit rule tells you what the program does, while it leaves the processor's internal prediction strategy unspecified.",
+    "question": "For an ordinary integer n equal to zero, what value does n != 0 && 20 / n > 1 produce? Can the result reveal whether the CPU guessed a branch?",
+    "answer": "It produces 0. The left side is false, so C skips the division. That result alone reveals nothing about the prediction."
+  },
+  {
+    "from": "C102.2",
+    "to": "L106",
+    "title": "The buffer is bigger than the news",
+    "link": "Capacity tells you how much a buffer can accept. A successful read gives a second number telling you how many fresh bytes arrived.",
+    "limit": "A read can stop early and the kernel has no obligation to add a string terminator.",
+    "question": "A 12-byte buffer still holds yesterday's text. Today's read returns 5. How many bytes may you pass to a parser as new input?",
+    "answer": "Five, at indices 0 through 4. The remaining seven slots say nothing about today's input."
+  },
+  {
+    "from": "C102.3",
+    "to": "A103",
+    "title": "Give the gap a number",
+    "link": "Put a prefix total in every gap between elements. Then a slice beginning at gap a and ending at gap b has total P[b] minus P[a], even if the gaps coincide.",
+    "limit": "Prefix differences recover sums, but two prefix maxima generally cannot recover the maximum inside a slice.",
+    "question": "Values are 4, 7, 2, 9. What is the sum from index 1 up to, but excluding, index 3? Which two prefix totals supply it?",
+    "answer": "Take 13 minus 4 to get 9. The prefix at gap 3 contains the first three values, and gap 1 cuts away the first."
+  },
+  {
+    "from": "C102.4",
+    "to": "H123",
+    "title": "A missing field or a missing byte?",
+    "link": "Two neighboring commas can be a complete empty field. On a stream, a comma at the end of one read can also be the beginning of a puzzle that the next read resolves.",
+    "limit": "A complete line has a known end, while the end of one socket read carries no such promise.",
+    "question": "A newline ends a record. One read gives “A,” and the next gives “,B” followed by a newline. How many fields arrived?",
+    "answer": "Three. Joining the chunks gives “A,,B”, so the two commas enclose an empty middle field."
+  },
+  {
+    "from": "C102.6",
+    "to": "L108",
+    "title": "Can zero be data?",
+    "link": "A byte can contain zero and still count as a byte. A pipe reader learns how much arrived from the return count before looking at any of the data.",
+    "limit": "An empty nonblocking pipe with a writer still open can report a temporary failure, which is a separate state from end of input.",
+    "question": "A writer sends a single zero byte and closes its last pipe handle. A reader asks for one byte twice. What return counts should it see?",
+    "answer": "First 1, because a byte arrived. Then 0, because the pipe is drained and all writers have closed."
+  },
+  {
+    "from": "C103.1",
+    "to": "L106",
+    "title": "Two handles, one bookmark",
+    "link": "Copying a pointer gives you a second way to reach an object. Duplicating a file descriptor gives two table entries that lead to one open file description, including its position.",
+    "limit": "Assigning the integer descriptor to a second C variable creates no new descriptor entry, whereas dup does.",
+    "question": "A file contains MNO. You duplicate the open descriptor, read one byte through the original, close it and read through the duplicate. Which byte comes next?",
+    "answer": "N. The original read moved the shared position past M, and the duplicate kept the description alive."
+  },
+  {
+    "from": "C103.5",
+    "to": "H112",
+    "title": "Can the last vector fit?",
+    "link": "A slice gives you a start and a count. A vector loop spends that count several elements at a time, and the remainder tells you where the cleanup loop begins.",
+    "limit": "An aligned starting address alone cannot make an out-of-range vector load valid.",
+    "question": "A view exposes 19 integers. Each full vector holds 8 integers. With only full-width loads and a scalar tail, which indices belong to the tail?",
+    "answer": "Indices 16, 17 and 18. Two full loads cover the first sixteen elements."
+  },
+  {
+    "from": "C103.8",
+    "to": "L119",
+    "title": "Can you keep the view?",
+    "link": "A borrowed view is useful only while its owner keeps the bytes alive. A kernel reader can similarly inspect an object while the read-side protection lasts.",
+    "limit": "Leaving a protected lookup with a bare pointer gives no independent lifetime guarantee for later use.",
+    "question": "A reader copies a configuration pointer, leaves its protected section, then waits for a slow operation. What should it have taken before leaving if it only needs the version number?",
+    "answer": "A private copy of the version value. Copying the address alone still leaves the reader dependent on the original object's lifetime."
+  },
+  {
+    "from": "C104.6",
+    "to": "L128",
+    "title": "What did those two bytes mean?",
+    "link": "A disk format is a wire format with a very patient receiver. Decode each field using the byte order specified for that structure.",
+    "limit": "A neighboring structure in the same image may prescribe a different byte order, as ext4 metadata and its journal headers do.",
+    "question": "A two-byte little-endian field contains hex bytes 53 then ef. What number did the writer store?",
+    "answer": "0xef53. The first byte contributes 0x53 and the second contributes 0xef00."
+  },
+  {
+    "from": "C107.7",
+    "to": "L115",
+    "title": "Clean up a half-built thing",
+    "link": "After each successful acquisition, add one item to the list of things you owe back. A failed kernel module startup faces the same bookkeeping problem as a C constructor.",
+    "limit": "A module whose initialization failed cannot count on its normal removal callback to clean up.",
+    "question": "Setup acquired a table, then a buffer, then failed to register a device. Nothing was registered. What should the failure path release first?",
+    "answer": "The buffer, then the table. Only completed acquisitions created cleanup obligations."
+  },
+  {
+    "from": "A101.4",
+    "to": "C101",
+    "title": "A loop promise needs a memory",
+    "link": "The invariant tells you what must be true after every step. In the stadium program, two histories can end with the same attendance while disagreeing about how many groups were turned away.",
+    "limit": "A proof of valid occupancy alone cannot recover a missing rejection counter.",
+    "question": "One run accepts 70, rejects 40, then accepts 10. Another accepts 80 at once. Capacity is 100. Which final facts distinguish the runs?",
+    "answer": "Both finish at 80. The first has one rejection, the second zero. Keep that fact alongside the count if the report needs it."
+  },
+  {
+    "from": "A102.3",
+    "to": "C107",
+    "title": "One very expensive append",
+    "link": "Doubling a vector spreads the cost of occasional copying across many cheap appends. Ask separately what the next append can cost and what a whole sequence costs.",
+    "limit": "Amortized cost gives no deadline guarantee, and a real allocation can fail.",
+    "question": "A full vector of eight integers doubles capacity by moving to a new block. How many old elements move on the ninth append? How many on the tenth?",
+    "answer": "Eight move on the ninth. None move on the tenth because the new block already has space."
+  },
+  {
+    "from": "A104.3",
+    "to": "H109",
+    "title": "A window you can carry",
+    "link": "Sliding a fixed-width sum one step changes just two terms. Reuse the running total and check whether the two streams of departing and arriving values also benefit from spatial locality.",
+    "limit": "Reusing a computed sum saves arithmetic even when neither endpoint is resident in the cache.",
+    "question": "Window length 5, current sum 26. The departing value is 8 and the new value is 3. Which two array values must the update read, and what's the next sum?",
+    "answer": "Only 8 and 3 are needed if 26 is already available. Subtract 8 and add 3 to get 21."
+  },
+  {
+    "from": "A106.2",
+    "to": "C103",
+    "title": "Which half still owns the answer?",
+    "link": "A binary search over a half-open range can be written as a view of an array. Moving the view's start changes both its base pointer and its remaining count.",
+    "limit": "A pointer alone carries neither the length of the new view nor the proof that it stays in the original array.",
+    "question": "The current candidates occupy indices 4 through 10 inclusive. You discard everything through index 7. Where does the new view begin and how long is it?",
+    "answer": "It begins at index 8 with length 3. The exclusive end is still 11."
+  },
+  {
+    "from": "A107.2",
+    "to": "H109",
+    "title": "A crowded bucket",
+    "link": "A hash table routes many keys to a smaller set of buckets. A set-indexed cache also groups addresses, so an unlucky set can fill while plenty of space remains elsewhere.",
+    "limit": "Cache replacement can quietly evict a line, while a correct general-purpose dictionary must preserve the keys it promises to hold.",
+    "question": "A two-way cache starts empty. Three different lines map to the same set and each is loaded once. Can all three still be resident there?",
+    "answer": "No. The set can hold two lines, so admitting the third requires an eviction even if other sets are empty."
+  },
+  {
+    "from": "A109.2",
+    "to": "L131",
+    "title": "Go around once and count again",
+    "link": "An array can act like a circular queue if indices wrap and you keep enough state to distinguish full from empty. A device reader adds another question about when a byte has really left the queue.",
+    "limit": "A failed copy to the reader can leave bytes pending even after the device has inspected them.",
+    "question": "A four-slot ring has head 3 and three pending bytes in arrival order. A read successfully delivers two. Which slot is the new head, and how many remain?",
+    "answer": "The head advances through slots 3 and 0 to slot 1. One byte remains."
+  },
+  {
+    "from": "A110.5",
+    "to": "L126",
+    "title": "Count requests between the ticks",
+    "link": "A timeline of arrivals and completions is an event sweep. Keep the outstanding count between endpoints and multiply by each interval's width to measure average queue depth.",
+    "limit": "Counting requests that started in the window misses work already outstanding at its left edge.",
+    "question": "One request is active from time 0 to 4, another from 2 to 6. What is the average number active over the six time units?",
+    "answer": "Each contributes four request-time units. Eight divided by six gives an average of 4/3, with a peak of two."
+  },
+  {
+    "from": "A113.5",
+    "to": "L118",
+    "title": "Can every lock have a rank?",
+    "link": "Draw an arrow from one lock to another whenever a path acquires the second while holding the first. A topological ordering gives you a candidate global acquisition order.",
+    "limit": "A cycle in the possible acquisitions warns of a risk without proving a deadlock already occurred in a particular run.",
+    "question": "One path takes A then B, another B then C. Can a third path take C then A while preserving one strict global order?",
+    "answer": "No. A before B before C before A would require A to precede itself."
+  },
+  {
+    "from": "A119.5",
+    "to": "H114",
+    "title": "How much of the table is still alive?",
+    "link": "Rolling a dynamic programming table and tiling a numerical kernel both begin by drawing which old values the next calculation needs. That drawing helps you put a smaller working set close to the processor.",
+    "limit": "Tiling rearranges a computation, while throwing away a DP row can also lose information needed to reconstruct a solution.",
+    "question": "Each new DP row depends only on the previous row and the current row's left neighbor. With 1,000 columns and separate input and output rows, how many cells do two reusable rows occupy?",
+    "answer": "2,000. After a row finishes, the older buffer can become the next output. Recovering the path later may need more information."
+  },
+  {
+    "from": "A121.2",
+    "to": "C102",
+    "title": "A loop direction can change the problem",
+    "link": "In a one-array zero-one knapsack update, the direction of traversal determines which version of each cell you read. Every index can be legal and the resulting algorithm can still reuse one item twice.",
+    "limit": "An array bounds check can tell you which addresses are legal without checking which mathematical state they represent.",
+    "question": "Only one item exists, weight 2 and value 3. Capacities 0 through 4 start at zero. If you update capacities upward from 2, what erroneous value can capacity 4 acquire?",
+    "answer": "6. Capacity 2 was just raised to 3 using the same item. Reading it again at capacity 4 spends that item twice. Descending updates avoid that reuse."
+  },
+  {
+    "from": "H101.4",
+    "to": "C106",
+    "title": "Which arithmetic did you ask for?",
+    "link": "An adder produces a fixed number of low bits and a carry. C gives unsigned arithmetic a similar wraparound rule once you've determined the type of the expression.",
+    "limit": "Signed overflow in ordinary C arithmetic has undefined behavior, and small integer operands can be promoted before adding.",
+    "question": "An 8-bit adder receives 250 and 10. In C, two unsigned 8-bit values hold the same inputs and are added as int. What do the adder's low bits and the C sum represent?",
+    "answer": "The low eight bits represent 4, with a carry. The promoted C sum is 260. Converting that sum back to an unsigned 8-bit value yields 4."
+  },
+  {
+    "from": "H102.4",
+    "to": "L135",
+    "title": "Four places to run, one budget",
+    "link": "Affinity describes which CPUs could run a thread. A group's CPU allowance describes how much aggregate execution the group can spend over time.",
+    "limit": "Counting permitted CPU IDs gives no guarantee of a dedicated share of any of them.",
+    "question": "A group can use four CPU IDs and has a budget of 50 ms every 100 ms. Over ten complete periods with no extra burst credit, how much CPU time is budgeted?",
+    "answer": "Ten allowances of 50 ms give 500 ms of CPU time in one wall second, shared across the group."
+  },
+  {
+    "from": "H104.2",
+    "to": "C101",
+    "title": "Where did the argument go?",
+    "link": "A calling convention can put a parameter into a register. Passing an integer by value gives the callee its own value to work with even if the compiler never creates a separate memory slot.",
+    "limit": "The C call still has value semantics if optimization inlines it and the register handoff disappears.",
+    "question": "A caller has count 7. A function adds 5 to its integer parameter and returns it. The caller ignores the result. What is count afterward?",
+    "answer": "Still 7. The function computed 12 from its local parameter, and the caller never assigned the returned value."
+  },
+  {
+    "from": "H106.5",
+    "to": "L108",
+    "title": "Who keeps the byte when the next stage is full?",
+    "link": "A stalled pipeline stage must preserve work its neighbor hasn't accepted. A nonblocking pipe writer has the same responsibility for its unsent suffix.",
+    "limit": "A pipe write may accept a prefix of a large request, while a one-item hardware handshake transfers that entire item or none of it.",
+    "question": "A large write reports 600 bytes accepted out of 1,000. The next attempt reports temporary unavailability. At what offset should the following attempt begin?",
+    "answer": "Offset 600, with 400 bytes left. The temporary failure reported no extra progress."
+  },
+  {
+    "from": "H107.1",
+    "to": "A119",
+    "title": "Could these two steps happen together?",
+    "link": "A processor can issue independent instructions when their inputs are ready. A dynamic program has a similar dependency graph, and its arrows tell you which states can be computed together.",
+    "limit": "An available input makes work eligible, while limited execution units or a single-threaded loop can still serialize it.",
+    "question": "States P and Q both use only the completed state S. State R needs P and Q. With two workers and equal step costs, how many rounds after S are needed for R?",
+    "answer": "Two. Compute P and Q together in the first round. R can use both results in the second."
+  },
+  {
+    "from": "H107.5",
+    "to": "L127",
+    "title": "Finished first, published second",
+    "link": "A reorder buffer separates finishing an operation from making its effects visible in program order. An asynchronous file reader can similarly hold completed ranges until it has the prefix a sequential consumer needs.",
+    "limit": "The file reader chooses its delivery policy, while a processor must preserve its architectural retirement rules.",
+    "question": "File blocks 0, 1 and 2 finish in order 2, 0, 1. Right after block 0 completes, how many blocks can a sequential checksum consume?",
+    "answer": "Only block 0. Block 2 is ready but the missing block 1 leaves a gap in the checksum's input."
+  },
+  {
+    "from": "H109.7",
+    "to": "C108",
+    "title": "Same matrix, different walk",
+    "link": "A matrix view carries a stride between rows. That stride determines the addresses a cache sees when you walk down a column.",
+    "limit": "Consecutive addresses often help locality, but the stride alone cannot predict the exact miss rate of a particular cache.",
+    "question": "Rows contain 10 useful four-byte integers plus two padding integers. How many bytes separate the first element of row 2 from the first element of row 3?",
+    "answer": "48 bytes. Each physical row covers 12 integers even though the view exposes only 10."
+  },
+  {
+    "from": "H110.2",
+    "to": "L120",
+    "title": "A missing translation can be perfectly ordinary",
+    "link": "A translation cache stores answers to recent page walks. If a requested answer is absent, hardware on x86 can consult the page tables itself.",
+    "limit": "A TLB miss alone doesn't establish that the operating system had to handle a page fault.",
+    "question": "The TLB is empty and all page-table entries needed for an allowed load are present and valid. Must the load enter a Linux fault handler?",
+    "answer": "No. The hardware walker can find the mapping, cache the translation and finish the access."
+  },
+  {
+    "from": "H113.4",
+    "to": "A103",
+    "title": "Can the prefix give the penny back?",
+    "link": "Subtracting prefix totals is exact in many integer exercises. Floating-point rounding can erase a small increment before the later subtraction ever gets a chance to recover it.",
+    "limit": "The mathematical identity assumes exact arithmetic, while each stored floating-point prefix can already be rounded.",
+    "question": "With ordinary binary64 round-to-nearest arithmetic, a prefix is 10 to the 16th power and the next item is 1. The next prefix rounds to the same stored number. What does subtracting them return?",
+    "answer": "Zero. Both stored prefixes are identical, even though the exact contribution of the item was 1."
+  },
+  {
+    "from": "H116.4",
+    "to": "C117",
+    "title": "Two counters, one moving line",
+    "link": "Giving each worker its own counter can remove an application-level race. If those counters share a cache line, repeated writes can still move ownership between cores.",
+    "limit": "Coherence traffic can hurt performance in code whose distinct objects and synchronization are entirely correct.",
+    "question": "Two threads repeatedly store to different ordinary integers in one cache line. Neither reads the other integer, and totals are read only after both join. Which issue can remain?",
+    "answer": "False sharing. The two objects have separate writers, but cache coherence operates on the line containing both."
+  },
+  {
+    "from": "H117.4",
+    "to": "L112",
+    "title": "Who actually published the payload?",
+    "link": "A release store and an acquire load that observes it can carry a producer's earlier writes to a consumer. A futex adds a way to sleep while waiting for that state change.",
+    "limit": "The notification itself doesn't replace a memory-ordering argument or grant exclusive ownership of the payload.",
+    "question": "A producer writes a value, publishes a ready flag with release ordering and wakes zero sleepers. A consumer sees that publication with an acquire load. Must the consumer sleep first?",
+    "answer": "No. The acquire that sees the release supplies the synchronization. Sleeping would serve no purpose once the single-consumer predicate is true."
+  },
+  {
+    "from": "H120.4",
+    "to": "C118",
+    "title": "Send the empty slot back",
+    "link": "A single-producer, single-consumer ring needs a return trip. After reading a slot, the consumer publishes that the producer may reuse it.",
+    "limit": "Seeing that data is available proves the producer finished writing it, while reuse needs evidence that the consumer finished reading.",
+    "question": "The consumer has found a full slot and copied half its payload. Can it already publish the slot as free if the producer may overwrite it immediately?",
+    "answer": "No. It must finish every read of that slot before handing ownership back, or the remaining bytes can come from the next item."
+  },
+  {
+    "from": "L101.5",
+    "to": "C101",
+    "title": "Which success did you check?",
+    "link": "A small C program can report its own success through the exit status. A shell that sends its output through another program has more than one status to choose from.",
+    "limit": "The status of a whole pipeline can hide an earlier stage's failure even when that stage returned the correct error code.",
+    "question": "A C program exits 2 and its output goes through a filter that exits 0. In Bash with pipefail disabled, what overall status will the caller see?",
+    "answer": "Zero, the last stage's status. The individual statuses are still 2 and 0 if captured immediately."
+  },
+  {
+    "from": "L102.4",
+    "to": "C103",
+    "title": "Erasing a label and ending a lifetime",
+    "link": "An open file can survive removal of its last name. When reasoning about C pointers, draw which object each handle reaches and ask what keeps that object alive.",
+    "limit": "A plain C pointer has no built-in reference count, so making a second pointer does not extend an allocation's lifetime.",
+    "question": "Two pointer variables refer to one allocation. Its owner frees it and clears the first variable. Can the second variable still be used to read the old bytes?",
+    "answer": "No. The allocation's lifetime ended at free. Clearing one variable neither preserves the allocation nor repairs the other pointer."
+  },
+  {
+    "from": "L103.5",
+    "to": "H101",
+    "title": "A filter for permission bits",
+    "link": "A creation mask acts like a row of little gates. For an ordinary file with no inherited default ACL, each requested permission survives only when the matching mask bit is clear.",
+    "limit": "The gate picture describes one creation rule and cannot decide a later access that also depends on identity and directory traversal.",
+    "question": "A program requests mode 0666 under a creation mask of 0027 with no default ACL. What mode survives?",
+    "answer": "0640. Keep the owner's read and write, the group's read, and no permissions for others."
+  },
+  {
+    "from": "L106.6",
+    "to": "H121",
+    "title": "The same number came back",
+    "link": "A descriptor slot can be closed and reused while an old record still holds its number. This is a useful way to picture the ABA problem, where a value changes away and later appears unchanged.",
+    "limit": "A generation check can detect stale bookkeeping, but it cannot by itself keep memory alive during a concurrent access.",
+    "question": "An event saved slot 6, generation 12. The table now has slot 6, generation 13. Should the worker apply that event to the current owner?",
+    "answer": "No. The matching slot number hides a changed lifetime. The generation mismatch identifies the stale event."
+  },
+  {
+    "from": "L108.7",
+    "to": "H124",
+    "title": "Leave a note when you stop early",
+    "link": "An edge-triggered event loop can pause after spending its fairness budget. If data is still queued, it needs a way to resume that connection without depending on a new arrival.",
+    "limit": "Readiness tells you to try an operation, while a successful read count alone tells you how much progress you made.",
+    "question": "A connection has 30 bytes waiting. The loop reads 10 and yields. No more bytes arrive. What should the loop do before waiting indefinitely for another edge?",
+    "answer": "Keep the connection runnable on a local work list or continue draining it to temporary unavailability. Twenty bytes can still be waiting."
+  },
+  {
+    "from": "L116.5",
+    "to": "A103",
+    "title": "One receipt can cover several ticks",
+    "link": "A periodic timer can return several expirations in one read. Prefix totals let you ask how many deadlines elapsed across any group of reads.",
+    "limit": "A total count cannot reconstruct the exact wakeup time or lateness of each individual deadline.",
+    "question": "Consecutive reads report 1, 4, 2 and 1 expirations. How many deadlines are represented by the second and third reads together?",
+    "answer": "Six. The prefix after the third read is 7 and the prefix before the second is 1, giving 7 minus 1."
+  },
+  {
+    "from": "L117.2",
+    "to": "H126",
+    "title": "Charge each microsecond once",
+    "link": "A request can be waiting inside a system call while its task is runnable but off CPU. Draw both timelines before adding anything to a latency budget.",
+    "limit": "A scheduling interval may already lie inside a measured operation, so the two durations may overlap completely.",
+    "question": "A request lasts 80 microseconds. Its 50-microsecond read includes 30 microseconds waiting to run. How much request time lies outside the read?",
+    "answer": "30 microseconds. The runnable wait is part of the 50 already charged to the read, so subtract 50 from 80 only once."
+  },
+  {
+    "from": "L121.5",
+    "to": "C119",
+    "title": "Enough bytes in the wrong places",
+    "link": "An allocator can have plenty of free bytes and still lack one span large enough for an object. Draw the free spans in address order before trusting the total.",
+    "limit": "A simple bump arena cannot combine holes behind its cursor unless its reclamation policy explicitly makes that storage reusable.",
+    "question": "Three free spans of 12, 20 and 12 bytes are separated by live objects. Ignoring alignment, can a nonmoving allocator return one contiguous 28-byte block?",
+    "answer": "No. Forty-four bytes are free, but the largest contiguous span has only 20."
+  },
+  {
+    "from": "L122.4",
+    "to": "H101",
+    "title": "Find your sibling with one bit",
+    "link": "Two aligned buddy blocks differ in the bit corresponding to their block size. Flipping that bit with XOR finds the other half of their parent.",
+    "limit": "This calculation assumes the block index is relative to an aligned origin and gives no information about whether the buddy is free.",
+    "question": "An order-two block starts at model page 12. Each block has four pages. Which start index belongs to its buddy?",
+    "answer": "8. In binary, flipping the four's bit in 1100 gives 1000. The blocks from 8 and 12 share one aligned eight-page parent."
+  },
+  {
+    "from": "L125.7",
+    "to": "A113",
+    "title": "A directory walk can become a graph walk",
+    "link": "If a traversal follows symbolic links, a child can lead back to an ancestor. A graph search needs an explicit rule for revisiting an object.",
+    "limit": "Listing every pathname and visiting each underlying object once are different goals, especially when two names intentionally identify the same file.",
+    "question": "A directory contains one child with a link back to the parent. A recursive walker follows every link and tracks only the expanding path string. What can go wrong?",
+    "answer": "The strings can keep growing while the walk revisits the same directories. For an ordinary stable tree, avoid following links or detect repeated directory identities on the active path."
+  },
+  {
+    "from": "L134.6",
+    "to": "C102",
+    "title": "Your parser gets another handful of bytes",
+    "link": "A stream parser remembers both the length a record promises and the number of bytes collected. Keeping them separate lets it resume after any read boundary.",
+    "limit": "A socket read can contain the end of one record and the start of another, so filling a buffer does not imply a complete message.",
+    "question": "A message header promises six payload bytes. You already hold four. The next read brings five bytes. How many belong to the following input?",
+    "answer": "Three. Two finish the current payload, leaving three bytes to feed into the next parser state."
+  }
+]
