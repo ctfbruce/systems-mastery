@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import math
 import json
 from statistics import median
+from sqlite3 import OperationalError
 
 import evidence
 from catalogue import SUBJECTS, TOPICS, LEVELS, lecture_path
@@ -134,6 +135,38 @@ def estimates(rows,catalogue):
     return {k:(1+len(v[-12:])*min(3,max(.25,median(v[-12:]))))/(1+len(v[-12:])) for k,v in samples.items()}
 
 
+def pending_repairs(db,rows):
+    """Keep the permanent report intact. Retire a recommendation on fresh evidence."""
+    repairs={}
+    # Project a few fields with JSON1 rather than materialising terminal output
+    # and every intermediate editor snapshot for every past panel.
+    try:
+        metadata=db.execute("""SELECT json_extract(body,'$.report'), json_array_length(body,'$.disputes')
+            FROM interviews WHERE state='complete' ORDER BY json_extract(body,'$.report.completed'),id""")
+    except OperationalError as error:
+        if 'no such function' not in str(error):
+            raise
+        panels=[json.loads(x[0]) for x in db.execute("SELECT body FROM interviews WHERE state='complete' ORDER BY id")]
+        metadata=[(json.dumps(i['report']),len(i.get('disputes',[]))) for i in panels]
+    passed={r['exercise']:r for r in rows if r['ok'] and r['counted'] and not r['assisted']}
+    for body,disputed in metadata:
+        if disputed or not body:
+            continue
+        report=json.loads(body)
+        for item in report.get('signals',[]):
+            key=item['exercise']
+            if item['ok']:
+                repairs.pop(key,None)
+            else:
+                repairs[key]=(item['skill'],report.get('throughAttempt',0))
+        if 'signals' not in report:
+            for skill in report.get('verifiedGaps',[]):
+                if not any(r['at']>report.get('completed','') and any(
+                        s==skill and d in ('implementation','diagnosis') for s,d in r['facets']) for r in passed.values()):
+                    repairs['legacy:'+skill]=(skill,0)
+    return {s for k,(s,at) in repairs.items() if k not in passed or passed[k]['id']<=at}
+
+
 def profile(course,db,catalogue):
     now=course.clock()
     rows=evidence.events(db)
@@ -167,11 +200,9 @@ def profile(course,db,catalogue):
             return k in ready and all(unlocked(x) for x in TOPICS[k]['requires'])
         return any(r['counted'] and r['ok'] and not r['assisted'] and
                    r['version']==catalogue[k]['version'] for r in recent[k])
-    weak=set()
-    for raw, in db.execute("SELECT body FROM interviews WHERE state='complete'"):
-        i=json.loads(raw)
-        if not i.get('disputes'):
-            weak.update(i.get('report',{}).get('verifiedGaps',[]))
+    weak=pending_repairs(db,rows)
+    from isolation import guest_ready
+    vm_ready=guest_ready()
     done=course.done(db)
     active=course.first(done)
     attempts_today=[r for r in rows if r['day']==str(now)]
@@ -197,9 +228,11 @@ def profile(course,db,catalogue):
         facets=[state[s,d] for s,dims in t['evidence'].items() for d in dims if (s,d) in state]
         due=[x for x in facets if x['due']]
         aged=any(x['status'] in ('Rusty',STALE) for x in facets)
-        independent=any(r['ok'] and r['counted'] and not r['assisted'] for r in past)
+        independent=any(r['ok'] and r['counted'] and not r['assisted'] and
+                        r['version']==t['version'] for r in past)
         new=not any(r['version']==t['version'] for r in past)
-        allowed=all(unlocked(q) for q in t['requires'])
+        allowed=all(unlocked(q) for q in t['requires']) and (t['kind']!='guest' or vm_ready)
+        requested=t['kind']=='code' and bool(weak.intersection(t['evidence']))
         if t['origin']=='week':
             try:
                 course.allowed_cached(k,done)
@@ -211,7 +244,7 @@ def profile(course,db,catalogue):
         # Rotation is a tiebreaker after prerequisites, suitable difficulty and need.
         score=(10 if lane==prefs_now['priority'] else 0)+min(8,days_since[lane]/3)
         score+=low.get(lane,0)
-        score+=min(12,len(due)*4)+8*aged+8*(skill in weak)
+        score+=min(12,len(due)*4)+8*aged+8*requested
         score+=3*new+4*bool(last and not last['ok'])+int(last.get('assisted',0))*3
         score+=sum((x['age']>x['interval']*2)*2 for x in due)
         if any(x['lastTask']==k for x in due):
@@ -229,7 +262,7 @@ def profile(course,db,catalogue):
             seen=bool(past),failed=any(not r['ok'] and r['verified'] for r in past),
             assisted=any(r['assisted'] for r in past),due=k in due_cards if t['origin']=='card' else bool(due),rusty=aged,independent=independent,
             fresh=new,ready=allowed,score=round(score,2),last=last.get('day'),origin=t['origin'],
-            needed=skill in weak,requires=t['requires']))
+            needed=requested,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
     return dict(deck=deck,rows=rows,state=state,settings=prefs_now,spent=spent,done=done,active=active,
                 ready=[k for k in TOPICS if all(unlocked(q) for q in TOPICS[k]['requires'])])

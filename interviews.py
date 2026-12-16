@@ -216,6 +216,7 @@ def evaluate(s,judgment,external):
     # The evaluator is blind to the interviewing model's opinions. Only a
     # last, explicit, unassisted submission can produce a revision signal.
     verified_gaps=set()
+    signals=[]
     strengths=[]
     mistakes=[]
     unanswered=[]
@@ -226,6 +227,9 @@ def evaluate(s,judgment,external):
             unanswered.append(i+1)
         sub=q.get('submission')
         if sub:
+            result=sub['result']
+            if not q.get('hint') and not result.get('unavailable') and (result['ok'] or result.get('counterexample')):
+                signals.append(dict(skill=q['skill'],exercise=q['code'],ok=result['ok']))
             if sub['result']['ok']:
                 strengths.append(f'Q{i+1} passed {sub["result"]["total"]} checks'+(' with assistance.' if q.get('hint') else ' independently.'))
             elif not sub['result'].get('unavailable'):
@@ -233,7 +237,7 @@ def evaluate(s,judgment,external):
                 if not q.get('hint') and sub['result'].get('counterexample'):
                     verified_gaps.add(q['skill'])
     return dict(assessment=judgment,independentPass=external,
-        verifiedGaps=sorted(verified_gaps),verifiedStrengths=strengths,verifiedMistakes=mistakes,
+        signals=signals,verifiedGaps=sorted(verified_gaps),verifiedStrengths=strengths,verifiedMistakes=mistakes,
         unanswered=unanswered,skills=sorted(assessed),
         recommend=[dict(id=t['id'],title=t['title'],skill=t['skill']) for t in CATALOGUE.values()
             if t['skill'] in (verified_gaps or assessed) and t['origin']!='card'][:8],
@@ -289,6 +293,7 @@ def complete(course,s,judgment,external):
     s.update(state='complete',pending='',error='',report=evaluate(s,judgment,external))
     event(s,'assessment',text=judgment['technical'])
     with course.db() as db:
+        s['report']['throughAttempt']=db.execute('SELECT coalesce(max(id),0) FROM attempts').fetchone()[0]
         parent=read(db,s['parent']) if s['parent'] else None
         s['comparison']=comparison(s,parent)
         s['benchmark']=benchmark_record(db,s)

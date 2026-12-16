@@ -42,6 +42,14 @@ poweroff -f
 '''
 
 
+def guest_ready():
+    kernel=os.getenv('MASTERY_VM_KERNEL')
+    tools=('/usr/bin/qemu-system-x86_64','/usr/bin/cpio',
+           os.getenv('MASTERY_VM_BUSYBOX','/usr/bin/busybox'))
+    return bool(kernel and Path(kernel).is_file() and os.access(kernel,os.R_OK)
+                and all(Path(x).is_file() and os.access(x,os.X_OK) for x in tools))
+
+
 def guest(work,source,stdin):
     # Both paths are chosen by the operator. Never accept guest options from
     # the browser or from an interviewer. RAM-only guest, no block devices.

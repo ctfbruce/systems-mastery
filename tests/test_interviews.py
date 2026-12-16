@@ -107,6 +107,23 @@ class InterviewTests(unittest.TestCase):
         self.assertTrue(self.s['disputes'])
         self.assertEqual(self.c.state()['attempts'],0)
 
+    def test_a_fresh_independent_correction_retires_the_recommendation(self):
+        self.new()
+        self.answer()
+        self.send('save',source='int solve(int n){return n;}',draft='Boundary.')
+        self.send('submit')
+        self.send('answer')
+        old=self.send('finish')
+        with self.c.db() as db:
+            def suggested():
+                return {t['id'] for t in coach.profile(self.c,db,CATALOGUE)['deck'] if t['needed']}
+            self.assertIn('repair-round',suggested())
+            for k,assisted in [('repair-packs',False),('repair-round',True),('repair-round',False)]:
+                self.c.log(db,k,'practice',assisted,'synthetic',dict(ok=True),10,task=CATALOGUE[k],
+                           run='new-copy-'+k+str(assisted))
+                self.assertEqual(bool(suggested()),k!='repair-round' or assisted)
+        self.assertEqual(iv.get(self.c,old['id'])['report'],old['report'])
+
     def test_real_adapters_with_mock_http_and_independent_pass(self):
         for provider in ('openai','anthropic'):
             with self.subTest(provider=provider),patch.dict(os.environ,MASTERY_INTERVIEW_PROVIDER=provider):
