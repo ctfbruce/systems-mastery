@@ -81,6 +81,13 @@ mounts.practice=()=>{
   filterMenu();
  };
 };
+function timedGroup(t){
+ // Reuse the previous clock where possible. Times must stay comparable
+ // even after the daily duration estimate changes.
+ const latest=shelf.drafts.find(d=>d.exercise===t.id&&d.timer);
+ const previous={45:'Quick draw',300:'Speed round',720:'Investigation',1500:'Wildcard'}[latest?.timer];
+ return previous||(t.kind==='quiz'?'Quick draw':t.minutes<=5?'Speed round':t.minutes<=15?'Investigation':'Wildcard');
+}
 function chooseExercise(id,blind=false){
  const t=shelf.tasks.find(t=>t.id===id);
  const drafts=shelf.drafts.filter(d=>d.exercise===id);
@@ -88,7 +95,9 @@ function chooseExercise(id,blind=false){
  ${!t.ready&&!blind?'<p>Outside your current plan. You can practise independently here.</p>':''}
  ${!blind&&t.requires.length?'<p>Prerequisites · '+t.requires.map(k=>link((shelf.topics[k]?'map/':'studio/')+k,esc(k),'subtle')).join(' · ')+'</p>':''}
  <div class="actions">${button((blind?'mystery':'fresh')+'/'+id,'Start clean','primary')}${['code','shell','guest'].includes(t.kind)?button((blind?'mblank':'blank')+'/'+id,'Blank file'):''}
+ ${!blind&&t.independent&&['quiz','code','shell','guest'].includes(t.kind)?button('personal/'+id,'Start timed attempt') : ''}
  ${!blind?link('map/'+t.skill,'Skill map','subtle'):''}</div>
+ ${!blind&&t.independent?'<small>Timing starts when you choose a timed attempt. A median appears after two earlier independent solves with the same exercise version and clock.</small>':''}
  ${!blind&&drafts.length?'<h3>Earlier copies</h3>'+drafts.map(d=>link('draft/'+d.id,(d.closed?'Review':'Resume')+' · '+esc(new Date(d.born).toLocaleString()),'item')).join(''):''}`);
 }
 async function startDraft(id,blank=false,blind=false,group){
@@ -221,9 +230,18 @@ Object.assign(actionHandlers,{
   sourceChanged();
  },
  choose:id=>chooseExercise(id),fresh:id=>startDraft(id),blank:id=>startDraft(id,true),
+ personal:id=>startDraft(id,false,false,timedGroup(shelf.tasks.find(t=>t.id===id))),
  mystery:id=>startDraft(id,false,true),mblank:id=>startDraft(id,true,true),
  moreTasks:()=>{pageSize+=24;filterMenu(false)},
- clearFilter:()=>{filterValues={};working=false;return render()},
+ clearFilter:()=>{
+  filterValues={};
+  for(const k of filterKeys)$('#'+k).value=k==='mode'?'0':'';
+  if(path()!=='practice'){
+   history.replaceState(null,'','#practice');
+   currentRoute='practice';
+  }
+  filterMenu();
+ },
  shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
  blind:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id,true):toast('No matching exercises.'),
  dhint:()=>drillAction('hint'),dreveal:()=>drillAction('reveal'),dsubmit:()=>drillAction('submit'),
