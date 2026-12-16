@@ -1,0 +1,48 @@
+# Systems Mastery · implementation status
+
+16 December 2026 · Local checkout in `/home/theodor/learn_fpga/systems-mastery`
+
+[Open the temporary preview](http://127.0.0.1:8732/) · [Practice](http://127.0.0.1:8732/#practice) · [Lecture shelf](http://127.0.0.1:8732/#library) · [Interview rehearsal](http://127.0.0.1:8732/#interview)
+
+The preview uses an empty, temporary profile with live model calls disabled. Its work clears when the preview stops. Run `./mastery preview` to reopen it later. The original server on port 8731 was left running. Save any ongoing work before restarting it. A browser refresh alone cannot reload the Python service.
+
+## Using your existing progress
+
+In the terminal running the original `./mastery`, stop that server with Ctrl+C. Keep your usual profile environment. From the project directory run the following to back up the database and work files before the upgrade.
+
+```sh
+./mastery backup "${XDG_DATA_HOME:-$HOME/.local/share}/systems-mastery-backup-$(date +%Y%m%d-%H%M%S)" && ./mastery
+```
+
+Then refresh [Today](http://127.0.0.1:8731/). The additive migration preserves old records. Legacy attempts retain their recorded answers and results. Earlier problem definitions may be unavailable. See `docs/platform.md` in the project for restoration, content examples, model configuration and isolation details.
+
+## Delivery
+
+| State | Scope |
+|---|---|
+| Implemented | Six tabs, eight evidence dimensions, adaptive scheduling, independent practice and timed challenges, Markdown reader, three interactive models, grading, two interview roles, replay, retry, rematch and longitudinal reports. |
+| Integrated | Browser and CLI share course files and SQLite. Practice drafts and interview records are separate. Evolution links evidence back to attempts. Reading can continue through open projects without granting verified competence. |
+| Verified | 69 Python tests, five Chromium journeys, a clean export of the platform code, CLI backup and restore, and validation of the combined catalogue. All automated checks used disposable profiles. |
+| Requires real learner calibration | Duration estimates, review gaps, surprise frequency, progression thresholds and interview benchmarks. No hiring predictions or inferred mastery percentages. |
+| Blocked by external dependency | Live model behaviour, latency and cost await a configured provider, model and explicit consent. The optional guest needs QEMU, static BusyBox, cpio and a readable kernel selected with `MASTERY_VM_KERNEL`. A temporary test kernel was used successfully. |
+| Planned | Expand automatic assessment beyond the currently covered skills, add visual models beyond the three pilots and build more guest fixtures for specialist kernel labs. Human review remains necessary for open reasoning, experimental conclusions and research. |
+
+## Verification boundaries
+
+- The combined checkout had **117 lectures and 1,218 catalogue entries**. These include 112 C exercises, four shell exercises, one guest lab, 52 quizzes, one methodology record and 1,048 self-checks, including six timed blind rounds. Automatically assessed entries declare evidence for 86 of 808 skill IDs. The other skills remain visible and practisable.
+- Regression tests covered 36 guided tasks, 280 cases, 35 workshops and 28 recall cards. Tests also covered an old schema, versioned drafts, conflicting edits, five years of synthetic scheduling, long absences and separate assisted and independent evidence.
+- Chromium opened all 117 lectures. Visual review covered desktop and phone widths. Independent checks exercised 16,382 route problems, descriptor sharing and 23,328 coherence sequences. The matrix probe passed 12 repeat runs and a forced coarse-clock test after an intermittent missing measurement. The three interactive pilots are [A119](http://127.0.0.1:8732/#lecture/A119), [L106](http://127.0.0.1:8732/#lecture/L106) and [H116](http://127.0.0.1:8732/#lecture/H116).
+- Both provider adapters were tested with mocked HTTPS responses. Scripted interviews exercised real isolated tests, cancellation, assessment disputes and comparisons. No learner data went to a model. The original learner profile and CPU64 projects were left alone.
+
+The recall scheduler adapts the [FSRS-6 memory model](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) to binary answers and preserves existing clean-streak intervals. The daily plan prioritises C within a default 180-minute budget. A separate scheduler uses demonstrated practical work. A correct recall answer cannot renew an implementation skill.
+
+## Platform commits
+
+Initial platform files were included when the shared repository was established at `4f6d353`. Subsequent work was committed separately. Counts above reflect the integrated checkout, including parallel contributions to placement, recognition and lecture content. A clean export at `2aa2456` independently passed 44 platform and regression tests plus the new Chromium journey. The integrated source includes the additional learning routes committed by another contributor in `592ad6a`.
+
+| Area | Commit IDs |
+|---|---|
+| Execution, learning and application integration | `5b5a4a6`, `e896cea`, `5988a62`, `12599c1` |
+| Documentation, practice and verification | `882cc81`, `7f86580`, `094045d`, `2debcab` |
+| Interview, lectures and recommendations | `27d5f0f`, `30d26a7`, `138e6c4` |
+| Drafts, analytics, temporary preview and clock resolution | `d2676cd`, `2aa2456`, `74ed49c`, `863d5a1` |
