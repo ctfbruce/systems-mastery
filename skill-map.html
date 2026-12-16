@@ -301,7 +301,14 @@ function topic(id,num=0,retain=false){
  const previous=modal.scrollTop;
  chosen=id+(center?'.'+center:'');
  let html=heading(t.title,id+' / '+lanes[k].title+' / '+group.title)+'<div class="mcontent"><p>'+rich(t.goal)+'</p>';
- if(hosted&&window.parent.lectureIndex?.[id])html+='<div class="courseList"><a href="/#lecture/'+id+'" target="_parent">Read the lecture <small>Open →</small></a></div>';
+ if(hosted&&window.parent.lectureIndex?.[id]){
+  html+='<div class="courseList topicLinks">'+
+   '<a href="/#discover/'+id+'" target="_parent">Try first <small>Two puzzles →</small></a>'+
+   '<a href="/#lecture/'+id+'" target="_parent">Read the lecture <small>Open →</small></a>'+
+   '<a href="/#practice/'+id+'" target="_parent">Browse exercises <small>'+id+' →</small></a></div>';
+ }else if(!hosted&&location.protocol==='file:'){
+  html+='<small class="notice">Standalone map · With the local app running, <a href="http://127.0.0.1:8731/#map/'+chosen+'" target="_blank" rel="noopener noreferrer">open this topic with lectures and exercises ↗</a>.</small>';
+ }
  if(k==='L') html+='<small class="notice">Linux 6.12 reference · Use a disposable guest and scratch images for privileged, kernel and pressure labs.</small>';
  html+='<div class="dep"><div class="kicker">'+(t.requires.length?'Prerequisites':'No prerequisites')+'</div><div class="chips">'+t.requires.map(x=>chip(x)).join('')+'</div></div>';
  const contents=[...t.skills,['Integration challenge',t.challenge],['Return problem',t.return]];
