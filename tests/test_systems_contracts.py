@@ -1,4 +1,4 @@
-"""Exercise both system interfaces through the same isolated runner as the editor."""
+"""Exercise the system interfaces through the same isolated runner as the editor."""
 import unittest
 
 from training import CATALOGUE
@@ -7,7 +7,8 @@ from runner import assess
 
 class SystemsContracts(unittest.TestCase):
     def test_worked_answers_and_custom_inputs(self):
-        for name in ('tiny-step', 'tiny-step-call', 'fd-bookmarks', 'fd-rebind'):
+        for name in ('tiny-step', 'tiny-step-call', 'fd-bookmarks', 'fd-rebind',
+                     'subscription-drain', 'feed-stream'):
             task = CATALOGUE[name]
             with self.subTest(name=name):
                 report = assess(task, task['solution'])
@@ -24,7 +25,7 @@ class SystemsContracts(unittest.TestCase):
             self.assertIn(source, after['requires'])
             self.assertEqual(after['transferFrom'], source)
             self.assertIn('implementation', before['evidence'][before['skill']])
-            self.assertIn('transfer', after['evidence'][before['skill']])
+            self.assertNotIn('transfer', after['evidence'][before['skill']])
 
     def test_reject_plausible_errors_at_runtime(self):
         for name, old, wrong in [
@@ -38,7 +39,16 @@ class SystemsContracts(unittest.TestCase):
             ('fd-bookmarks', 'pread(shared, &byte, 1, at)', '(lseek(shared, at, SEEK_SET), read(shared, &byte, 1))'),
             ('fd-bookmarks', 'return n == 1 ? byte : -1', 'return n == 1 ? byte : 0'),
             ('fd-rebind', 'fcntl(slot, F_SETFD', 'fcntl(incoming, F_SETFD'),
-            ('fd-rebind', 'dup2(incoming, slot)', '(close(slot), dup(incoming))')
+            ('fd-rebind', 'dup2(incoming, slot)', '(close(slot), dup(incoming))'),
+            ('subscription-drain', 'if (!q->size)', 'if (q->closed || !q->size)'),
+            ('subscription-drain', 'return -EFAULT;', 'return 0;'),
+            ('subscription-drain', '(q->size != 0) |', '(q->size != 0 && !q->closed) |'),
+            ('feed-stream', 'if (f->failed)\n        return -1;', 'if (f->failed)\n        return 0;'),
+            ('feed-stream', 'kind == 1 || kind == 2', 'kind == 1 || kind >= 2'),
+            ('feed-stream', 'unsigned channel = p[4] + 256u * p[5];', 'unsigned channel = p[4];'),
+            ('feed-stream', 'next >= 0', 'next > 0'),
+            ('feed-stream', 'next <= 65535', 'next < 65535'),
+            ('feed-stream', 'f->used ? -2 : 0', 'f->used ? 0 : 0')
         ]:
             with self.subTest(name=name, error=wrong):
                 task = CATALOGUE[name]

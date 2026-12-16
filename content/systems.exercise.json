@@ -218,8 +218,7 @@
     "explain": "Save the old target before writing the new link. The call can complete and a later fetch can still fault. The nested fixture shows why saving the outer return address is the caller’s responsibility.",
     "evidence": {
       "H103.6": [
-        "implementation",
-        "transfer"
+        "implementation"
       ],
       "H103.3": [
         "implementation"
@@ -377,13 +376,192 @@
     "explain": "dup2 replaces a specific slot in one operation. The surviving old alias retains the original description. FD_CLOEXEC belongs to the new slot. In threaded code use an atomic close-on-exec creation mechanism when another thread could exec between these calls. The grader checks outcomes. Reviewing your operation order is still necessary.",
     "evidence": {
       "L106.3": [
-        "implementation",
-        "transfer"
+        "implementation"
       ],
       "L106.4": [
         "implementation"
       ],
       "L106.6": [
+        "implementation"
+      ]
+    }
+  },
+  {
+    "id": "subscription-drain",
+    "kind": "code",
+    "type": "Function",
+    "skill": "L131.3",
+    "title": "How many bytes did the client actually receive?",
+    "lecture": "L131",
+    "privateChecks": true,
+    "difficulty": "Advanced",
+    "minutes": 25,
+    "prompt": "Implement a nonblocking subscription’s commit step and readiness mask. The driver supplies <errno.h>, <stdio.h> and struct stream { unsigned char data[4]; unsigned head, size, delivered, dropped, closed; }. The ring holds size bytes in FIFO order starting at head, wrapping modulo 4. Producers drop the newest arrival on overflow. The driver handles those arrivals and closing. Your functions must leave every data byte, closed and dropped untouched.\n\nFor settle(q, count, uncopied), assume the driver tried to copy min(count,size) bytes. uncopied counts only bytes of that staged prefix that did NOT reach the client. It never exceeds the staged length. If any bytes arrived, return their count, advance head by that many modulo 4 (even when empty), reduce size and increment delivered. On complete copy failure with a nonempty staged prefix return −EFAULT. Return 0 on a zero request and on a closed, drained stream. A live empty stream with a positive request returns −EAGAIN. No progress means no state change. ready(q) returns a model mask, bit 0 for readable and bit 1 for closed. Both can hold at once.\n\nTry “P1 P2 P3 R3,1 X ? R3,0 ? R1,0”. P offers a byte, R gives count then uncopied, X closes, ? inspects. Output shows each command, read result, head, size, delivered, dropped, mask and next byte (0 for empty). Errors print again or fault. This isolated C model checks the state machine. Kernel locking, waits and user copies require the guest lab.",
+    "prelude": "#include <errno.h>\n#include <stdio.h>\nstruct stream {\n    unsigned char data[4];\n    unsigned head, size, delivered, dropped, closed;\n};\n",
+    "starter": "int settle(struct stream *q, unsigned count, unsigned uncopied)\n{\n}\n\nunsigned ready(const struct stream *q)\n{\n}\n",
+    "solution": "int settle(struct stream *q, unsigned count, unsigned uncopied)\n{\n    if (!count)\n        return 0;\n    if (!q->size)\n        return q->closed ? 0 : -EAGAIN;\n\n    unsigned staged = count < q->size ? count : q->size;\n    unsigned copied = staged - uncopied;\n    if (!copied)\n        return -EFAULT;\n\n    q->head = (q->head + copied) % 4;\n    q->size -= copied;\n    q->delivered += copied;\n    return (int)copied;\n}\n\nunsigned ready(const struct stream *q)\n{\n    return (q->size != 0) | (q->closed ? 2u : 0u);\n}\n",
+    "harness": "#include <string.h>\nint main(void)\n{\n    struct stream q = {0};\n    char op[32];\n    while (scanf(\"%31s\", op) == 1) {\n        unsigned n, left;\n        printf(\"%s \", op);\n        if (sscanf(op, \"R%u,%u\", &n, &left) == 2) {\n            if (left > n || left > q.size)\n                return 2;\n            struct stream before = q;\n            int result = settle(&q, n, left);\n            if (q.head >= 4 || q.size > 4 ||\n                memcmp(before.data, q.data, sizeof q.data) ||\n                q.closed != before.closed || q.dropped != before.dropped) {\n                puts(\"invalid state or clobbered storage\");\n                return 0;\n            }\n            if (result == -EAGAIN)\n                printf(\"again\");\n            else if (result == -EFAULT)\n                printf(\"fault\");\n            else\n                printf(\"%d\", result);\n        } else {\n            if (sscanf(op, \"P%u\", &n) == 1) {\n                if (n < 1 || n > 200 || q.closed)\n                    return 2;\n                if (q.size < 4) {\n                    q.data[(q.head + q.size) % 4] = (unsigned char)n;\n                    ++q.size;\n                } else {\n                    ++q.dropped;\n                }\n            } else if (!strcmp(op, \"X\")) {\n                q.closed = 1;\n            } else if (strcmp(op, \"?\")) {\n                return 2;\n            }\n            printf(\".\");\n        }\n        printf(\" h=%u n=%u done=%u drop=%u ready=%u next=%d\\n\",\n               q.head, q.size, q.delivered, q.dropped, ready(&q),\n               q.size ? q.data[q.head] : 0);\n    }\n}\n",
+    "cases": [
+      [
+        "Live and final empty",
+        "? R1,0 R0,0 X ? R1,0\n",
+        "? . h=0 n=0 done=0 drop=0 ready=0 next=0\nR1,0 again h=0 n=0 done=0 drop=0 ready=0 next=0\nR0,0 0 h=0 n=0 done=0 drop=0 ready=0 next=0\nX . h=0 n=0 done=0 drop=0 ready=2 next=0\n? . h=0 n=0 done=0 drop=0 ready=2 next=0\nR1,0 0 h=0 n=0 done=0 drop=0 ready=2 next=0\n"
+      ],
+      [
+        "Full failure preserves both bytes",
+        "P11 P22 R2,2 ? R2,0 ?\n",
+        "P11 . h=0 n=1 done=0 drop=0 ready=1 next=11\nP22 . h=0 n=2 done=0 drop=0 ready=1 next=11\nR2,2 fault h=0 n=2 done=0 drop=0 ready=1 next=11\n? . h=0 n=2 done=0 drop=0 ready=1 next=11\nR2,0 2 h=2 n=0 done=2 drop=0 ready=0 next=0\n? . h=2 n=0 done=2 drop=0 ready=0 next=0\n"
+      ],
+      [
+        "Partial then close",
+        "P1 P2 P3 R3,1 X ? R3,0 ? R1,0\n",
+        "P1 . h=0 n=1 done=0 drop=0 ready=1 next=1\nP2 . h=0 n=2 done=0 drop=0 ready=1 next=1\nP3 . h=0 n=3 done=0 drop=0 ready=1 next=1\nR3,1 2 h=2 n=1 done=2 drop=0 ready=1 next=3\nX . h=2 n=1 done=2 drop=0 ready=3 next=3\n? . h=2 n=1 done=2 drop=0 ready=3 next=3\nR3,0 1 h=3 n=0 done=3 drop=0 ready=2 next=0\n? . h=3 n=0 done=3 drop=0 ready=2 next=0\nR1,0 0 h=3 n=0 done=3 drop=0 ready=2 next=0\n"
+      ],
+      [
+        "One copied out of two staged",
+        "P200 P102 R7,1 ? R6,0 ?\n",
+        "P200 . h=0 n=1 done=0 drop=0 ready=1 next=200\nP102 . h=0 n=2 done=0 drop=0 ready=1 next=200\nR7,1 1 h=1 n=1 done=1 drop=0 ready=1 next=102\n? . h=1 n=1 done=1 drop=0 ready=1 next=102\nR6,0 1 h=2 n=0 done=2 drop=0 ready=0 next=0\n? . h=2 n=0 done=2 drop=0 ready=0 next=0\n"
+      ],
+      [
+        "Drop newest and wrap",
+        "P7 P8 P9 P10 P11 R4,2 P12 P13 P14 R3,3 R3,1 R2,0\n",
+        "P7 . h=0 n=1 done=0 drop=0 ready=1 next=7\nP8 . h=0 n=2 done=0 drop=0 ready=1 next=7\nP9 . h=0 n=3 done=0 drop=0 ready=1 next=7\nP10 . h=0 n=4 done=0 drop=0 ready=1 next=7\nP11 . h=0 n=4 done=0 drop=1 ready=1 next=7\nR4,2 2 h=2 n=2 done=2 drop=1 ready=1 next=9\nP12 . h=2 n=3 done=2 drop=1 ready=1 next=9\nP13 . h=2 n=4 done=2 drop=1 ready=1 next=9\nP14 . h=2 n=4 done=2 drop=2 ready=1 next=9\nR3,3 fault h=2 n=4 done=2 drop=2 ready=1 next=9\nR3,1 2 h=0 n=2 done=4 drop=2 ready=1 next=12\nR2,0 2 h=2 n=0 done=6 drop=2 ready=0 next=0\n"
+      ],
+      [
+        "A test repeated after shutdown",
+        "P4 X ? R0,0 R1,1 ? R1,0 R1,0 ?\n",
+        "P4 . h=0 n=1 done=0 drop=0 ready=1 next=4\nX . h=0 n=1 done=0 drop=0 ready=3 next=4\n? . h=0 n=1 done=0 drop=0 ready=3 next=4\nR0,0 0 h=0 n=1 done=0 drop=0 ready=3 next=4\nR1,1 fault h=0 n=1 done=0 drop=0 ready=3 next=4\n? . h=0 n=1 done=0 drop=0 ready=3 next=4\nR1,0 1 h=1 n=0 done=1 drop=0 ready=2 next=0\nR1,0 0 h=1 n=0 done=1 drop=0 ready=2 next=0\n? . h=1 n=0 done=1 drop=0 ready=2 next=0\n"
+      ],
+      [
+        "A client keeps requesting too much",
+        "P3 R200,0 P4 P5 R200,2 R200,0 R200,0\n",
+        "P3 . h=0 n=1 done=0 drop=0 ready=1 next=3\nR200,0 1 h=1 n=0 done=1 drop=0 ready=0 next=0\nP4 . h=1 n=1 done=1 drop=0 ready=1 next=4\nP5 . h=1 n=2 done=1 drop=0 ready=1 next=4\nR200,2 fault h=1 n=2 done=1 drop=0 ready=1 next=4\nR200,0 2 h=3 n=0 done=3 drop=0 ready=0 next=0\nR200,0 again h=3 n=0 done=3 drop=0 ready=0 next=0\n"
+      ],
+      [
+        "A split across the physical end",
+        "P1 P2 P3 P4 R3,0 P5 P6 P7 R3,1 R1,0 R1,0 ?\n",
+        "P1 . h=0 n=1 done=0 drop=0 ready=1 next=1\nP2 . h=0 n=2 done=0 drop=0 ready=1 next=1\nP3 . h=0 n=3 done=0 drop=0 ready=1 next=1\nP4 . h=0 n=4 done=0 drop=0 ready=1 next=1\nR3,0 3 h=3 n=1 done=3 drop=0 ready=1 next=4\nP5 . h=3 n=2 done=3 drop=0 ready=1 next=4\nP6 . h=3 n=3 done=3 drop=0 ready=1 next=4\nP7 . h=3 n=4 done=3 drop=0 ready=1 next=4\nR3,1 2 h=1 n=2 done=5 drop=0 ready=1 next=6\nR1,0 1 h=2 n=1 done=6 drop=0 ready=1 next=7\nR1,0 1 h=3 n=0 done=7 drop=0 ready=0 next=0\n? . h=3 n=0 done=7 drop=0 ready=0 next=0\n"
+      ]
+    ],
+    "examples": [
+      [
+        "Partial then close",
+        "P1 P2 P3 R3,1 X ? R3,0 ? R1,0\n",
+        "P1 . h=0 n=1 done=0 drop=0 ready=1 next=1\nP2 . h=0 n=2 done=0 drop=0 ready=1 next=1\nP3 . h=0 n=3 done=0 drop=0 ready=1 next=1\nR3,1 2 h=2 n=1 done=2 drop=0 ready=1 next=3\nX . h=2 n=1 done=2 drop=0 ready=3 next=3\n? . h=2 n=1 done=2 drop=0 ready=3 next=3\nR3,0 1 h=3 n=0 done=3 drop=0 ready=2 next=0\n? . h=3 n=0 done=3 drop=0 ready=2 next=0\nR1,0 0 h=3 n=0 done=3 drop=0 ready=2 next=0\n"
+      ]
+    ],
+    "hints": [
+      "Try a request for seven bytes with only two queued. How many could possibly have reached the caller?",
+      "Separate the number requested from the number staged. Only the staged bytes participated in the copy.",
+      "Shutdown prevents new arrivals. The reader can still own bytes that arrived earlier."
+    ],
+    "explain": "If a read requests seven bytes, two are staged and one is uncopied, only one byte crossed the boundary. Advance exactly one. A closed subscription with bytes left returns mask 3. The next successful drain changes it to 2.",
+    "evidence": {
+      "L131.3": [
+        "implementation"
+      ]
+    }
+  },
+  {
+    "id": "feed-stream",
+    "kind": "code",
+    "type": "Function",
+    "title": "Preserve the valid prefix",
+    "skill": "H127.3",
+    "lecture": "H127",
+    "difficulty": "Advanced",
+    "minutes": 45,
+    "privateChecks": true,
+    "prompt": "Build the state machine behind a TCP feed, one byte at a time. The supplied <stdint.h> types and struct feed { uint32_t expected; uint16_t balance[64]; uint8_t buf[9]; unsigned used; int failed; } start zeroed. You write ingest and finish. The driver handles I/O. No sockets or threads here.\n\nEach frame has nine bytes. Integers are unsigned little-endian. Bytes 0–3 hold a sequence, 4–5 a channel, 6 a kind and 7–8 units. Buffer until complete. Return 0 on a partial frame. Do not modify the reply or balances early. At completion check sequence first. A mismatch sets failed=1, returns −1, writes no reply and permanently freezes expected and balances. Every later ingest returns −1 without a reply. Otherwise consume the frame, reset used and advance expected once, including on business rejection. There is no sequence wrap in these runs.\n\nAccept channels 0–63, kinds 1 (add) and 2 (remove), including zero units, only if the resulting balance fits 0–65535. Reject all other updates without changing any balance. Return 1 for either decision and write a seven-byte reply, little-endian sequence (4 bytes), status (0 accepted or 1 rejected) and new balance (2 bytes, zero on rejection). At EOF finish returns −1 for a sequence fault, −2 for a partial frame or 0 at a clean boundary.\n\nTry “00 00 00 00 01 00 01 02 01”. The driver ingests hex bytes until EOF and prints replies, the first gap’s byte offset if any, EOF status, expected sequence and nonzero balances. Early output and post-gap recovery are errors. Reuse the parser behind your service after checking it here.",
+    "starter": "int ingest(struct feed *f, uint8_t byte, uint8_t reply[7])\n{\n}\n\nint finish(const struct feed *f)\n{\n}\n",
+    "prelude": "#include <stdint.h>\nstruct feed {\n    uint32_t expected;\n    uint16_t balance[64];\n    uint8_t buf[9];\n    unsigned used;\n    int failed;\n};\n",
+    "solution": "int ingest(struct feed *f, uint8_t byte, uint8_t reply[7])\n{\n    if (f->failed)\n        return -1;\n    f->buf[f->used++] = byte;\n    if (f->used < 9)\n        return 0;\n\n    const uint8_t *p = f->buf;\n    uint32_t sequence = 0;\n    for (int i = 0; i < 4; ++i)\n        sequence |= (uint32_t)p[i] << (8 * i);\n    if (sequence != f->expected) {\n        f->failed = 1;\n        return -1;\n    }\n    ++f->expected;\n    f->used = 0;\n\n    unsigned channel = p[4] + 256u * p[5];\n    unsigned kind = p[6];\n    int units = p[7] + 256 * p[8];\n    unsigned value = 0;\n    reply[4] = 1;\n    if (channel < 64 && (kind == 1 || kind == 2)) {\n        int next = f->balance[channel] + (kind == 1 ? units : -units);\n        if (next >= 0 && next <= 65535) {\n            f->balance[channel] = (uint16_t)next;\n            value = (unsigned)next;\n            reply[4] = 0;\n        }\n    }\n    for (int i = 0; i < 4; ++i)\n        reply[i] = p[i];\n    reply[5] = (uint8_t)value;\n    reply[6] = (uint8_t)(value >> 8);\n    return 1;\n}\n\nint finish(const struct feed *f)\n{\n    return f->failed ? -1 : f->used ? -2 : 0;\n}\n",
+    "harness": "#include <stdio.h>\n#include <string.h>\n#include <inttypes.h>\nint main(void)\n{\n    struct feed f = {0};\n    unsigned byte, bytes = 0;\n    int gap = 0;\n    while (scanf(\"%x\", &byte) == 1) {\n        if (byte > 255 || bytes > 1000)\n            return 2;\n        struct feed before = f;\n        uint8_t reply[7], guard[7];\n        memset(guard, 0xab, sizeof guard);\n        memcpy(reply, guard, sizeof reply);\n        int rc = ingest(&f, (uint8_t)byte, reply);\n        ++bytes;\n        if (rc != 1 && (memcmp(reply, guard, 7) ||\n                        memcmp(before.balance, f.balance, sizeof f.balance) ||\n                        before.expected != f.expected)) {\n            printf(\"state or reply changed without a decision at byte %u\\n\", bytes);\n            return 0;\n        }\n        if (gap && rc != -1) {\n            puts(\"accepted input after a gap\");\n            return 0;\n        }\n        if (rc == -1) {\n            if (!gap)\n                printf(\"gap at %u\\n\", bytes >= 9 ? bytes-9 : bytes);\n            gap = 1;\n        } else if (rc == 1) {\n            printf(\"reply \");\n            for (int i = 0; i < 7; ++i)\n                printf(\"%02x\", (unsigned)reply[i]);\n            puts(\"\");\n        } else if (rc != 0) {\n            puts(\"unknown return code\");\n            return 0;\n        }\n        if (f.failed != gap || (!gap && f.used != bytes % 9) ||\n            (!gap && rc != (bytes % 9 == 0)) ||\n            (gap && bytes % 9 != 0 && !before.failed)) {\n            printf(\"invalid frame state at byte %u\\n\", bytes);\n            return 0;\n        }\n    }\n    int end = finish(&f);\n    printf(\"end %s expected=%\" PRIu32, end == -1 ? \"gap\" : end == -2 ? \"partial\" :\n           end == 0 ? \"ok\" : \"unknown\", f.expected);\n    for (unsigned i = 0; i < 64; ++i)\n        if (f.balance[i])\n            printf(\" %u=%u\", i, (unsigned)f.balance[i]);\n    puts(\"\");\n}\n",
+    "cases": [
+      [
+        "Nothing arrived",
+        "\n",
+        "end ok expected=0\n"
+      ],
+      [
+        "A complete frame",
+        "00 00 00 00 01 00 01 02 01\n",
+        "reply 00000000000201\nend ok expected=1 1=258\n"
+      ],
+      [
+        "Over-limit removal and recovery",
+        "00 00 00 00 00 00 02 01 00 01 00 00 00 00 00 01 01 02 02 00 00 00 00 00 02 01 02\n",
+        "reply 00000000010000\nreply 01000000000102\nreply 02000000000000\nend ok expected=3\n"
+      ],
+      [
+        "Check before narrowing",
+        "00 00 00 00 3f 00 01 ff ff 01 00 00 00 3f 00 01 01 00 02 00 00 00 3f 00 02 01 00 03 00 00 00 3f 00 01 01 00\n",
+        "reply 0000000000ffff\nreply 01000000010000\nreply 0200000000feff\nreply 0300000000ffff\nend ok expected=4 63=65535\n"
+      ],
+      [
+        "Unrelated channels and zero units",
+        "00 00 00 00 01 00 01 00 00 01 00 00 00 02 00 02 00 00 02 00 00 00 00 00 01 01 01 03 00 00 00 02 00 01 03 00 04 00 00 00 00 00 02 fa 00\n",
+        "reply 00000000000000\nreply 01000000000000\nreply 02000000000101\nreply 03000000000300\nreply 04000000000700\nend ok expected=5 0=7 2=3\n"
+      ],
+      [
+        "Reject the channel before indexing",
+        "00 00 00 00 40 00 01 01 00 01 00 00 00 00 01 02 00 00 02 00 00 00 ff ff 01 00 00 03 00 00 00 00 00 01 01 00\n",
+        "reply 00000000010000\nreply 01000000010000\nreply 02000000010000\nreply 03000000000100\nend ok expected=4 0=1\n"
+      ],
+      [
+        "Reject the kind independently",
+        "00 00 00 00 02 00 01 0c 00 01 00 00 00 02 00 00 00 00 02 00 00 00 02 00 03 01 00 03 00 00 00 02 00 ff 00 00 04 00 00 00 02 00 02 0a 00\n",
+        "reply 00000000000c00\nreply 01000000010000\nreply 02000000010000\nreply 03000000010000\nreply 04000000000200\nend ok expected=5 2=2\n"
+      ],
+      [
+        "Missing sequence followed by an apparently valid suffix",
+        "00 00 00 00 01 00 01 64 00 02 00 00 00 01 00 01 64 00 01 00 00 00 01 00 01 64 00\n",
+        "reply 00000000006400\ngap at 9\nend gap expected=1 1=100\n"
+      ],
+      [
+        "A duplicate is a stream fault",
+        "00 00 00 00 0b 00 01 07 00 01 00 00 00 0b 00 02 02 00 01 00 00 00 0b 00 01 14 00 02 00 00 00 0b 00 02 01 00\n",
+        "reply 00000000000700\nreply 01000000000500\ngap at 18\nend gap expected=2 11=5\n"
+      ],
+      [
+        "Use all four sequence bytes",
+        "00 00 00 01 01 00 01 06 00 00 00 00 00 01 00 01 05 00\n",
+        "gap at 0\nend gap expected=0\n"
+      ],
+      [
+        "EOF before the units field",
+        "00 00 00 00 03 00 01 d2 04 01 00 00 00 03 00 02\n",
+        "reply 0000000000d204\nend partial expected=1 3=1234\n"
+      ],
+      [
+        "Lone trailing byte",
+        "00\n",
+        "end partial expected=0\n"
+      ],
+      [
+        "A nearly complete frame",
+        "00 00 00 00 09 00 01 63 00 01 00 00 00 09 00 02 02\n",
+        "reply 00000000006300\nend partial expected=1 9=99\n"
+      ]
+    ],
+    "examples": [
+      [
+        "A complete frame",
+        "00 00 00 00 01 00 01 02 01\n",
+        "reply 00000000000201\nend ok expected=1 1=258\n"
+      ]
+    ],
+    "hints": [
+      "Separate ‘need more bytes’, ‘malformed stream’ and ‘well-formed rejection’. Which of these consumes a sequence number?",
+      "Draw a line before the first mutation to a balance. Has the full sequence already matched? Have you checked the channel before indexing?",
+      "The largest legal sum of two input values is 131070. Do your checks before narrowing back to 16 bits."
+    ],
+    "explain": "An invalid kind still takes a place in the stream and gets a reply. A gap ends the stream permanently. Keeping both outcomes distinct prevents a later well-formed frame from quietly repairing a missing earlier update.",
+    "evidence": {
+      "H127.2": [
+        "implementation"
+      ],
+      "H127.3": [
         "implementation"
       ]
     }

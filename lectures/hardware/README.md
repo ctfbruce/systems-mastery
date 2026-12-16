@@ -1,6 +1,6 @@
 # Hardware and systems programming · The lecture shelf
 
-Start at [H101](H101.md) with two index cards. Try [H116](H116.md) if you already know C atomics and want a taste of a later lab. These 27 authored chapters cover the 194 subskills of the [hardware syllabus](../../syllabi/hardware.md). The live learning app, automated grading and measured learner times are separate work. Use [the skill map](../../skill-map.html) for the wider route and [the supplementary labs](../../labs/hardware.md) for longer projects.
+Start at [H101](H101.md) with two index cards. Try [H116](H116.md) if you already know C atomics and want a taste of a later lab. These 27 authored chapters cover the 194 subskills of the [hardware syllabus](../../syllabi/hardware.md). The app includes selected executable checkpoints. Timing studies, concurrency arguments and live service work still need your own evidence. Use [the skill map](../../skill-map.html) for the wider route and [the supplementary labs](../../labs/hardware.md) for longer projects.
 
 ## One way through a lecture
 
@@ -17,6 +17,17 @@ Start at [H101](H101.md) with two index cards. Try [H116](H116.md) if you alread
 - H117's publication proof becomes H120's ring. H122's byte cursor becomes H123's parser. H124–H126 give you the machinery to defend H127 under load.
 
 Use small bounded allocations, cap tests with a deadline and run network tasks only on your own loopback endpoints. No board, kernel build or administrator privileges are needed. H104's worked assembly targets x86-64 System V. H116's C layout uses 64-byte model lines and eight-byte lock-free atomics.
+
+## Know what you have proved
+
+| Milestone | First reproducible check | Still open after it passes |
+|---|---|---|
+| H103 → H106 → H107 | Pass **One step, no half-written stores**. Reuse your interpreter to compare every retired PC, write and fault while independently delaying the memory reply. | The interpreter grade checks one instruction at a time. Compare the scheduler separately, including squashes and late completions. |
+| H109 → H116 → H117 | Count cache lines for a fixed address trace, draw ownership transitions, then test the two publication edges of the mailbox. | Address arithmetic cannot establish a protocol or rule out every bad interleaving. Keep the proof beside the stress log. |
+| H112 → H119 | Preserve a scalar kernel, compare every output including border cells, then alter one placement or loop choice. | An assembly listing can establish which instructions were emitted. A timed, validated workload is needed for any performance claim. |
+| H122 → H127 | Pass **Preserve the valid prefix**. Save the parser, the first bad input and the expected reply bytes. Replay the same bytes through your loopback server. | The editor checks stream state in memory. The full pipeline, storage bound and latency comparison are separate milestones. |
+
+If you have only one sitting, finish a single check and keep a runnable command. When you return, change one constraint **before** looking up the previous solution. A good record of a failed hypothesis is worth far more than a graph of one lucky run.
 
 ## Coverage
 

@@ -19,9 +19,24 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 
 **Keep it sharp.** Give the surprise round to a friend without the title, or cover the page above it. Start with a blank scratchpad. Record time to first **correct explanation**, whether you needed a hint and whether your experiment could distinguish a competing explanation. Revisit a missed idea tomorrow with changed numbers or a different program. Revisit a clean solve later in an unfamiliar setting. Lab time, setup delays and compilation are separate from recall time.
 
+## Which machine do I need?
+
+The app supplies isolated compiler checks and a small command-line guest. Later chapters also describe **separate lab environments**. The course does not install an operating system, create lab users, hand out an ext4 image or provide a full kernel development VM. The following table tells you which results you can get today. For the longer projects, finish one checkpoint per sitting.
+
+| Route | Check before starting | A useful result without that environment |
+|---|---|---|
+| L103–104, L110 | Disposable guest with distinct ordinary users and group memberships. For ACLs check the tools and scratch filesystem. For services confirm systemd runs as PID 1. | Predict every row of the directory/ACL tests or the four service trials. State one observation that would contradict your prediction. |
+| L106–112 | The L106 editor uses real file descriptors inside private scratch. The standalone probes also use procfs, child processes, sockets and threads. PTY and tracing variations need a guest. | Run the descriptor editor tests. For each unavailable experiment draw the handles or synchronization edges and mark the missing observation. |
+| L113 | An isolated build VM with source at v6.12, an x86-64 static toolchain and QEMU. The inner diskless guest runs a tiny init. | Compare the two archive manifests and identify the earliest failing step. |
+| L114–124, L131–132 | A separate full guest with matching kernel build output. Check trace event formats, module policy, test framework and CPU count for the chosen experiment. | Work the supplied event ledgers or allocator models. L131 has a graded user-copy model. It cannot prove kernel synchronization. |
+| L125–130 | Private scratch filesystems and cloned image files for the relevant guest labs. Check the declared layout and features before interpreting any bytes. | Run the standalone directory, completion or extent model. Keep unmeasured durability and recovery claims open. |
+| L133–137 | Private network topology, delegated guest control groups or nested virtualization as the chosen lab requires. The KVM monitor needs a lab that exposes KVM. | Reconstruct the route, exit ledger or one bottleneck using the printed data. Change one event and check your diagnosis again. |
+
+For a live run save the snapshot identifier, guest kernel release, source revision and build configuration where applicable, one exact command, a finite timeout and the smallest input with its expected result. First run a known-good control. If the control fails, record a setup problem before diagnosing your implementation. For a paper run label your result **predicted**. Keep the executable checkpoint, the guest observation and the explanation separate.
+
 ## Verification notes
 
-These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
+The library displays these lecture sources. The checks below run independently of the app and learner progress. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
 - Run `python3 verify.py` for structure, local links and the 260 subskill mappings against the course map. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
 - Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125, L127, L128, L131, L132 and L134 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring. L128 exercises a synthetic extent-tree fragment, excluding full image recovery. L131 and L132 check in-memory models of a bounded byte stream and split virtqueue. L134 checks 512 partitions of a ten-byte stream without opening a network socket.
