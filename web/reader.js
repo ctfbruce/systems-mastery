@@ -59,10 +59,10 @@ function lectureBody(raw){
 }
 function checkBox(q){
  const code=['code','shell'].includes(q.kind);
- return `<section class="inlineCheck" data-id="${q.id}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
+ return `<section class="inlineCheck" data-id="${q.id}" data-key="${q.key}" data-copy="${q.copy||''}" data-revision="${q.revision||0}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
  ${md(q.prompt)}
  ${q.harness?'<details><summary>Test driver</summary><pre>'+esc(q.harness)+'</pre></details>':''}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
- <div class="actions">${button('inlineTest/'+q.id,'Submit code','primary')}${button('fresh/'+q.id,'Full editor')}</div>`:
+ <div class="actions">${button('inlineTest/'+q.id,'Submit code','primary')}${button('fullInline/'+q.id,'Full editor')}<small class="inlineState">${q.copy?'Saved locally':''}</small></div>`:
  q.choices.map((c,i)=>button('inlineTest/'+q.id+'/'+i,inline(c),'btn')).join(' ')}
  <div role="status"></div></section>`;
 }
@@ -138,6 +138,15 @@ mounts.lecture=()=>{
  else article.section=chapter[0]?.dataset.key||'';
  tableOfContents();readChange();
  $('#readingNotes').oninput=readChange;
+ for(const field of $$('.inlineCheck textarea')){
+  const box=field.closest('.inlineCheck');
+  field.oninput=()=>{
+   box.unsaved=true;
+   box.querySelector('.inlineState').textContent='Saving…';
+   clearTimeout(box.debounce);
+   box.debounce=setTimeout(()=>syncInline(box).catch(e=>toast(e.message)),450);
+  };
+ }
  const track=()=>{
   const h=chapter.filter(h=>h.getBoundingClientRect().top<170).at(-1)||chapter[0];
   if(h&&article.section!==h.dataset.key){article.section=h.dataset.key;tableOfContents();readChange()}
@@ -145,11 +154,32 @@ mounts.lecture=()=>{
  addEventListener('scroll',track,{passive:true});
  document.addEventListener('visibilitychange',readTime);
  leaveView=async()=>{
+  for(const box of $$('.inlineCheck'))if(box.unsaved||box.pending)await syncInline(box);
   readChange();await saveReading();
   removeEventListener('scroll',track);document.removeEventListener('visibilitychange',readTime);
  };
 };
-window.addEventListener('beforeunload',e=>{if(readingDirty||readPending){e.preventDefault();e.returnValue=true}});
+async function syncInline(box){
+ clearTimeout(box.debounce);
+ if(box.pending)await box.pending;
+ if(box.dataset.copy&&!box.unsaved)return;
+ const label=box.querySelector('.inlineState');
+ const state=box.dataset;
+ box.pending=(async()=>{
+  if(!state.copy)state.copy=(await api('begin',{id:state.id,inline:state.key})).id;
+  while(box.unsaved){
+   const source=box.querySelector('textarea').value;
+   const r=await api('draft',{op:'save',draft:+state.copy,revision:+state.revision,source});
+   state.revision=r.revision;
+   box.unsaved=box.querySelector('textarea').value!==source;
+  }
+  if(label)label.textContent='Saved locally';
+ })();
+ try{await box.pending}
+ catch(e){if(label)label.textContent='Unsaved · copy before reloading';throw e}
+ finally{box.pending=null}
+}
+window.addEventListener('beforeunload',e=>{if(readingDirty||readPending||$$('.inlineCheck').some(b=>b.pending||b.unsaved)){e.preventDefault();e.returnValue=true}});
 Object.assign(actionHandlers,{
  section:id=>chapter[+id].scrollIntoView(),traceJump:()=>$('.trace').scrollIntoView(),
  bookmark:id=>{
@@ -161,15 +191,24 @@ Object.assign(actionHandlers,{
  copyNotes:()=>saveBlob(article.topic+'.md',$('#readingNotes').value),
  example:async id=>{const r=await api('example/'+id);show(id,id==='README.md'?lectureBody(r.body):'<pre>'+esc(r.body)+'</pre>')},
  finishSection:async()=>{readChange();await saveReading();toast('Reading position saved.');$('#endOffer').innerHTML='';await suggest($('#endOffer'))},
+ fullInline:async id=>{
+  const box=$('.inlineCheck[data-id="'+id+'"]');
+  await syncInline(box);
+  location.hash='draft/'+box.dataset.copy;
+ },
  inlineTest:async(id,action)=>{
   const box=$('.inlineCheck[data-id="'+id+'"]'),target=box.querySelector('[role=status]');
   const code=box.querySelector('textarea');
-  if(!box.dataset.copy)box.dataset.copy=(await api('begin',{id})).id;
+  if(code)code.readOnly=true;
+  let r;
+  try{
+   await syncInline(box);
+   target.textContent='Checking…';
+   const draft=+box.dataset.copy;
+   r=await api('draft',{op:'submit',draft,revision:+box.dataset.revision,choice:+action.split('/')[2]});
+   box.dataset.revision=r.revision;
+  }finally{if(code)code.readOnly=false}
   const draft=+box.dataset.copy;
-  let revision=(await api('draft/'+draft)).revision;
-  if(code)revision=(await api('draft',{op:'save',draft,revision,source:code.value})).revision;
-  target.textContent='Checking…';
-  const r=await api('draft',{op:'submit',draft,revision,choice:+action.split('/')[2]});
   target.innerHTML=feedback(r.outcome)+(r.done?md(r.explain):'')+link('draft/'+draft,'Open this copy '+icon('arrow'),'subtle');
   if(r.done)box.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
  }

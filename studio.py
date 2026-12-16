@@ -56,8 +56,17 @@ def begin(course,p):
         db.execute('BEGIN IMMEDIATE')
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
+        if p.get('inline'):
+            if not task.get('lecture') or task['kind'] not in ('code','shell','quiz'):
+                raise Problem('This exercise has no inline editor.')
+            if p['inline']!=key:
+                raise Conflict('This exercise changed. Copy your draft before reloading the lecture.')
+            existing=db.execute("SELECT id FROM drafts WHERE definition=? AND kind='inline' AND closed=0",
+                                (key,)).fetchone()
+            if existing:
+                raise Conflict('Another tab started this exercise. Copy your text and reload.')
         cur=db.execute("""INSERT INTO drafts(exercise,definition,born,kind,source,blind,timer)
-            VALUES(?,?,?,?,?,?,?)""",(task['id'],key,stamp(),task['kind'],source,
+            VALUES(?,?,?,?,?,?,?)""",(task['id'],key,stamp(),'inline' if p.get('inline') else task['kind'],source,
                                       int(bool(p.get('blind') or timer)),timer))
         return dict(id=cur.lastrowid)
 

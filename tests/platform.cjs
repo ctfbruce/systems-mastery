@@ -70,7 +70,11 @@ let browser,page;
    await act('bookmark/1');await act('saveNotes');
    await p.reload();await wait('.trace');assert.equal(await p.inputValue('#readingNotes'),'Check the empty route.');
    await act('inlineTest/step-six/1');await wait('.inlineCheck .good');
-   await p.fill('[data-id=step-count] textarea',sol['step-count']);await act('inlineTest/step-count');
+   await p.fill('[data-id=step-count] textarea',sol['step-count']);
+   await p.locator('[data-id=step-count] .inlineState').filter({hasText:'Saved locally'}).waitFor();
+   await p.reload();await wait('[data-id=step-count] textarea');
+   assert.equal(await p.inputValue('[data-id=step-count] textarea'),sol['step-count']);
+   await act('inlineTest/step-count');
    await wait('[data-id=step-count] .good');
   }else if(id==='L106'){
    await p.fill('[name=ops]','a b c');await p.click('[data-step=last]');assert.match(await p.innerText('.traceState'),/output ABA/);
@@ -78,6 +82,12 @@ let browser,page;
    await p.selectOption('[name=layout]','split');await p.click('[data-step=last]');assert.match(await p.innerText('.traceState'),/0 invalidations/);
   }
  }
+ await go('lecture/C111','[data-id="two-objects"] textarea');
+ await act('example/Makefile');await wait('dialog pre');await act('dismiss');
+ await p.fill('[data-id="two-objects"] textarea','echo draft');await act('fullInline/two-objects');
+ await wait('#code');assert.equal(await p.inputValue('#code'),'echo draft');
+ await go('lecture/L106','[data-action="example/README.md"]');
+ await act('example/README.md');await wait('dialog h1');await act('dismiss');
  if(process.env.SM_ALL_LECTURES){
   const library=await (await p.request.get(base+'api/library')).json();
   for(const k of Object.keys(library.items)){

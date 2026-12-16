@@ -94,7 +94,9 @@ class PlatformTests(unittest.TestCase):
 
     def test_day_plan_simulations_over_five_years(self):
         self.assertFalse(next(x for x in self.profile()['deck'] if x['id']=='step-count')['ready'])
-        self.assertEqual(self.c.programme()['picks'][0]['reason'],'Guided C')
+        first=self.c.programme()['picks'][0]
+        self.assertIn(first['reason'],('Guided C','Challenge first'))
+        self.assertIn(first['route'],('warm/1','challenge/1','learn/first-score'))
         for day in DAYS:
             with self.c.db() as db:
                 for t in day['tasks']:

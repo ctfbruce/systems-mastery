@@ -2,7 +2,7 @@
 import json
 import re
 from pathlib import Path
-from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path
+from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path, freeze
 from training import CATALOGUE, Problem, Conflict, stamp
 import studio
 
@@ -27,11 +27,19 @@ def article(course,k):
         raise Problem('Lecture unavailable.')
     with course.db() as db:
         r=db.execute("SELECT * FROM reading WHERE topic=?",(k,)).fetchone()
+        drafts={x['definition']:x for x in db.execute(
+            "SELECT definition,id,revision,source FROM drafts WHERE kind='inline' AND closed=0")}
     checks=[]
     for t in CATALOGUE.values():
         if t.get('lecture')!=k:
             continue
-        checks.append({a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes') if a in t})
+        check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes') if a in t}
+        key,_=freeze(t)
+        check['key']=key
+        if key in drafts:
+            d=drafts[key]
+            check.update(copy=d['id'],revision=d['revision'],starter=d['source'])
+        checks.append(check)
     return dict(topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
                 requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
                 checks=checks,section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],

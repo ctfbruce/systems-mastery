@@ -251,7 +251,7 @@ Object.assign(actionHandlers,{
  prefs:async()=>{
   if(!$('#budget').reportValidity())return;
   await api('prefs',{frequency:$('#frequency').value,priority:$('#priority').value,budget:+$('#budget').value});
-  dismiss();await refresh();
+  await refresh();dismiss();
   if($('.dayPlan'))$('.dayPlan').outerHTML=dayPlan(data.plan);
   toast('Your schedule is updated.');
  }

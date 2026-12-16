@@ -200,6 +200,7 @@ def profile(course,db,catalogue):
             return k in ready and all(unlocked(x) for x in TOPICS[k]['requires'])
         return any(r['counted'] and r['ok'] and not r['assisted'] and
                    r['version']==catalogue[k]['version'] for r in recent[k])
+    discover=[k for k in TOPICS if all(unlocked(q) for q in TOPICS[k]['requires'])]
     weak=pending_repairs(db,rows)
     from isolation import guest_ready
     vm_ready=guest_ready()
@@ -265,7 +266,7 @@ def profile(course,db,catalogue):
             needed=requested,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
     return dict(deck=deck,rows=rows,state=state,settings=prefs_now,spent=spent,done=done,active=active,
-                ready=[k for k in TOPICS if all(unlocked(q) for q in TOPICS[k]['requires'])])
+                ready=discover)
 
 
 def programme(course,db,catalogue,session):
