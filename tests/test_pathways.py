@@ -398,12 +398,21 @@ class RecognitionTests(Profile):
         self.assertIsNone(retry["prediction"])
         self.choose(self.change("predict", id=retry["id"], text="Changed approach"), True)
         card = {"id": "fixture"}
-        for streak, interval in enumerate((1, 3, 7, 21, 60, 60)):
-            history = {"fixture": [{"ok": True, "day": str(self.today)} for _ in range(streak)]
-                       + [{"ok": False, "day": str(self.today)}]}
-            due = self.today + dt.timedelta(days=interval)
-            self.assertEqual(recognition.due(card, history, due), 0)
-            self.assertEqual(recognition.due(card, history, due - dt.timedelta(days=1)), -1)
+        history = {"fixture": []}
+        day = self.today
+        for interval in (1, 3, 7, 21, 60, 60):
+            for _ in range(5):
+                history["fixture"].insert(0, {"ok": True, "day": str(day)})
+                self.assertEqual(recognition.due(card, history, day), -interval)
+            cutoff = day + dt.timedelta(days=interval)
+            history["fixture"].insert(0, {"ok": True, "day": str(cutoff - dt.timedelta(days=1))})
+            self.assertEqual(recognition.due(card, history, cutoff), 0)
+            self.assertEqual(recognition.due(card, history, cutoff - dt.timedelta(days=1)), -1)
+            day = cutoff
+        # A miss, even during early extra practice, must survive same-day repairs.
+        for ok in [False, True, True, True]:
+            history["fixture"].insert(0, {"ok": ok, "day": str(day)})
+            self.assertEqual(recognition.due(card, history, day), -1)
 
     def test_mixed_topics_require_explicit_request(self):
         cards = pathways.bank("recognition")

@@ -1,5 +1,5 @@
 """One blind 90-second decision at a time. Only the selected strategy is graded."""
-from datetime import date
+from datetime import date, timedelta
 import json
 import secrets
 import time
@@ -25,13 +25,20 @@ def due(card,history,today):
     prior=history.get(card['id'],[])
     if not prior:
         return 0
-    streak=0
-    for n in prior:
-        if not n['ok']:
-            break
-        streak+=1
-    days=(today-date.fromisoformat(prior[0]['day'])).days
-    return days-[1,3,7,21,60][min(4,streak)]
+    # Reconstruct due dates from the log, including histories created before
+    # the fix. An extra drill cannot advance or defer an existing review.
+    intervals=(1,3,7,21,60)
+    stage=0
+    scheduled=None
+    for answer in reversed(prior):
+        day=date.fromisoformat(answer['day'])
+        if not answer['ok']:
+            stage=0
+            scheduled=day+timedelta(days=1)
+        elif scheduled is None or day>=scheduled:
+            scheduled=day+timedelta(days=intervals[stage])
+            stage=min(stage+1,len(intervals)-1)
+    return (today-scheduled).days
 
 
 def draw(db,course,mix):

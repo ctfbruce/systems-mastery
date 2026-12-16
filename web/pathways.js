@@ -111,7 +111,7 @@ function recognitionResult(r){
  <p>Your choice · ${inline(r.choices[r.choice])}</p>
  <h3>${inline(r.choices[r.answer])}</h3><p>${inline(r.why)}</p>
  <div class="callout">${group('Compare your reasoning')}<p>${inline(r.example)}</p></div>
- <small>Only the choice was graded. ${r.ok?'You’ll see this again at a longer interval.':'This returns for practice tomorrow.'}</small>
+ <small>Only the choice was graded. ${r.ok?'Only a correct answer on or after the due date advances your review. Extra rounds are drills.':'This returns for practice tomorrow.'}</small>
  <div class="actions">${link('map/'+r.skill,esc(r.name)+' '+icon('arrow'),'subtle')}</div>`;
 }
 function recognitionContent(r){
