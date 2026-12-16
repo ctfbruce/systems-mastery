@@ -43,3 +43,5 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C116 · Your program sent exactly the right message. Twice.](C116.md) | C113, C112 | POSIX retries and pressure control |
 | [C117 · The last passenger and the sleeping driver](C117.md) | C107, C111 | Draining queue with explicit close |
 | [C118 · Who gave you permission to write there again?](C118.md) | C117, C109 | Publication and safe ring reuse |
+| [C119 · How much memory does forgetting cost?](C119.md) | C109, C112 | Aligned arena and rollback |
+| [C120 · Your colleague changed every field](C120.md) | C114, C115 | Opaque library and linked clients |

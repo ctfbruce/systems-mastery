@@ -21,6 +21,10 @@ def run(topic, cc, candidate=None):
         raise ValueError(f"Missing C example in {topic}")
     with TemporaryDirectory(prefix="c-course-") as tmp:
         p = Path(tmp)
+        if topic == "C120":
+            api = ROOT / "examples" / topic
+            for name in ("archive.h", "client.c"):
+                (p / name).write_bytes((api / name).read_bytes())
         src = candidate.read_text() if candidate else "\n".join(blocks)
         (p / "answer.c").write_text(src + "\n")
         (p / "test.c").write_text((ROOT / "checks" / f"{topic}.c").read_text())
@@ -28,6 +32,19 @@ def run(topic, cc, candidate=None):
                "-Werror", "-pthread", "test.c", "-o", "probe"]
         subprocess.run(cmd, cwd=p, check=True, timeout=20)
         subprocess.run(["./probe"], cwd=p, stdin=subprocess.DEVNULL, timeout=6, check=True)
+        if topic == "C120":
+            # Link the actual public client in a separate translation unit.
+            jobs = [
+                [cc, "-std=c17", "-fPIC", "-c", "answer.c"],
+                ["ar", "rcs", "libarchive_demo.a", "answer.o"],
+                [cc, "client.c", "./libarchive_demo.a", "-o", "fixed"],
+                [cc, "-shared", "answer.o", "-o", "libarchive_demo.so"],
+                [cc, "client.c", "-L.", "-larchive_demo", "-Wl,-rpath,$ORIGIN",
+                 "-o", "dynamic"],
+                ["./fixed"], ["./dynamic"],
+            ]
+            for job in jobs:
+                subprocess.run(job, cwd=p, check=True, timeout=10)
     print(f"{topic} · PASS · {candidate or 'worked example'}", flush=True)
 
 
