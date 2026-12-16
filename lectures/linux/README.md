@@ -24,14 +24,14 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
 - Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
-- Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125 and L127 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring.
+- Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125, L127 and L128 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring. L128 exercises a synthetic extent-tree fragment, excluding full image recovery.
 - L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
 
 ## Route
 
 <!-- lane index -->
 
-**27 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**30 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
@@ -62,9 +62,9 @@ These are standalone lesson sources. They don't modify the app, learner state or
 | [L125 · Mounts and the virtual filesystem](L125.md) | L104, L106, L114 | 1. Read a mount tree · 2. Cover a directory · 3. Compare a bind mount · 4. Walk the lookup code · 5. Separate VFS objects · 6. Inspect a negative lookup · 7. Implement a directory walker |
 | [L126 · Page cache, writeback and block requests](L126.md) | L125, L120 | 1. Measure cache residency · 2. Find readahead · 3. Trace dirty data · 4. Track block work · 5. Compare sync policies · 6. Check direct I/O · 7. Calculate queue depth |
 | [L127 · Asynchronous files and completion ownership](L127.md) | L126 | 1. Separate two choices · 2. Track ring ownership · 3. Tag each operation · 4. Handle partial results · 5. Bound outstanding work · 6. Race cancellation · 7. Drain on shutdown · 8. Compare equal work |
-| L128 · Read an ext4 image by hand | L102, L113, C113 | Planned |
-| L129 · Journaling and interrupted updates | L126, L128 | Planned |
-| L130 · Temporary files, overlays and snapshots | L129 | Planned |
+| [L128 · Read an ext4 image by hand](L128.md) | L102, L113, C113 | 1. Read a superblock · 2. Locate a block group · 3. Decode an inode · 4. Walk directory records · 5. Follow extents · 6. Read allocation bitmaps · 7. Reject unsupported layouts |
+| [L129 · Journaling and interrupted updates](L129.md) | L126, L128 | 1. Draw an update · 2. Read a transaction · 3. Follow a sync request · 4. Order an application save · 5. Make recovery reproducible · 6. Inspect replay · 7. Validate recovered state |
+| [L130 · Temporary files, overlays and snapshots](L130.md) | L129 | 1. Bound a tmpfs · 2. Compare lifetimes · 3. Assemble an overlay · 4. Observe copy-up · 5. Explain whiteouts · 6. Take a snapshot · 7. Test the snapshot boundary |
 | L131 · Write a pollable kernel device | L125, L123 | Planned |
 | L132 · Interrupts, DMA and virtqueues | L131, L126 | Planned |
 | L133 · From a service name to a connected socket | L108, L114 | Planned |
