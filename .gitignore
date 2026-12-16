@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 *.sqlite3*
 .venv/
+.env
+.env.*
+node_modules/
+/work/

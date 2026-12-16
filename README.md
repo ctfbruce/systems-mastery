@@ -16,6 +16,18 @@ The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubb
 
 ![Today, with the first C exercise and the week overview](web/preview.png)
 
+## After the first session
+
+**Today** offers an adaptive programme alongside the week. Set your time budget, subject priority and surprise frequency in **Local profile**. Check the same recommendations at the terminal with `./mastery plan`.
+
+- **Skill map** opens the four curricula and the searchable lecture reader. Try [rolling state](http://127.0.0.1:8731/#lecture/A119), [open descriptions](http://127.0.0.1:8731/#lecture/L106) or [cache coherence](http://127.0.0.1:8731/#lecture/H116).
+- **Practice** makes independent copies of exercises for clean starts, blind challenges and timed attempts. Course files stay in place.
+- **Review** combines short recall with practical returns. Missed dates never require clearing a whole backlog.
+- **Interview** defaults to a clearly labelled scripted rehearsal. A live two-person panel requires a configured model, server credentials and explicit consent before sending material. Ordinary training stays local.
+- **Evolution** shows evidence by subject, skill and dimension. Open your previous submissions, notes and monthly reports there. Self-checks and map marks stay separate from verified results.
+
+The [platform guide](docs/platform.md) covers content authoring, assessment, local backups, disposable Linux guests and optional interview providers. To upgrade, close editors, stop the old server, run `./mastery backup /path/to/new-backup` and restart with `./mastery`. The backup command copies the existing profile before opening the course. A restore always uses a new directory.
+
 ## The daily routine
 
 Aim for **three hours**. Allow 10 minutes for recall and a prediction, 150 minutes for guided tasks and independent C workshops, 10 minutes for a break and 10 minutes for a debrief. A day ends when you choose. The next session opens when the guided tasks pass. Missing a date adds no new coursework.
@@ -38,9 +50,9 @@ The plan learns separate estimates for guided tasks and workshops from completed
 
 **Run checks** (Ctrl+Enter) shows compiler diagnostics or the first mismatch. **Submit** records a pass and unlocks the next task. Expand a case to inspect the input and both outputs. Checks compare lines after trimming leading and trailing whitespace. The app cannot judge naming, code structure or whether you ran the suggested terminal commands.
 
-After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **History** for recent submissions, diagnostics and debriefs.
+After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **Evolution → Submission history & notes** for submissions, diagnostics and debriefs.
 
-Four recall questions become due the morning after each completed session. Correct answers space them out to 3, 7, 21 and then 60 days. A miss brings that question back tomorrow. A round shows at most eight. **Map review** keeps a separate queue of your own self-assessments.
+Four recall questions become due the morning after each completed session. A clean streak spaces them out to 3, 7, 21 and then 60 days. A miss brings a question back tomorrow and can shorten later gaps based on estimated memory stability. A round shows at most eight. **Map review** keeps a separate queue of your own self-assessments.
 
 ## Use your own editor
 
@@ -77,9 +89,12 @@ The first seven sessions have complete lessons and automatic grading. [Weeks 2�
 
 ```sh
 python3 -B -m unittest discover -s tests -v
+./mastery validate --grade
+node tests/traces.cjs
+SM_ALL_LECTURES=1 node tests/platform.cjs
 python3 -B map/build.py
 ```
 
-The tests compile the worked programs and the starters, check resource limits, exercise the CLI and HTTP API, and advance a temporary learner’s calendar. To walk the week through a real browser, use `node tests/browser.cjs` and `SM_NEGATIVE=1 node tests/browser.cjs` plus `SM_WORKSHOPS=1 node tests/browser.cjs` with Playwright and Chromium available. These optional tests accept `CHROMIUM_PATH` for an existing browser executable.
+The tests compile the worked programs and the starters, check resource limits, exercise the CLI and HTTP API, and advance a temporary learner’s calendar. To walk the week through a real browser, use `node tests/browser.cjs` and `SM_NEGATIVE=1 node tests/browser.cjs` plus `SM_WORKSHOPS=1 node tests/browser.cjs` with Playwright and Chromium available. The platform journey uses the same dependencies. These optional browser tests accept `CHROMIUM_PATH` for an existing browser executable.
 
 The [pacing model](pace.py) schedules the 35 independent builds from [days 1–3](week/labs_start.py), [day 4](week/labs_mid.py) and [days 5–7](week/labs_end.py). The [first four days](week/start.py) and [final three](week/finish.py) define lessons, cases, solutions and review cards. The app reads topology and affinity once at startup and labels fallback examples when observations are unavailable. [Warm-ups](web/forecast.js) and [smaller exercises](web/repairs.js) live beside the web interface. Edit the syllabi and run the map builder to regenerate `skill-map.html`. Preserve the identifiers in `map/ids.json` when changing skill names.

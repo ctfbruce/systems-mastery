@@ -7,3 +7,94 @@ The original launcher calls cli.main, which shares training.Course with the loop
 week supplies ordered tasks, workshops, hints, harnesses and recall prompts. The prompts have digest IDs. pace.py fits separate guided and workshop estimates. Grading runs GCC and fresh test processes under Bubblewrap and prlimit. The learner directory contains work/<exercise>/main.c and progress.sqlite3 in WAL mode. The old tables hold attempts including answer/result snapshots, help, reviews, warmups, notes, adjustments and map_marks. Map ratings are self-reports. Course days advance on passing submissions, while cards follow calendar dates.
 
 The extension keeps those contracts. A normalised catalogue joins week and file-based content to the existing skill registry. An additive migration indexes historical attempts without rewriting them. Old definitions absent at migration time cannot be reconstructed. Independent practice uses its own versioned drafts so the shared CLI files stay intact. The optional interview controller has a separate outbound boundary.
+
+## Working locally
+
+Start with `./mastery`. The six tabs share one profile. Use **Local profile** to set the daily time budget, priority and invitation frequency. Use **Today → Adaptive programme** or `./mastery plan` to inspect recommendations. **Evolution → Submission history & notes** opens the complete paginated archive. The standalone skill map remains usable offline. In the app, open the lecture shelf from Skill map or Practice. The shelf discovers each author's Markdown without running their scripts. Reload the server after changing graded exercises.
+
+A weekly lesson still writes the same CLI source file. Practice saves separate copies, including blank starts, in SQLite. Closed copies remain available from the task and its history. A blind challenge hides the title and tags. Only accepting a timed challenge starts its clock. Use **Another time** to silence further automatic invitations for that browser session today. The clock is informational for ordinary practice.
+
+### Backup and restore
+
+With editors and the server stopped, back up into a new directory. The copy includes the work tree and uses SQLite's backup API for committed WAL pages. Restoration checks database integrity and refuses existing destinations. Keep the original directory until the restored profile is satisfactory.
+
+```sh
+./mastery backup /path/to/new-backup
+./mastery restore /path/to/new-backup /path/to/new-restored-profile
+MASTERY_HOME=/path/to/new-restored-profile ./mastery
+```
+
+Migrations run in a transaction, versioned by `platform_version`. The first three add evidence and session tables, activity, then dated reflections. They preserve all old answer, help, review and note rows. To roll back to an earlier application release use a pre-upgrade backup in a separate directory. No downgrade deletes evidence in place. Future changes should append migrations. Old attempts have no catalogue hash and are marked as legacy. For new attempts and drafts, `definitions` stores the exact exercise body by SHA-256. Changes in the author's prompt, tests, flags or examples leave old drafts intact.
+
+## Schedule and evidence
+
+The [FSRS equations](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) model difficulty, stability and elapsed time. [SM-2](https://super-memory.org/english/ol/sm2.htm) adapts a repetition interval with an ease factor. We use FSRS-6's day-scale forgetting curve and stability updates for binary recall, since these cards have one check per day and can be overdue. Correct maps to Good, incorrect to Again. There are no invented ease ratings. The original review calendar survives migration. Successful streaks keep its 3, 7, 21 and 60-day steps. A miss returns tomorrow and subsequent gaps can shorten with lower stability. Risk, lateness and prior misses order each batch of eight. This hybrid is uncalibrated for this learner.
+
+Practical reviews use the latest graded outcome per encounter and skill dimension. Correct checks alone earn no credit. The first pass in a copy ends its evidence. An assisted pass and an independent pass are distinct, and failures in the same copy inform the first-try and time signals. Two independent successes at least three days apart support retention. The practical interval grows with spaced successes and adjusts for difficulty, outcome history, retries and time. At more than 1.5 intervals a skill can appear rusty. Much older observations become insufficient recent evidence. No numeric aptitude percentage is inferred. Unknown dimensions remain unseen.
+
+Daily planning caps cold practice at a third of remaining work or 40 minutes, combines overlapping skills and favours new versions or variations. It uses separate duration samples by kind, difficulty and familiarity, with a median shrunk toward the author estimate. Early sessions favour C. Prerequisites require independent results on up to three assessable skills and a build or repair. Coverage, elapsed days and selected priority then guide subject choice. A syllabus topic without executable checks may need additional authored assessments before automatic advancement. All material remains available for manual exploration. Time estimates, difficulty, decay rates and rotation weights require longitudinal learner calibration.
+
+Inspect the expandable domain rows in Evolution. Each dimension links to its source attempts. Review answers, implementation speed, active time and assisted work are separate. Monthly summaries are deterministic and archived when Evolution first reads a closed month. They report only dated observations. JSON export includes evidence IDs. Complete answer bodies are retained locally in the profile. Reading positions, durations and notes are separate from graded evidence. No interaction logs are sent to an external service.
+
+## Authoring
+
+Put an array of objects in `content/<collection>.exercise.json`. Inspect [the core examples](../content/core.exercise.json), [bounded search](../content/bound.exercise.json) and [laboratories](../content/labs.exercise.json). For example, a new quiz can be defined entirely as data.
+
+```json
+[
+  {
+    "id": "copy-after-call",
+    "version": 1,
+    "title": "A copy in the caller",
+    "kind": "quiz",
+    "type": "Prediction",
+    "skill": "C101.6",
+    "evidence": {"C101.6": ["tracing"]},
+    "requires": ["C101"],
+    "difficulty": "Foundation",
+    "minutes": 1,
+    "prompt": "A function changes its int parameter from 3 to 7. The caller ignores the return. What value is in the caller’s original object?",
+    "choices": ["3", "7"],
+    "answer": 0,
+    "hints": ["Draw both objects."],
+    "explain": "The assignment changes the parameter object."
+  }
+]
+```
+
+- Keep IDs stable across reorderings. Increment `version` on contract changes. Never repurpose a slug. The map registry translates display numbers to immutable skill names. `requires` can name a topic or another exercise. Omission inherits the primary topic prerequisites.
+- `evidence` lists only assessed dimensions for each skill. Available keys are recall, understanding, tracing, implementation, diagnosis, optimisation, transfer and communication. Multiple facets still represent one attempt. Quizzes cannot establish implementation. `transferFrom` adds transfer evidence only to a new, blind and independently solved variation of a previously demonstrated exercise.
+- Use `code` for C programs or functions. Provide `starter`, `solution` and `cases`. Every case is a triple of name, standard input and expected output. `examples` are visible triples. Other tests stay on the server until execution. `harness` follows the learner's source. For supporting files use `files` with editable `main` and fixed flat .c or .h inputs. Only the main translation unit compiles automatically. `prelude` precedes the submitted source when a trusted driver instruments a function. The built-in generator names are steps, stride, adder, bounds and upper. New algorithms can use explicit fixtures without a generator.
+- Use `shell` for disposable Bash, `guest` for BusyBox under QEMU, `experiment` for a labelled measurement record or `journal` for a human-checked answer. The last two keep observations separate from verified competence. `rubric` lists required fields for experiments. `type` is the filter label. `difficulty` supports Foundation, Intermediate and Advanced. `theory`, `hints`, `mistakes`, `remedial`, `variants` and `transfer` add material and related exercise IDs.
+- Set `lecture` to a topic ID to embed a quiz or C task in its lecture. The reader supports fenced code, tables, math delimiters, text diagrams, exact details/summary disclosures and local companion links. Raw arbitrary HTML and images are disabled. Use `traces` in [traces.js](../web/traces.js) for new models. Each model computes all frames from the input and draws a single immutable frame. Register the topic in `PILOTS`. The descriptor and coherence models are deliberately scoped teaching machines.
+- Run `./mastery validate` for structural checks and local links. Run `./mastery validate --grade` to verify executable reference solutions and nonempty starters. Authors' Markdown and companion checks are read-only. Adding a new bench requires reviewing its actual assertions and declaring the corresponding evidence. External links are never fetched by the learner application.
+
+## Execution
+
+The host must support unprivileged Bubblewrap user namespaces. The default C runner keeps process creation disabled, no host work tree, no network and bounded CPU, memory, files, diagnostics and output. For opted-in thread benches `threads` enables pthread compilation and a six-task ceiling inside the isolated PID namespace. `scratch` provides 4 MiB of temporary storage. Bash exercises have their own 4 MiB working directory, limited processes and no profile files. The variant checker uses deterministic exhaustive cases and seeded samples against independent Python oracles. On output mismatch it tries smaller domain-specific witnesses under the same deadline. This is bounded reduction, with no global minimality claim.
+
+The optional Linux guest requires x86-64 QEMU, cpio, a static BusyBox and an operator-supplied readable Linux bzImage in `MASTERY_VM_KERNEL`. Override `MASTERY_VM_BUSYBOX` if needed. The image must support initramfs, procfs, sysfs, serial console and poweroff. The controller builds a fresh in-memory root for each case and boots one TCG CPU with 256 MiB of guest RAM in an outer Bubblewrap sandbox. QEMU has no disks, host shares, network or monitor. Missing prerequisites fail closed. The example checks a guest identity observation. Privileged tracing and custom kernel bring-up require appropriate additional fixtures.
+
+The matrix probe runs fixed, checksum-verified code in the C sandbox. It returns actual process-clock samples with no speed requirement. Method checks verify fields and sample structure. They cannot certify the truth of a causal interpretation or the absence of races. This remains a loopback, single-learner training tool.
+
+## Optional model providers
+
+Local rehearsal is the default and is explicitly scripted. The [OpenAI Responses reference](https://developers.openai.com/api/reference/resources/responses/methods/create) and [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) describe one adapter. The second uses [Claude Messages](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) and [client tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview). Set these variables in the server environment before starting. Never put keys in source or browser storage.
+
+| Server setting | Meaning |
+|---|---|
+| `MASTERY_INTERVIEW_PROVIDER` | `openai` or `anthropic` |
+| `MASTERY_INTERVIEW_MODEL` | Account-accessible model supporting the adapter's tool schema |
+| `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | Corresponding provider credential from the server's secret store |
+| `MASTERY_ANTHROPIC_VERSION` | Optional Messages API version override |
+| `MASTERY_INTERVIEW_CALLS` | Maximum requests per session, default 18 and configurable from 2 to 100 |
+
+Every new live session, retry and rematch needs explicit consent. Outbound messages contain assigned interview material, bounded transcripts, relevant submitted code and test evidence. No profile path, ordinary notes or weeks of submissions are sent. Provider retention and charges apply. A request is capped at 48,000 encoded body bytes and 1,600 output tokens. A reserved call funds an independent assessment. This is a request and output budget. Set account-level spending limits for a monetary cap.
+
+The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries an unfinished turn, and Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
+
+Use Alt+A for the answer and Alt+E for the editor. Ctrl+Enter sends an answer or checks code, Ctrl+Shift+Enter runs a custom example. Shift+Tab leaves the editor. Use Submit code before handing a contract back to the panel. The evaluator sees a separate evidence view and a fixed rubric. A disputed assessment suppresses its scheduling signal. The test provider labels language judgments unassessed. No result predicts a particular employer's hiring decision.
+
+## Verification
+
+Run `python3 -B -m unittest discover -s tests -v`. Use `node tests/traces.cjs` to check every closed-step combination through step 12, descriptor aliases and every sequence of five supported MESI operations under all three layouts. The original three Chromium journeys are documented in the README. Run `SM_ALL_LECTURES=1 node tests/platform.cjs` with Playwright and Chromium available for the new browser journey. All harnesses use temporary learner directories. The HTTP contract tests mock both remote providers and reject unsupported tool calls. They do not spend API credit.
