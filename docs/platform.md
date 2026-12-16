@@ -10,7 +10,9 @@ The extension keeps those contracts. A normalised catalogue joins week and file-
 
 ## Working locally
 
-Start with `./mastery`. The six tabs share one profile. Use **Local profile** to set the daily time budget, priority and invitation frequency. Use **Today → Adaptive programme** or `./mastery plan` to inspect recommendations. **Evolution → Submission history & notes** opens the complete paginated archive. The standalone skill map remains usable offline. In the app, open the lecture shelf from Skill map or Practice. The shelf discovers each author's Markdown without running their scripts. Reload the server after changing graded exercises.
+For an isolated tour, run `./mastery preview` and open [the preview](http://127.0.0.1:8732/). It creates an empty temporary profile, disables live interviews and displays a banner. Ctrl+C discards preview work. To keep progress, use the normal server.
+
+Start with `./mastery`. The six tabs share one profile. Use **Local profile** to set the daily time budget, priority and invitation frequency. Use **Today → Adaptive programme** or `./mastery plan` to inspect recommendations. **Evolution → Submission history & notes** opens the complete paginated archive. The standalone skill map remains usable offline. In the app, open the lecture shelf from Skill map or Practice. The shelf discovers each author's Markdown without running their scripts. Inline code and shell editors save an independent copy after a short pause. Full editor opens the same copy. A conflicting edit produces a warning. Reload the server after changing graded exercises.
 
 A weekly lesson still writes the same CLI source file. Practice saves separate copies, including blank starts, in SQLite. Closed copies remain available from the task and its history. A blind challenge hides the title and tags. Only accepting a timed challenge starts its clock. Use **Another time** to silence further automatic invitations for that browser session today. The clock is informational for ordinary practice.
 
@@ -38,7 +40,7 @@ Inspect the expandable domain rows in Evolution. Each dimension links to its sou
 
 ## Authoring
 
-Put an array of objects in `content/<collection>.exercise.json`. Inspect [the core examples](../content/core.exercise.json), [bounded search](../content/bound.exercise.json) and [laboratories](../content/labs.exercise.json). For example, a new quiz can be defined entirely as data.
+Put an array of objects in `content/<collection>.exercise.json`. Inspect [the core examples](../content/core.exercise.json), [bounded search](../content/bound.exercise.json), [laboratories](../content/labs.exercise.json) and [prerequisite exercises](../content/foundations.exercise.json). For example, a new quiz can be defined entirely as data.
 
 ```json
 [
@@ -93,7 +95,7 @@ Every new live session, retry and rematch needs explicit consent. Outbound messa
 
 The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries an unfinished turn, and Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
 
-Use Alt+A for the answer and Alt+E for the editor. Ctrl+Enter sends an answer or checks code, Ctrl+Shift+Enter runs a custom example. Shift+Tab leaves the editor. Use Submit code before handing a contract back to the panel. The evaluator sees a separate evidence view and a fixed rubric. A disputed assessment suppresses its scheduling signal. The test provider labels language judgments unassessed. No result predicts a particular employer's hiring decision.
+Use Alt+A for the answer and Alt+E for the editor. Ctrl+Enter sends an answer or checks code, Ctrl+Shift+Enter runs a custom example. Shift+Tab leaves the editor. Use Submit code before handing a contract back to the panel. The evaluator sees a separate evidence view and a fixed rubric. A disputed assessment suppresses its scheduling signal. Passing the same coding task independently later retires the revision suggestion. If a large interview requires excerpts to fit a request, the report discloses the shortened assessment view and preserves the full local transcript. The test provider labels language judgments unassessed. No result predicts a particular employer's hiring decision.
 
 ## Verification
 

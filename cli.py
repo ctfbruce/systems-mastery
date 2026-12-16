@@ -13,6 +13,8 @@ def main():
     cmds=parser.add_subparsers(dest='cmd')
     web=cmds.add_parser('serve',help='Serve the dashboard on 127.0.0.1 (default)')
     web.add_argument('--port',type=int,default=8731)
+    preview=cmds.add_parser('preview',help='Try the app with an empty temporary profile and live model calls disabled')
+    preview.add_argument('--port',type=int,default=8732)
     labs=cmds.add_parser('labs',help='List workshops for a given day')
     labs.add_argument('day',type=int,choices=range(1,8))
     labs.add_argument('--minutes',type=int,help='Correct total practice minutes so far on this day')
@@ -46,6 +48,15 @@ def main():
             return
         except (Problem,OSError) as exc:
             parser.error(str(exc))
+    if args.cmd=='preview':
+        from tempfile import TemporaryDirectory
+        from server import serve
+        with TemporaryDirectory(prefix='mastery-preview-') as home:
+            os.environ['MASTERY_HOME']=home
+            os.environ.pop('MASTERY_INTERVIEW_PROVIDER',None)
+            print('Preview only. This profile is discarded when you stop the server.',flush=True)
+            serve(args.port,preview=True)
+        return
     if not args.cmd or args.cmd=='serve':
         from server import serve
         serve(getattr(args,'port',8731))

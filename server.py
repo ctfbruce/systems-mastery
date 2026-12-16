@@ -77,7 +77,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.out(200,self.action(route,p))
             if route in FILES:
                 rel,mime=FILES[route]
-                return self.out(200,(ROOT/rel).read_bytes(),mime)
+                body=(ROOT/rel).read_bytes()
+                if route=='/' and getattr(self.server,'preview',False):
+                    body=body.replace(b'<body>',b'<body><div role="status" style="padding:.4rem 1rem;text-align:center;background:#fff0df;color:#123b3b">Temporary preview &middot; This work clears when the preview stops.</div>',1)
+                return self.out(200,body,mime)
             store=self.server.course
             if route.startswith('/api/evolution/'):
                 return self.out(200,evolution.report(store,int(route.split('/')[-1])))
@@ -174,9 +177,10 @@ def make_server(port=8731,home=None):
     return server
 
 
-def serve(port=8731):
+def serve(port=8731,*,preview=False):
     try:
         server=make_server(port)
+        server.preview=preview
     except OSError as err:
         sys.exit(f'Could not start server ({err}). Try ./mastery serve --port 8732')
     with server:
