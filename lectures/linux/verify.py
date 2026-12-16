@@ -44,7 +44,7 @@ def probes(directory):
 
     flags = "-std=c17 -Wall -Wextra -Werror -Wpedantic -O2 -pthread".split()
     for program in ("L105", "L106", "L106_copy", "L107", "L108", "L109", "L111", "L112", "L116",
-                    "L120", "L121", "L122"):
+                    "L120", "L121", "L122", "L125", "L127"):
         run("cc", *flags, examples / f"{program}.c", "-o", program)
     a = run("bash", examples / "L101.sh", "two words", "", "*")
     require("arg[1]=two\\ words" in a and "arg[2]=''" in a and "arg[3]=\\*" in a, a)
@@ -97,7 +97,19 @@ def probes(directory):
     require("alignment=" in a and "occupied=" in a, a)
     a = run("./L122")
     require("order 1 fails" in a and "all 16 pages recovered" in a, a)
-    print("L101, L102, L105–109, L111–112, L116, L120–122: local probes OK. Guest labs excluded.")
+    run("bash", "-ec", """
+        mkdir -p root/inner
+        printf X > root/item
+        ln root/item root/inner/twin
+        ln -s .. root/inner/back
+    """)
+    a = run("./L125", "root")
+    rows = {line.split()[0]: line.split()[1:] for line in a.splitlines()}
+    require(len(a.splitlines()) == 4 and rows["twin"] == rows["item"] and
+            rows["back"][-1] == "link", a)
+    a = run("./L127")
+    require("logical reads=3 complete=3 live=0 prefix=ABCDEF" in a, a)
+    print("L101, L102, L105–109, L111–112, L116, L120–122, L125, L127: local probes OK. Guest labs excluded.")
 
 
 if __name__ == "__main__":

@@ -24,14 +24,14 @@ Check where you landed first. Change directories back to `"$LESSONS"` when finis
 These are standalone lesson sources. They don't modify the app, learner state or scheduler. Host probes are small, local checks. A guest blueprint, trace prediction or paper exercise is never evidence that a VM ran.
 
 - Run `python3 verify.py` for structure and local links. Run `python3 verify.py --probes` as an ordinary user for the small Linux probes. The latter uses a temporary directory, Bash, GNU coreutils, Python 3, a C17 compiler, pthreads, local Unix sockets and procfs. It never invokes guest labs.
-- Local checks passed for L101, L102, L105 through L109, L111, L112, L116 and L120 through L122 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator.
+- Local checks passed for L101, L102, L105 through L109, L111, L112, L116, L120 through L122, L125 and L127 on x86-64 Linux. These cover the companion programs and selected shell observations. L106 injects transfer failures, L107 distinguishes two child exits of 127, L108 checks edge and level readiness, L111 stops startup at every worker index, L112 forces a false wake and L116 compares drift and counts timer expirations. L120 compares private and shared pages with a live child, L121 tests aligned arena arithmetic and L122 simulates a 16-page buddy allocator. L125 walks a symlink cycle safely. L127 checks completion accounting in a model without creating a live ring.
 - L110's guest worker compiled and linked against the systemd runtime library. It was never installed or executed. L113's tiny init passed a syntax check only. L103 and L104, all guest traces, and all privileged labs remain unexecuted.
 
 ## Route
 
 <!-- lane index -->
 
-**24 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
+**27 of 37 lectures drafted.** Only linked units have lesson text. The numbers follow the subskills in the [syllabus](../../syllabi/linux.md), in order.
 
 | Unit | Bring | Practice |
 |---|---|---|
@@ -59,9 +59,9 @@ These are standalone lesson sources. They don't modify the app, learner state or
 | [L122 · Physical pages and the buddy allocator](L122.md) | L120 | 1. Map memory topology · 2. Decode buddy orders · 3. Split a block · 4. Merge buddies · 5. Follow allocation · 6. Observe a real request · 7. Explain fragmentation |
 | [L123 · Kernel allocation and SLUB](L123.md) | L122, L118 | 1. Choose an API · 2. Respect sleep constraints · 3. Trace SLUB · 4. Inspect a cache · 5. Exercise failure paths · 6. Check lifetime |
 | [L124 · Reclaim, pressure and memory budgets](L124.md) | L121, L122 | 1. Read memory accounts · 2. Separate page types · 3. Trace reclaim · 4. Measure pressure · 5. Test reuse distance · 6. Read a failure record |
-| L125 · Mounts and the virtual filesystem | L104, L106, L114 | Planned |
-| L126 · Page cache, writeback and block requests | L125, L120 | Planned |
-| L127 · Asynchronous files and completion ownership | L126 | Planned |
+| [L125 · Mounts and the virtual filesystem](L125.md) | L104, L106, L114 | 1. Read a mount tree · 2. Cover a directory · 3. Compare a bind mount · 4. Walk the lookup code · 5. Separate VFS objects · 6. Inspect a negative lookup · 7. Implement a directory walker |
+| [L126 · Page cache, writeback and block requests](L126.md) | L125, L120 | 1. Measure cache residency · 2. Find readahead · 3. Trace dirty data · 4. Track block work · 5. Compare sync policies · 6. Check direct I/O · 7. Calculate queue depth |
+| [L127 · Asynchronous files and completion ownership](L127.md) | L126 | 1. Separate two choices · 2. Track ring ownership · 3. Tag each operation · 4. Handle partial results · 5. Bound outstanding work · 6. Race cancellation · 7. Drain on shutdown · 8. Compare equal work |
 | L128 · Read an ext4 image by hand | L102, L113, C113 | Planned |
 | L129 · Journaling and interrupted updates | L126, L128 | Planned |
 | L130 · Temporary files, overlays and snapshots | L129 | Planned |
