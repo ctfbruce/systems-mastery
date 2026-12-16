@@ -1,0 +1,372 @@
+{
+  "L101": [
+    {
+      "question": "A machine has sixteen online logical CPUs. Your Bash shell may run on CPUs 2, 7 and 11. It launches two ordinary single-threaded workers with unchanged settings. Which CPUs can each worker use?",
+      "theory": "Each worker inherits the shell’s three allowed IDs. Either can move among those three, and each runs on at most one CPU at a time. Counting the machine’s processors answers a different question."
+    },
+    {
+      "question": "On a sixteen-CPU machine a Bash shell may use CPUs 2, 7 and 11. You launch the first worker pinned to CPU 7. The shell launches the second normally. Which CPUs may the second use?",
+      "theory": "Still 2, 7 and 11. Pinning one child changes that child’s allowed CPUs. When another child starts, trace the arrow back to the thread that created it."
+    }
+  ],
+  "L102": [
+    {
+      "question": "The file score contains RED. You open it for reading and wait at offset zero. A writer renames another file containing SUN over score. Once the rename succeeds, which three letters will your open reader get?",
+      "theory": "RED. The reader already has a reference to the old file. Renaming changes where the directory entry points. A fresh open of score would reach SUN."
+    },
+    {
+      "question": "Again you open score containing RED and wait at offset zero. This time the writer overwrites the three bytes of that very file with SUN. After the write finishes, which letters will you read?",
+      "theory": "SUN. An open handle keeps the object reachable, but it doesn’t freeze the contents. To diagnose a surprising save, first ask whether the editor changed bytes or replaced a name."
+    }
+  ],
+  "L103": [
+    {
+      "question": "Ben owns a temporary file in an administrator’s shared directory. He has write and search permission there. Can he rename it over Ada’s read-only file in the same directory under ordinary permissions, with no sticky bit or extra restrictions?",
+      "theory": "Yes. The rename changes directory entries. Ben needs permission to make that change, even though he couldn’t open Ada’s existing file for writing. Check whose object each operation actually modifies."
+    },
+    {
+      "question": "Ben owns a temporary file in an administrator’s shared directory and has write and search permission there. The directory’s sticky bit is set. Can unprivileged Ben rename his file over Ada’s read-only file there?",
+      "theory": "No. Replacing Ada’s name also removes her entry. In the sticky directory, Ben owns neither that destination file nor the directory. His ownership of the temporary file covers only one side of the rename."
+    }
+  ],
+  "L104": [
+    {
+      "question": "A file’s access list grants named user Ben read and write. Its owning group has read alone. The mask grants read alone. Under ordinary conditions, can non-owner Ben append? Can Cy, who matches only that group?",
+      "theory": "Neither can append. Picture the mask as a filter. Ben’s entry supplies read and write, but only read passes through. Cy starts with read alone."
+    },
+    {
+      "question": "A file’s access list grants named user Ben read and write. Its owning group has read alone. The mask now permits read and write. Under ordinary conditions, can non-owner Ben append? Can Cy, who matches only that group?",
+      "theory": "Ben can append. Cy can only read. Opening the mask admits rights an entry already grants. It can revive a named user’s write access without giving every group member that right."
+    }
+  ],
+  "L105": [
+    {
+      "question": "A C program prints A and a newline, then B and a newline, then flushes stdout. The stream is line-buffered, each nonempty flush uses one successful write and nothing else prints. How many writes reach the kernel?",
+      "theory": "Two. Each newline releases its line from the C library’s buffer. The final explicit flush finds nothing left to send. Count the occasions when the buffer actually empties."
+    },
+    {
+      "question": "The program still prints A and B on separate lines and flushes once at the end. Now stdout is fully buffered with room for both lines. Each nonempty flush uses one write. How many writes occur?",
+      "theory": "One write carries all four bytes. The same visible text can come from different syscall traces because the library decides when to hand buffered bytes to the kernel."
+    }
+  ],
+  "L106": [
+    {
+      "question": "A file contains PIANO. You open it once as A and duplicate A as B. Starting at byte zero, you read one byte through A, one through B and one through A. What do you hear?",
+      "theory": "PIA. Picture two tickets to a single book with one bookmark. A advances it past P, B advances it past I, and A finds the next letter waiting."
+    },
+    {
+      "question": "The file still contains PIANO. Now B comes from a second open of the same file. Both handles start at zero. Read one byte through A, then B, then A. What do you hear?",
+      "theory": "PPI. Each open creates a description with its own position. Both handles see the same underlying bytes. Sharing a file’s contents and sharing a reading position are independent questions."
+    }
+  ],
+  "L107": [
+    {
+      "question": "A launcher gives its child the only writer of an empty error pipe. The writer closes automatically on successful exec. Failed exec sends an error number and exits 127. The parent receives that number, then collects status 127. What happened?",
+      "theory": "The new program never started. The old child code was still running after the failed exec, so it could report the error. Exit status 127 alone couldn’t tell you that."
+    },
+    {
+      "question": "A child’s exec error pipe closes automatically on successful exec. The child always reports exec failure through it and cannot die before exec. The parent sees EOF without any bytes, then exit status 127. Which program returned 127?",
+      "theory": "The newly launched program. A successful exec closed the last writer automatically. The assumptions matter here. In a more general launcher, a child dying before reporting could also leave an empty pipe."
+    }
+  ],
+  "L108": [
+    {
+      "question": "A pipe held one byte. A reader takes it. The producer closes its writer, but another process still owns a duplicate writer. What does the reader’s next nonblocking request for one byte report before anything else happens?",
+      "theory": "It reports EAGAIN. The queue is empty, yet a writer still exists. The kernel cannot infer from that process’s silence that it will never send another byte."
+    },
+    {
+      "question": "A reader drains a pipe. The producer closes its writer, and the other process closes its duplicate before the next read. No writers remain. What does a nonblocking one-byte read return?",
+      "theory": "Zero, meaning end of stream. A drained pipe with no writers has a final answer. Nonblocking mode changes how you wait when the answer could still change."
+    }
+  ],
+  "L109": [
+    {
+      "question": "A single-threaded process blocks SIGUSR1 with its default disposition. Three sends to that process succeed before collection begins. With no other sends or consumers, how many instances can it collect using sigwaitinfo?",
+      "theory": "One. For this ordinary signal, think of a light marked pending. Switching it on twice more while it’s already lit leaves the process with one illuminated light."
+    },
+    {
+      "question": "A single-threaded process blocks one real-time signal. Three successful sigqueue calls send that same signal with values 4, 7 and 9 before collection begins. What values can sigwaitinfo collect, and in which order?",
+      "theory": "All three, in order 4, 7, 9. Successfully queued instances of the same real-time signal retain separate payloads. Always check which sends succeeded because the queue has finite capacity."
+    }
+  ],
+  "L110": [
+    {
+      "question": "Two systemd start jobs are requested together and both succeed. The consumer has After=worker.service. The worker uses Type=simple and needs a minute to prepare data. May the consumer start during preparation, assuming no other startup steps?",
+      "theory": "Yes. The service manager can consider a simple service started as soon as it has forked the main process. The consumer’s ordering rule waits for that milestone. The data could still be completely absent."
+    },
+    {
+      "question": "Two systemd start jobs are requested together and both succeed. The consumer has After=worker.service. The worker uses Type=notify and its main process sends READY=1 only after preparing data. May the consumer start before that notification?",
+      "theory": "No. The notification now defines the startup milestone that orders the consumer. This works only if the worker reports readiness truthfully. An early notification would bring back the original race."
+    }
+  ],
+  "L111": [
+    {
+      "question": "A thread opens a file with one unread byte as descriptor 8. A second ordinary pthread closes 8 and exits. After joining it, the first thread reads through 8. Nothing reopened the slot. What happens?",
+      "theory": "The read fails with EBADF. The two threads shared one descriptor table. Passing the integer copied a number, and the second thread’s close removed the entry both relied on."
+    },
+    {
+      "question": "The file is again open as descriptor 8. This time a child created by fork closes its inherited 8 and exits. The parent waits, then reads through its own 8. The file has one unread byte. What happens?",
+      "theory": "The parent gets the byte. Fork copied the descriptor table, so the child closed only its own entry. The surviving entry still refers to the same open file description."
+    }
+  ],
+  "L112": [
+    {
+      "question": "A consumer reads 0 from a flag and prepares a futex wait expecting 0. Before the kernel checks the word, the producer changes it to 1 and wakes zero sleepers. Will the consumer sleep on that request?",
+      "theory": "No. The wait compares the word with 0 as it prepares to block. The mismatch returns EAGAIN, giving the consumer another look at the flag. A wake count of zero can be perfectly healthy."
+    },
+    {
+      "question": "A consumer starts a futex wait expecting 0. This time the kernel has already queued it when the producer stores 1 and wakes one waiter. With only that waiter, what should the consumer do upon waking?",
+      "theory": "Check the flag again. The wake makes the consumer runnable. The current flag tells it whether it can proceed. For a shared payload, the consumer still needs the matching acquire operation to observe a release publication."
+    }
+  ],
+  "L113": [
+    {
+      "question": "An isolated Linux guest boots a static init and tries to launch an executable helper. The helper exists with execute permission, but its ELF header names an interpreter absent from the image. Why can launch report “No such file”?",
+      "theory": "The kernel found the helper, then followed a second pathname to its interpreter. That lookup failed. Listing the first executable tells you only half the story of a dynamically linked launch."
+    },
+    {
+      "question": "A guest image lacks the dynamic interpreter required by its original helper. You replace that helper with a valid static executable for the same machine, with no interpreter entry. Assuming all other launch requirements hold, will that missing file still prevent startup?",
+      "theory": "No. The static helper can enter its own startup code without loading that interpreter. Inspecting the executable’s program headers can settle this puzzle before spending another minute booting a guest."
+    }
+  ],
+  "L114": [
+    {
+      "question": "Two threads read descriptor 3. Thread A enters at 10 microseconds, B at 12, B returns at 15, and A at 35. The clock is shared and the trace complete. How long did each read take?",
+      "theory": "A took 25 microseconds and B took 3. Give each thread its own pending call. Matching the next return to the oldest entry would quietly assign both reads incorrect durations."
+    },
+    {
+      "question": "Two threads read descriptor 3 using one clock. A enters at 10 microseconds, B enters at 12 and B returns at 15. Recording ends at 20 with no other events. Which exact durations can you report?",
+      "theory": "Only B’s 3 microseconds. A remains an incomplete pair. You observed ten microseconds of its call, but assigning it that duration would turn the end of your recording into an invented return."
+    }
+  ],
+  "L115": [
+    {
+      "question": "A kernel module acquires a table, then a buffer. Its final registration step fails without acquiring anything. Initialization must return an error. Which resources should it release, and when?",
+      "theory": "Release the buffer and then the table before returning the error. The normal removal routine runs for a module that finished loading. An unsuccessful startup must settle its own outstanding obligations."
+    },
+    {
+      "question": "The module again acquires a table and a buffer, but registration now succeeds. The registered service needs both resources. When normal removal begins, what must happen before either resource can be freed?",
+      "theory": "Stop admission, unregister the service and wait for outstanding users to finish. Then release the buffer and table. Once a resource has been published, its lifetime also depends on who can still reach it."
+    }
+  ],
+  "L116": [
+    {
+      "question": "A sampler’s first callback starts at 10 milliseconds. Each callback takes 3 milliseconds, then the program sleeps for 10 milliseconds before starting another. Assume exact sleeps and no other overhead. When does the fourth callback start?",
+      "theory": "At 49 milliseconds. The starts are 10, 23, 36 and 49. Each new wait begins after the previous work finishes, so every callback quietly adds three milliseconds to the schedule."
+    },
+    {
+      "question": "Each callback still takes 3 milliseconds, and the first starts at 10. Now the sampler waits for successive absolute deadlines at multiples of 10 milliseconds. With exact wakeups and no overhead, when does callback four start?",
+      "theory": "At 40 milliseconds. Deadlines stay attached to the original timeline. That prevents accumulated drift here, but a callback longer than one period would still force you to decide how to handle missed deadlines."
+    }
+  ],
+  "L117": [
+    {
+      "question": "A worker switches out asleep at 4 milliseconds, wakes at 11 and next runs at 19. All events use one clock. How much of its 15-millisecond absence was spent ready to run?",
+      "theory": "Eight milliseconds. It was blocked for seven, then runnable for eight before a CPU actually took it. A wakeup marks the beginning of a possible wait for CPU time."
+    },
+    {
+      "question": "A worker switches out at 4 milliseconds and next runs at 19. This time it was preempted and remained runnable throughout. No wake event appears. How much runnable waiting should you count?",
+      "theory": "All 15 milliseconds. A task that never went to sleep needs no wakeup. A reconstruction that begins every queue interval at a wake event would miss this entire delay."
+    }
+  ],
+  "L118": [
+    {
+      "question": "Cleanup stops new work and holds a mutex while waiting for a callback to finish. The running callback must acquire that same mutex before returning. Nobody else can release it. Which side can finish first?",
+      "theory": "Neither. Cleanup waits for the callback, the callback waits for the mutex, and cleanup owns the mutex. Draw those three arrows in a circle and the mystery stops being a matter of timing."
+    },
+    {
+      "question": "Cleanup stops new work and keeps the object alive. It releases its mutex before waiting for the running callback, which needs that mutex. With no other dependencies, can the callback finish, and when can cleanup free the object?",
+      "theory": "Yes. The callback can acquire the mutex, finish and return. Cleanup may free the object after the wait confirms completion. Unlocking breaks the cycle, while waiting still protects the object’s lifetime."
+    }
+  ],
+  "L119": [
+    {
+      "question": "A registry owns one reference to a configuration. A reader takes another, then a writer removes the entry and drops the registry’s reference. In this simple counted design, when may the configuration be freed?",
+      "theory": "When the reader releases its reference. The count went from one to two and back to one. Removing the name stops new lookups, but an existing reader still has a claim."
+    },
+    {
+      "question": "This time the reader copies only the version number while holding the registry mutex, then unlocks without taking a reference. The writer removes the entry and drops the only reference. Can the reader still use its version number?",
+      "theory": "Yes. The copied number belongs to the reader, so the configuration itself can be freed immediately in this locked design. Copying a pointer would leave the reader depending on the original object."
+    }
+  ],
+  "L120": [
+    {
+      "question": "A parent sets the first byte of a private anonymous mapping to P, then forks. Its child writes C to that byte and signals completion. Both processes remain alive. What does each process read now?",
+      "theory": "The parent sees P and the child sees C. Fork can initially share physical backing. A write to the private mapping must preserve each process’s own view of the bytes."
+    },
+    {
+      "question": "The parent again writes P before fork and the child writes C before signaling completion. Change only the anonymous mapping from private to shared. With both processes still alive, what does each read now?",
+      "theory": "Both see C. The mapping explicitly shares updates across the fork. Equal virtual addresses alone couldn’t settle either puzzle. You needed the mapping’s sharing policy and the order of the accesses."
+    }
+  ],
+  "L121": [
+    {
+      "question": "An allocator has three free spans of 16 bytes separated by live objects. It cannot move objects or obtain new storage. Ignoring alignment and metadata, can it satisfy one request for 32 contiguous bytes?",
+      "theory": "No. The total is 48 free bytes, but the largest available run is only 16. Drawing the occupied gaps tells you more about this request than a total-free counter."
+    },
+    {
+      "question": "An allocator has three free spans of 16 bytes. Two touch, and adjacent free spans are always coalesced. Ignoring alignment and metadata, can it satisfy one contiguous 32-byte request without moving anything or obtaining new storage?",
+      "theory": "Yes. The touching pair becomes one 32-byte span. Coalescing repairs boundaries between adjacent free regions. It cannot join two regions across an object that still has to stay put."
+    }
+  ],
+  "L122": [
+    {
+      "question": "In a buddy allocator, pages are numbered from zero. Only pages 1 and 2 are free. A request needs one aligned block of two pages. Both pages are adjacent. Can the allocator grant it?",
+      "theory": "No. Aligned pairs here are 0 with 1, then 2 with 3. The two free pages sit across the boundary between pairs, so they belong to different parents."
+    },
+    {
+      "question": "In a buddy allocator, pages are numbered from zero. This time only pages 2 and 3 are free. Can it grant one aligned two-page block, and where would that block start?",
+      "theory": "Yes, at page 2. These two pages share a parent and can merge. The starting index must be a multiple of the block size, measured from the aligned origin."
+    }
+  ],
+  "L123": [
+    {
+      "question": "A guest driver has eight preallocated completion records. Each admitted request holds one until its client collects the result. Eight requests have finished, but no client has collected anything. Can the driver promise a ninth request a record immediately?",
+      "theory": "No. The device finished its work, but every result still has an owner. The pool’s capacity depends on the number of records that have returned to the free list."
+    },
+    {
+      "question": "A driver has eight preallocated records. Requests each hold one until collection. Eight requests have finished, and one client has collected its result and returned its record. How many more requests can be admitted immediately?",
+      "theory": "One. Count the resources available for the entire promised lifetime of each new request. This matters especially when a completion callback cannot sleep while waiting for fresh memory."
+    }
+  ],
+  "L124": [
+    {
+      "question": "Two processes each map the same eight MiB of resident file data once. Each also has two MiB of private resident data. Assume no other pages or sharers. What do summed resident sizes and distinct resident bytes report?",
+      "theory": "Summed resident sizes give 20 MiB. Only 12 MiB of distinct data are resident, because the same eight shared MiB appear in both processes’ figures. A proportional count splits that shared cost."
+    },
+    {
+      "question": "Two processes each report ten MiB resident. Their eight-MiB file mappings refer to entirely different physical pages. Each has two private resident MiB as well. Assume no other pages or sharers. What is the distinct resident total?",
+      "theory": "Now it is 20 MiB. The individual resident sizes stayed identical while the physical footprint changed. A service-wide memory diagnosis needs information about sharing as well as per-process totals."
+    }
+  ],
+  "L125": [
+    {
+      "question": "At noon you open /museum, a directory containing ticket. At 12:01 an empty filesystem is mounted there. Permissions allow access. At 12:02 you open ticket relative to that noon handle. Can you still read the original ticket?",
+      "theory": "Yes. The handle keeps the old directory and its mount within reach. Starting there puts you inside the original museum, even though the door on the street now opens into an empty room."
+    },
+    {
+      "question": "At noon you open /museum, a directory containing ticket. At 12:01 an empty filesystem is mounted there. Permissions allow access. At 12:02 you open the absolute path /museum/ticket. What happens?",
+      "theory": "The lookup fails with ENOENT. Starting from the root takes you across the new mount at museum. The old file still exists. Which directory you search depends on how you got there."
+    }
+  ],
+  "L126": [
+    {
+      "question": "A disk trace lists every outstanding request. A runs from −2 to 3 ms, B from 1 to 9 and C from 6 to 12. Between 0 and 10 ms, how many requests are outstanding on average?",
+      "theory": "1.5 requests. A contributes three milliseconds inside the window, B eight and C four. Divide their combined 15 request-milliseconds by the ten milliseconds you watched. Each simultaneous request earns its own time."
+    },
+    {
+      "question": "A disk trace shows A from −2 to 3 ms, B from 1 to 9 and C from 10 to 12. Between 0 and 10 ms, how many requests are outstanding on average?",
+      "theory": "1.1 requests. C arrives just as the window ends. A and B still contribute eleven request-milliseconds. Counting only requests that both start and finish inside the window would lose A’s contribution."
+    }
+  ],
+  "L127": [
+    {
+      "question": "Your checksum consumes a file in order. Two asynchronous reads of ABCDEF request four bytes each at offsets 0 and 4. Offset 4 finishes first, returning two bytes. Which bytes can you feed your checksum immediately?",
+      "theory": "None yet. The two bytes are EF, the tail. Record their offset and length, keep them safe and wait for the missing prefix. A completion tells you what became available, wherever it belongs."
+    },
+    {
+      "question": "Your checksum consumes a file in order. Two asynchronous reads of ABCDEF request four bytes each at offsets 0 and 4. Offset 0 finishes first, returning two bytes. Which bytes can you feed immediately, and what remains?",
+      "theory": "Feed AB. The first request left a gap at offsets 2 and 3. Request CD before consuming EF. Even a successful read can be short, so track the actual contiguous prefix."
+    }
+  ],
+  "L128": [
+    {
+      "question": "An ext4 file is three blocks long. Its middle block is a hole. During recovery you must report the middle block’s file contents and whether the filesystem reserved a physical data block there. What do you report?",
+      "theory": "One block of zero bytes, with no physical data block assigned there. The logical file can be longer than the data it stores. Skipping the hole entirely would shift everything after it."
+    },
+    {
+      "question": "An ext4 file is three blocks long. Its middle block belongs to an unwritten extent. During recovery, what bytes do you emit there, and is a physical data block reserved?",
+      "theory": "Emit one block of zero bytes again. This time storage is allocated. The unwritten flag determines what the file exposes, so copying whatever bytes happen to occupy the physical block could reconstruct the wrong file."
+    }
+  ],
+  "L129": [
+    {
+      "question": "On local ext4, an editor writes a complete temporary file, successfully calls fsync on it, then successfully renames it over settings in the same directory. Power fails immediately. Assuming honest storage, was the new name binding guaranteed durable?",
+      "theory": "No. The file’s bytes were synchronized before the rename changed the directory. Readers could see the replacement immediately, yet the editor had no confirmation that the directory change would survive power loss."
+    },
+    {
+      "question": "On local ext4, an editor writes and successfully syncs a temporary file, renames it over settings in the same directory, then successfully calls fsync on that directory. Power fails. Assuming honest storage and no other changes, which version should return?",
+      "theory": "The new version. Synchronizing the file protects its contents. Synchronizing the parent after the rename covers the changed name. The same-directory detail matters because a move between directories changes two parents."
+    }
+  ],
+  "L130": [
+    {
+      "question": "A read-only base image contains manual.txt. You delete it through a writable OverlayFS mount, cleanly unmount, then mount the same lower and upper layers again. Is manual.txt visible through the overlay?",
+      "theory": "No. The upper layer records the deletion with a whiteout that hides the base entry. Mounting those layers again brings back the instruction to hide it, even though the base still contains the bytes."
+    },
+    {
+      "question": "A read-only base image contains manual.txt. You delete it through a writable OverlayFS mount, cleanly unmount, then mount the same base with a fresh empty upper layer. Is manual.txt visible through the overlay?",
+      "theory": "Yes. The old upper layer carried the deletion. Discarding that layer discards both additions and removals. This is why a resettable software image needs somewhere separate for records that must survive a reset."
+    }
+  ],
+  "L131": [
+    {
+      "question": "A byte-stream driver promises to report every delivered byte. Its queue holds ABCD. One reader requests four bytes, and copy_to_user returns 1. What should read return, and which bytes should remain for the retry?",
+      "theory": "Return 3 and retain D. Linux reports the number left uncopied, so ABC made it across. Advance the queue by exactly three. Reporting a total failure would conceal progress from the reader."
+    },
+    {
+      "question": "A byte-stream driver promises to report every delivered byte. Its queue holds ABCD. One reader requests four bytes, and copy_to_user returns 4. What should the driver return, and what remains?",
+      "theory": "The driver returns −EFAULT and keeps ABCD. All four bytes failed to cross. Returning zero here could make the reader mistake a broken destination for the end of the stream."
+    }
+  ],
+  "L132": [
+    {
+      "question": "A driver has four outstanding reads on a split virtqueue. One interrupt arrives. The driver observes four fresh valid used entries, each naming a different read. How many reads can it finish processing now?",
+      "theory": "All four. One notification can cover a whole batch. The used entries identify the finished reads. For each, the driver can perform the required synchronization, check status and reclaim its resources."
+    },
+    {
+      "question": "A driver has four outstanding reads on a split virtqueue. One interrupt arrives. The driver observes just one fresh valid used entry. How many reads can it finish processing now?",
+      "theory": "One. Even if every buffer appears complete, plausible bytes could be old data or part of a transfer. Until the device publishes each completion, that request’s buffers remain off limits for reuse."
+    }
+  ],
+  "L133": [
+    {
+      "question": "A client at 192.0.2.2/24 uses gateway 192.0.2.1 for all off-link traffic on ordinary Ethernet. It sends to 198.51.100.9 with no address translation. Whose MAC address and whose IP address go in the first data frame’s destination fields?",
+      "theory": "The Ethernet destination is the gateway’s MAC. The IP destination remains 198.51.100.9. An envelope gets you to the first router, which can open it and put the packet in another envelope for the next hop."
+    },
+    {
+      "question": "A client at 192.0.2.2/24 uses gateway 192.0.2.1 for all off-link traffic on ordinary Ethernet. It sends to 192.0.2.9 with no address translation. Whose MAC address and whose IP address go in the first data frame’s destination fields?",
+      "theory": "Both belong to 192.0.2.9. The connected route makes that neighbor the next hop as well as the final destination. ARP resolves the IPv4 address selected by the route to its Ethernet address."
+    }
+  ],
+  "L134": [
+    {
+      "question": "A UDP sender sends ABCDE and then FG as two datagrams. Both arrive in order before the receiver starts. An ordinary recv with room for three bytes returns ABC. Which bytes are still queued?",
+      "theory": "Only FG. Receiving into a short buffer consumed the first datagram and discarded its excess bytes. A larger next buffer cannot bring DE back. A receiver can use recvmsg to detect truncation."
+    },
+    {
+      "question": "A TCP sender writes ABCDE and then FG. Both writes arrive in order before the receiver starts. An ordinary recv with room for three bytes returns ABC. Which bytes are still queued?",
+      "theory": "DEFG. TCP gives you a byte stream. Reading a prefix leaves the rest waiting, even across the sender’s write boundaries. Your application needs its own way to recognize a complete message."
+    }
+  ],
+  "L135": [
+    {
+      "question": "A lab cgroup gets exactly 50 milliseconds of CPU time per 100 milliseconds, with no carry or burst. Four CPUs are available. One constantly busy worker faces no competition. How much CPU time can it use across ten complete periods?",
+      "theory": "500 milliseconds. Each period supplies 50 milliseconds of execution. Being allowed onto four different CPUs gives the scheduler a choice of seats, while the group has one budget to spend."
+    },
+    {
+      "question": "A lab cgroup gets exactly 50 milliseconds of CPU time per 100 milliseconds, with no carry or burst. Four CPUs are available. Four constantly busy workers face no competition. How much CPU time can they use together across ten complete periods?",
+      "theory": "Still 500 milliseconds. If all four run together, they can spend a period’s allowance in just 12.5 milliseconds of wall time. More parallelism can bring the next pause forward."
+    }
+  ],
+  "L136": [
+    {
+      "question": "With 4 KiB pages, a guest maps virtual page 0x4000 to guest physical page 0x9000. The host maps that page to physical base 0x32000. Which guest and host physical byte addresses serve a load at guest virtual address 0x403A?",
+      "theory": "The guest physical address is 0x903A and the host physical address is 0x3203A. The byte sits 0x3A into its page. Both translations carry that little distance along unchanged."
+    },
+    {
+      "question": "With 4 KiB pages, a guest still maps virtual page 0x4000 to guest physical page 0x9000. The host has moved its backing to physical base 0x51000 and refreshed translations. Which physical addresses now serve a guest load at 0x403A?",
+      "theory": "The guest still sees 0x903A. The host reaches 0x5103A. The second translation lets the host relocate the backing while the guest keeps its page tables, addresses and program logic unchanged."
+    }
+  ],
+  "L137": [
+    {
+      "question": "A writer spends 90 ms inside fsync. During that call its only disk request takes 8 ms, followed by 80 ms waiting runnable for a CPU. Which delay should you investigate first, and how much call time remains unexplained?",
+      "theory": "Investigate the 80 ms scheduling delay first. Both it and the 8 ms disk operation happened inside the same 90 ms call. They leave just 2 ms elsewhere. Check throttling and competition before blaming storage."
+    },
+    {
+      "question": "A writer spends 90 ms inside fsync. During that call its only disk request takes 8 ms, followed by 1 ms waiting runnable for a CPU. Can these measurements explain the long call? How much time remains unaccounted for?",
+      "theory": "81 ms remain. Locate the gap by timestamping entry, disk issue, completion, wakeup and return on one clock. A fast disk operation and prompt scheduling still leave plenty of room for a wait before disk submission."
+    }
+  ]
+}
