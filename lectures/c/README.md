@@ -37,3 +37,6 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 | [C110 · A beautiful little lie called success](C110.md) | C104 | Failure priority and an explicit API |
 | [C111 · Catch the first incorrect write](C111.md) | C104 | Broken build, debugger trace and repair |
 | [C112 · Build a witness that can disagree with you](C112.md) | C107, C110, C111 | Independent ledger comparison |
+| [C113 · Where did my last eight bytes go?](C113.md) | C104, C105 | Exact record reader and CLI |
+| [C114 · Delete one key and lose three](C114.md) | C108, C112 | Bounded hash probes and scheduling |
+| [C115 · Give the loop a job interview](C115.md) | C110, C111 | Reentrant traversal and sorting |
