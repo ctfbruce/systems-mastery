@@ -1,0 +1,391 @@
+[
+  {
+    "id": "tiny-step",
+    "kind": "code",
+    "type": "Function",
+    "title": "One step, no half-written stores",
+    "skill": "H103.6",
+    "lecture": "H103",
+    "difficulty": "Intermediate",
+    "minutes": 50,
+    "prompt": "Implement step. The driver supplies <stdint.h>, struct cpu { int64_t pc; uint32_t r[8]; uint8_t mem[20]; } and enum status { OK, HALT, BAD_PC, BAD_OP, BAD_DATA }. The array code holds n (1–64) immutable words. Registers start at zero. Each call executes exactly one instruction. Keep r[0] zero, including after loads. Use old operands even if they alias.\n\nFetch only at an even byte PC in [0,2n). Otherwise set *bad to that PC and return BAD_PC. Bits 15–12 encode the opcode, 11–9 encode d, 8–6 encode s. Sign extend the low six bits to k. Ignore unused bits.\n\n0 writes r[s]+k to r[d]. 1 writes r[d]+r[s] to r[d]. Both wrap at 32 bits. 2 loads into r[d] and 3 stores from r[d], four little-endian bytes at r[s]+k. Use a wide signed address. Unaligned is fine. A start outside 0–16 returns BAD_DATA with *bad set to the address, even on a load to r[0]. 4 branches if r[d] is nonzero. Advance PC by two on success, adding another 2*k only when taken. The next fetch checks the target. Return OK. 5 returns HALT. Other opcodes return BAD_OP.\n\nLeave the whole CPU unchanged on HALT or fault. The driver resets *bad to zero before each call. Only BAD_DATA and BAD_PC change it. Try input “2 32 0” then “0403 5000” (word count, step limit, decimal byte PC, hex words). Initial memory bytes are 80 through 93 hex. Each line shows status, PC, fault address, registers and memory after a step. The first differing line tells you which step to debug.",
+    "starter": "enum status step(struct cpu *m, const uint16_t *code, int n, int64_t *bad)\n{\n    /* Decode one instruction, check it, then commit. */\n}\n",
+    "prelude": "#include <stdint.h>\n#include <stdio.h>\n#include <inttypes.h>\n\nstruct cpu {\n    int64_t pc;\n    uint32_t r[8];\n    uint8_t mem[20];\n};\n\nenum status { OK, HALT, BAD_PC, BAD_OP, BAD_DATA };\n",
+    "solution": "enum status step(struct cpu *m, const uint16_t *code, int n, int64_t *bad)\n{\n    if (m->pc < 0 || m->pc >= 2 * n || m->pc % 2) {\n        *bad = m->pc;\n        return BAD_PC;\n    }\n    unsigned word = code[m->pc / 2];\n    unsigned op = word >> 12;\n    unsigned d = (word >> 9) & 7u;\n    unsigned s = (word >> 6) & 7u;\n    int imm = word & 63u;\n    if (imm >= 32)\n        imm -= 64;\n\n    uint32_t x = m->r[d], y = m->r[s], result = 0;\n    int64_t address = (int64_t)y + imm;\n    int64_t next = m->pc + 2;\n    if ((op == 2 || op == 3) && (address < 0 || address > 16)) {\n        *bad = address;\n        return BAD_DATA;\n    }\n    switch (op) {\n    case 0:\n        result = y + (uint32_t)imm;\n        break;\n    case 1:\n        result = x + y;\n        break;\n    case 2:\n        for (int i = 0; i < 4; ++i)\n            result |= (uint32_t)m->mem[address + i] << (8 * i);\n        break;\n    case 3:\n        for (int i = 0; i < 4; ++i)\n            m->mem[address + i] = (uint8_t)(x >> (8 * i));\n        break;\n    case 4:\n        if (x != 0)\n            next += 2 * imm;\n        break;\n    case 5:\n        return HALT;\n    default:\n        return BAD_OP;\n    }\n    if (op < 3 && d != 0)\n        m->r[d] = result;\n    m->pc = next;\n    return OK;\n}\n",
+    "harness": "int main(void)\n{\n    struct cpu m = {0};\n    uint16_t code[64];\n    int n, limit;\n    if (scanf(\"%d%d%\" SCNd64, &n, &limit, &m.pc) != 3 ||\n        n < 1 || n > 64 || limit < 1 || limit > 32)\n        return 2;\n    for (int i = 0; i < n; ++i)\n        if (scanf(\"%\" SCNx16, &code[i]) != 1)\n            return 2;\n    for (int i = 0; i < 20; ++i)\n        m.mem[i] = (uint8_t)(0x80 + i);\n    for (int i = 0; i < limit; ++i) {\n        int64_t bad = 0;\n        enum status rc = step(&m, code, n, &bad);\n        printf(\"%d pc=%\" PRId64 \" bad=%\" PRId64 \" r=\", rc, m.pc, bad);\n        for (int j = 0; j < 8; ++j)\n            printf(\" %\" PRIu32, m.r[j]);\n        printf(\" mem=\");\n        for (int j = 0; j < 20; ++j)\n            printf(\"%02x\", (unsigned)m.mem[j]);\n        puts(\"\");\n        if (rc != OK)\n            break;\n    }\n}\n",
+    "cases": [
+      [
+        "A first step",
+        "2 32 0\n0403 5000\n",
+        "0 pc=2 bad=0 r= 0 0 3 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=2 bad=0 r= 0 0 3 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Write r0 and read it back",
+        "3 32 0\n0014 023f 5fff\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 4294967295 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=4 bad=0 r= 0 4294967295 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Use old r7 twice",
+        "4 32 0\n0e20 1fd1 0fdf 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 0 0 4294967264 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 0 0 0 0 0 4294967232 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 0 0 0 0 0 0 4294967263 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=6 bad=0 r= 0 0 0 0 0 0 0 4294967263 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Store the zero register",
+        "2 32 0\n3000 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 0 0 0 mem=000000008485868788898a8b8c8d8e8f90919293\n1 pc=2 bad=0 r= 0 0 0 0 0 0 0 0 mem=000000008485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Aliased unaligned load",
+        "4 32 0\n0803 293e 3809 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 3 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 0 0 2223211137 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 0 0 0 2223211137 0 0 0 mem=808182838485868788818283848d8e8f90919293\n1 pc=6 bad=0 r= 0 0 0 0 2223211137 0 0 0 mem=808182838485868788818283848d8e8f90919293\n"
+      ],
+      [
+        "Final complete word",
+        "5 32 0\n2c10 3c01 2200 3210 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 0 2475856272 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 0 0 0 0 2475856272 0 mem=809091929385868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 2459013248 0 0 0 0 2475856272 0 mem=809091929385868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 2459013248 0 0 0 0 2475856272 0 mem=809091929385868788898a8b8c8d8e8f80909192\n1 pc=8 bad=0 r= 0 2459013248 0 0 0 0 2475856272 0 mem=809091929385868788898a8b8c8d8e8f80909192\n"
+      ],
+      [
+        "Check before writing",
+        "2 32 0\n041e 34b3\n",
+        "0 pc=2 bad=0 r= 0 0 30 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n4 pc=2 bad=17 r= 0 0 30 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Discarded destination still faults",
+        "1 32 0\n203f\n",
+        "4 pc=0 bad=-1 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "No address wrap",
+        "2 32 0\n0c3f 2381\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 0 4294967295 0 mem=808182838485868788898a8b8c8d8e8f90919293\n4 pc=2 bad=4294967296 r= 0 0 0 0 0 0 4294967295 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "No negative store",
+        "1 32 0\n3020\n",
+        "4 pc=0 bad=-32 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "First byte only",
+        "1 32 0\n3213\n",
+        "4 pc=0 bad=19 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Unknown opcode",
+        "1 32 0\n6000\n",
+        "3 pc=0 bad=0 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "All bits set",
+        "1 32 0\nffff\n",
+        "3 pc=0 bad=0 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Odd PC",
+        "1 32 1\n5000\n",
+        "2 pc=1 bad=1 r= 0 0 0 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Fall through",
+        "1 32 0\n0401\n",
+        "0 pc=2 bad=0 r= 0 0 1 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n2 pc=2 bad=2 r= 0 0 1 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Bad target is a fetch fault",
+        "2 32 0\n0601 4760\n",
+        "0 pc=2 bad=0 r= 0 0 0 1 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=-60 bad=0 r= 0 0 0 1 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n2 pc=-60 bad=-60 r= 0 0 0 1 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Positive offset and ignored field",
+        "5 32 0\n0a03 4154 4a01 ffff 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 0 0 3 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 0 0 0 3 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 0 0 0 0 3 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=8 bad=0 r= 0 0 0 0 0 3 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "Countdown and wrap",
+        "7 32 0\n0605 2440 1880 0244 06ff 463b 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 5 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 2206368128 5 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 0 2206368128 5 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 4 2206368128 5 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 4 2206368128 4 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 4 2206368128 4 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 4 2273740164 4 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 4 2273740164 4 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 8 2273740164 4 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 8 2273740164 3 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 8 2273740164 3 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 8 2341112200 3 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 8 2341112200 3 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 12 2341112200 3 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 12 2341112200 2 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 12 2341112200 2 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 12 2408484236 2 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 12 2408484236 2 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 16 2408484236 2 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 16 2408484236 1 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 16 2408484236 1 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 16 2475856272 1 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 16 2475856272 1 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 20 2475856272 1 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 20 2475856272 0 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=12 bad=0 r= 0 20 2475856272 0 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=12 bad=0 r= 0 20 2475856272 0 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ],
+      [
+        "One word too far",
+        "7 32 0\n0606 2440 1880 0244 06ff 463b 5000\n",
+        "0 pc=2 bad=0 r= 0 0 0 6 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 0 2206368128 6 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 0 2206368128 6 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 4 2206368128 6 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 4 2206368128 5 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 4 2206368128 5 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 4 2273740164 5 2206368128 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 4 2273740164 5 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 8 2273740164 5 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 8 2273740164 4 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 8 2273740164 4 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 8 2341112200 4 185140996 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 8 2341112200 4 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 12 2341112200 4 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 12 2341112200 3 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 12 2341112200 3 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 12 2408484236 3 2526253196 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 12 2408484236 3 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 16 2408484236 3 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 16 2408484236 2 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 16 2408484236 2 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=4 bad=0 r= 0 16 2475856272 2 639770136 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=6 bad=0 r= 0 16 2475856272 2 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=8 bad=0 r= 0 20 2475856272 2 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=10 bad=0 r= 0 20 2475856272 1 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n0 pc=2 bad=0 r= 0 20 2475856272 1 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n4 pc=2 bad=20 r= 0 20 2475856272 1 3115626408 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ]
+    ],
+    "examples": [
+      [
+        "A first step",
+        "2 32 0\n0403 5000\n",
+        "0 pc=2 bad=0 r= 0 0 3 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n1 pc=2 bad=0 r= 0 0 3 0 0 0 0 0 mem=808182838485868788898a8b8c8d8e8f90919293\n"
+      ]
+    ],
+    "hints": [
+      "Write down exactly which fields may change on each status. Start by testing HALT and bad fetches.",
+      "Use an int for the low six bits. Subtract 64 when bit 5 is set. Cast the unsigned base to int64_t before adding.",
+      "Check a store’s final byte before changing its first byte. Convert each loaded byte to uint32_t before shifting."
+    ],
+    "explain": "The whole address check dominates the first memory write. Keeping the proposed PC separate also preserves the old PC on every fault. An invalid branch target is different. The branch succeeds and the next fetch faults.",
+    "evidence": {
+      "H103.2": [
+        "implementation"
+      ],
+      "H103.3": [
+        "implementation"
+      ],
+      "H103.4": [
+        "implementation"
+      ],
+      "H103.5": [
+        "implementation"
+      ],
+      "H103.6": [
+        "implementation"
+      ]
+    },
+    "transfer": [
+      "tiny-step-call"
+    ]
+  },
+  {
+    "id": "tiny-step-call",
+    "kind": "code",
+    "type": "Function",
+    "skill": "H103.6",
+    "lecture": "H103",
+    "title": "One link, two callers",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "transferFrom": "tiny-step",
+    "requires": [
+      "tiny-step"
+    ],
+    "prompt": "Implement only the control-transfer unit for a new indirect call and return. The driver provides <stdint.h>, struct cpu { int64_t pc; uint32_t r[8]; uint8_t mem[20]; } and enum status { OK, HALT, BAD_PC, BAD_OP, BAD_DATA }. There are n instructions (1–64). If this instruction's byte PC is odd, negative, or at least 2*n, return BAD_PC without changing anything.\n\nFor a call (call=1), jump to the old unsigned value of r[s] and put PC+2 in r[7]. For return (call=0), jump to r[7] without changing it. A successful transfer returns OK even for an invalid destination. That fault belongs to the next fetch. Preserve every other register and all memory. r[0] is always zero. No implicit stack.\n\nTry “16 2 4 10 8” then “C1 R0”. Input is n, number of events, initial PC, r[1] and r[7]. Initially r[2]=16, all others zero. Ck calls through register k. R0 returns. For nested calls the driver handles S0 and B0 itself, saving and bringing back the outer link in r[6]. Each row shows status, PC and link after the event. A line saying “clobbered state” means more fields changed than the contract allows.",
+    "starter": "enum status jump(struct cpu *m, int n, int call, unsigned s)\n{\n}\n",
+    "prelude": "#include <stdint.h>\n#include <stdio.h>\n#include <inttypes.h>\n\nstruct cpu {\n    int64_t pc;\n    uint32_t r[8];\n    uint8_t mem[20];\n};\n\nenum status { OK, HALT, BAD_PC, BAD_OP, BAD_DATA };\n",
+    "solution": "enum status jump(struct cpu *m, int n, int call, unsigned s)\n{\n    if (m->pc < 0 || m->pc >= 2 * n || m->pc % 2)\n        return BAD_PC;\n    uint32_t target = m->r[call ? s : 7];\n    if (call)\n        m->r[7] = (uint32_t)(m->pc + 2);\n    m->pc = target;\n    return OK;\n}\n",
+    "harness": "#include <string.h>\nint main(void)\n{\n    int n, count;\n    struct cpu m = {0};\n    m.r[2] = 16;\n    if (scanf(\"%d%d%\" SCNd64 \"%\" SCNu32 \"%\" SCNu32,\n              &n, &count, &m.pc, &m.r[1], &m.r[7]) != 5 ||\n        n < 1 || n > 64 || count < 1 || count > 32)\n        return 2;\n    while (count--) {\n        char op;\n        unsigned s;\n        if (scanf(\" %c%u\", &op, &s) != 2 || s >= 8)\n            return 2;\n        enum status rc = OK;\n        if (op == 'S' || op == 'B') {\n            if (m.pc < 0 || m.pc >= 2 * n || m.pc % 2)\n                return 2;\n            if (op == 'S')\n                m.r[6] = m.r[7];\n            else\n                m.r[7] = m.r[6];\n            m.pc += 2;\n        } else {\n            struct cpu old = m;\n            rc = jump(&m, n, op == 'C', s);\n            if (memcmp(old.mem, m.mem, sizeof m.mem) ||\n                memcmp(old.r, m.r, 7 * sizeof m.r[0]))\n                puts(\"clobbered state\");\n        }\n        printf(\"%d %\" PRId64 \" %\" PRIu32 \"\\n\", rc, m.pc, m.r[7]);\n        if (rc != OK)\n            break;\n    }\n}\n",
+    "examples": [
+      [
+        "The return goes to the caller",
+        "16 2 4 10 8\nC1 R0\n",
+        "0 10 6\n0 6 6\n"
+      ]
+    ],
+    "cases": [
+      [
+        "The return goes to the caller",
+        "16 2 4 10 8\nC1 R0\n",
+        "0 10 6\n0 6 6\n"
+      ],
+      [
+        "The source is the link",
+        "16 1 4 6 10\nC7\n",
+        "0 10 6\n"
+      ],
+      [
+        "Jump to address zero",
+        "8 1 4 6 10\nC0\n",
+        "0 0 6\n"
+      ],
+      [
+        "Recover nested link",
+        "20 6 0 6 16\nC1 S0 C2 R0 B0 R0\n",
+        "0 6 2\n0 8 2\n0 16 10\n0 10 10\n0 12 2\n0 2 2\n"
+      ],
+      [
+        "Bad fetch leaves previous call visible",
+        "16 2 12 5 10\nC1 R0\n",
+        "0 5 14\n2 5 14\n"
+      ],
+      [
+        "Bad return target",
+        "4 2 0 2 8\nR0 C1\n",
+        "0 8 8\n2 8 8\n"
+      ],
+      [
+        "Initially negative",
+        "10 1 -2 4 6\nC1\n",
+        "2 -2 6\n"
+      ],
+      [
+        "Source uses all 32 bits",
+        "9 2 2 4294967294 0\nC1 R0\n",
+        "0 4294967294 4\n2 4294967294 4\n"
+      ]
+    ],
+    "hints": [
+      "Draw the link immediately before and after a call whose source is r[7].",
+      "Which PC belongs to this instruction? Which belongs to a future fetch?"
+    ],
+    "explain": "Save the old target before writing the new link. The call can complete and a later fetch can still fault. The nested fixture shows why saving the outer return address is the caller’s responsibility.",
+    "evidence": {
+      "H103.6": [
+        "implementation",
+        "transfer"
+      ],
+      "H103.3": [
+        "implementation"
+      ]
+    }
+  },
+  {
+    "id": "fd-bookmarks",
+    "kind": "code",
+    "type": "Function",
+    "title": "Give two readers the right bookmarks",
+    "skill": "L106.3",
+    "lecture": "L106",
+    "environment": "scratch",
+    "difficulty": "Intermediate",
+    "minutes": 25,
+    "transfer": [
+      "fd-rebind"
+    ],
+    "privateChecks": true,
+    "prompt": "Use real Linux descriptors. A regular file is already open at a particular offset on descriptor src. The path still names that file. Implement prepare so that out[0] is a new descriptor sharing src’s open file description and out[1] is a new, read-only, independent open starting at zero. Return the unsigned byte at absolute offset at, or −1 for EOF. Reading the probe must leave all three positions unchanged. Offsets are nonnegative. The same path always names the same file during this call.\n\nOn system call failure, close just the descriptors you created and return −2. On success or EOF, transfer both handles to the caller for cleanup. Do not close src or change its flags. The driver checks successful setups, EOF, identity, cursor movement and leaks. It does not inject system call failures.\n\nThe driver includes <fcntl.h>, <unistd.h>, <stdio.h>, <errno.h> and enables POSIX.1-2008. Try “ABCDEFG 2 5” (1–60 printable non-space bytes, initial position, probe offset). The first line reports the returned byte as an integer and the three positions in order src, shared, independent. The second reports a read from each new descriptor and final positions. EOF is −1. A handle error means the descriptors are missing, aliased by number, closed, writable when read-only was requested, or refer to the wrong file.",
+    "starter": "int prepare(int src, const char *path, off_t at, int out[2])\n{\n}\n",
+    "prelude": "#define _POSIX_C_SOURCE 200809L\n#include <fcntl.h>\n#include <unistd.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <errno.h>\n",
+    "solution": "int prepare(int src, const char *path, off_t at, int out[2])\n{\n    int shared = dup(src);\n    if (shared < 0)\n        return -2;\n    int independent = open(path, O_RDONLY);\n    if (independent < 0) {\n        close(shared);\n        return -2;\n    }\n    unsigned char byte;\n    ssize_t n = pread(shared, &byte, 1, at);\n    if (n < 0) {\n        close(independent);\n        close(shared);\n        return -2;\n    }\n    out[0] = shared;\n    out[1] = independent;\n    return n == 1 ? byte : -1;\n}\n",
+    "harness": "\nstatic int position(int fd) { return (int)lseek(fd, 0, SEEK_CUR); }\nstatic int next_byte(int fd)\n{\n    unsigned char b;\n    ssize_t n = read(fd, &b, 1);\n    return n == 1 ? b : n == 0 ? -1 : -2;\n}\nstatic int make_file(const char *path, const char *text, int pos)\n{\n    int fd = open(path, O_RDWR | O_EXCL | O_CREAT, 0600);\n    size_t n = strlen(text);\n    if (fd < 0 || write(fd, text, n) != (ssize_t)n ||\n        lseek(fd, pos, SEEK_SET) != pos)\n        exit(2);\n    return fd;\n}\nstatic int leaked(void)\n{\n    for (int fd = 3; fd < 64; ++fd)\n        if (fcntl(fd, F_GETFD) != -1)\n            return 1;\n    return 0;\n}\n\n#include <sys/stat.h>\nstatic int same_file(int a, int b)\n{\n    struct stat sa, sb;\n    return !fstat(a, &sa) && !fstat(b, &sb) &&\n           sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;\n}\nint main(void)\n{\n    char text[61];\n    int pos, at;\n    if (scanf(\"%60s%d%d\", text, &pos, &at) != 3 || pos < 0 || at < 0)\n        return 2;\n    const char *path = \"/tmp/mail\";\n    int src = make_file(path, text, pos);\n    int flags = fcntl(src, F_GETFL);\n    int out[2] = {-1, -1};\n    int value = prepare(src, path, at, out);\n    int a = out[0], b = out[1];\n    if (src == a || src == b || a == b ||\n        fcntl(src, F_GETFL) != flags || fcntl(src, F_GETFD) != 0 ||\n        !same_file(src, a) || !same_file(src, b) ||\n        (fcntl(b, F_GETFL) & O_ACCMODE) != O_RDONLY) {\n        puts(\"handle error\");\n        return 0;\n    }\n    printf(\"%d start=%d,%d,%d\\n\", value, position(src), position(a), position(b));\n    int left = next_byte(a);\n    int right = next_byte(b);\n    printf(\"%d %d end=%d,%d,%d\\n\", left, right, position(src), position(a), position(b));\n    if (lseek(src, 9, SEEK_SET) != 9 || position(a) != 9 || position(b) != 1)\n        puts(\"moving src changed the wrong readers\");\n    close(a);\n    close(b);\n    close(src);\n    if (leaked())\n        puts(\"unexpected open descriptor\");\n}\n",
+    "cases": [
+      [
+        "The two bookmarks",
+        "ABCDEFG 2 5\n",
+        "70 start=2,2,0\n67 65 end=3,3,1\n"
+      ],
+      [
+        "Probe at the first byte",
+        "AZ5J 3 0\n",
+        "65 start=3,3,0\n74 65 end=4,4,1\n"
+      ],
+      [
+        "Probe exactly at EOF",
+        "m9lb 0 4\n",
+        "-1 start=0,0,0\n109 109 end=1,1,1\n"
+      ],
+      [
+        "Trailing bytes",
+        "xQ 2 6\n",
+        "-1 start=2,2,0\n-1 120 end=2,2,1\n"
+      ],
+      [
+        "One byte only",
+        "S 0 0\n",
+        "83 start=0,0,0\n83 83 end=1,1,1\n"
+      ],
+      [
+        "First cursor past EOF",
+        "ABC 5 1\n",
+        "66 start=5,5,0\n-1 65 end=5,5,1\n"
+      ],
+      [
+        "Byte value zero as a digit",
+        "000000 3 2\n",
+        "48 start=3,3,0\n48 48 end=4,4,1\n"
+      ],
+      [
+        "A late marker",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234567 37 59\n",
+        "55 start=37,37,0\n108 65 end=38,38,1\n"
+      ]
+    ],
+    "examples": [
+      [
+        "The two bookmarks",
+        "ABCDEFG 2 5\n",
+        "70 start=2,2,0\n67 65 end=3,3,1\n"
+      ]
+    ],
+    "hints": [
+      "Draw each descriptor pointing to a bookmark. Which system call adds an arrow? Which creates a bookmark?",
+      "pread takes an explicit offset. A one-byte read can return 0, 1 or −1. Only one of those tells you to inspect the buffer."
+    ],
+    "explain": "dup makes a second route to the old bookmark. open obtains a fresh one. pread takes the probe offset as an argument so even another reader sharing the old bookmark never sees it move during the probe. These tests observe behavior before and after a call, not concurrent access.",
+    "evidence": {
+      "L106.1": [
+        "implementation"
+      ],
+      "L106.2": [
+        "implementation"
+      ],
+      "L106.3": [
+        "implementation"
+      ]
+    }
+  },
+  {
+    "id": "fd-rebind",
+    "kind": "code",
+    "type": "Function",
+    "title": "Rotate a live reader",
+    "skill": "L106.3",
+    "lecture": "L106",
+    "environment": "scratch",
+    "difficulty": "Intermediate",
+    "minutes": 25,
+    "transferFrom": "fd-bookmarks",
+    "requires": [
+      "fd-bookmarks"
+    ],
+    "privateChecks": true,
+    "prompt": "A log reader remembers an integer descriptor named slot. Another reader still uses an alias of the old log. An incoming log is already open at its own position. Both descriptors are valid, distinct, and initially lack FD_CLOEXEC. Replace slot in one atomic descriptor operation so that it follows incoming’s shared offset. Set FD_CLOEXEC only on slot. The program is single-threaded. Leave the old alias and incoming open. Do not change file status flags.\n\nReturn the unsigned byte at absolute offset at in the new file, or −1 for EOF. Do not advance any position. A probe at EOF must still switch the reader. Report system call errors as −2. No rollback is required after a successful switch. Tests use valid regular files and do not inject failures.\n\nPOSIX.1-2008, <fcntl.h>, <unistd.h>, <stdio.h> and <errno.h> are supplied. Try “Abc pqr 1 2 0” (old and incoming contents of 1–60 printable non-space bytes, two initial positions and a probe offset, all nonnegative). The first line shows your result, then positions and close-on-exec bits in order old alias, slot, incoming. Next the driver reads one byte each through the old alias and slot and reports their byte values (−1 at EOF) and all three positions. It also checks for leaks and status flag changes. Check your drawing before consulting the hints.",
+    "starter": "int rotate(int slot, int incoming, off_t at)\n{\n}\n",
+    "prelude": "#define _POSIX_C_SOURCE 200809L\n#include <fcntl.h>\n#include <unistd.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <errno.h>\n",
+    "solution": "int rotate(int slot, int incoming, off_t at)\n{\n    if (dup2(incoming, slot) < 0)\n        return -2;\n    int old = fcntl(slot, F_GETFD);\n    if (old < 0 || fcntl(slot, F_SETFD, old | FD_CLOEXEC) < 0)\n        return -2;\n    unsigned char byte;\n    ssize_t n = pread(slot, &byte, 1, at);\n    if (n < 0)\n        return -2;\n    return n ? byte : -1;\n}\n",
+    "harness": "\nstatic int position(int fd) { return (int)lseek(fd, 0, SEEK_CUR); }\nstatic int next_byte(int fd)\n{\n    unsigned char b;\n    ssize_t n = read(fd, &b, 1);\n    return n == 1 ? b : n == 0 ? -1 : -2;\n}\nstatic int make_file(const char *path, const char *text, int pos)\n{\n    int fd = open(path, O_RDWR | O_EXCL | O_CREAT, 0600);\n    size_t n = strlen(text);\n    if (fd < 0 || write(fd, text, n) != (ssize_t)n ||\n        lseek(fd, pos, SEEK_SET) != pos)\n        exit(2);\n    return fd;\n}\nstatic int leaked(void)\n{\n    for (int fd = 3; fd < 64; ++fd)\n        if (fcntl(fd, F_GETFD) != -1)\n            return 1;\n    return 0;\n}\n\nstatic int flag(int fd)\n{\n    int bits = fcntl(fd, F_GETFD);\n    return bits < 0 ? -1 : !!(bits & FD_CLOEXEC);\n}\nint main(void)\n{\n    char a[61], b[61];\n    int x, y, at;\n    if (scanf(\"%60s%60s%d%d%d\", a, b, &x, &y, &at) != 5 || x < 0 || y < 0 || at < 0)\n        return 2;\n    int old = make_file(\"/tmp/old\", a, x);\n    int spare = dup(old);\n    int slot = dup(old);\n    int incoming = make_file(\"/tmp/new\", b, y);\n    if (spare < 0 || slot < 0 || close(spare))\n        return 2;\n    int flags = fcntl(incoming, F_GETFL);\n    int value = rotate(slot, incoming, at);\n    printf(\"%d start=%d,%d,%d flags=%d%d%d\\n\", value,\n           position(old), position(slot), position(incoming),\n           flag(old), flag(slot), flag(incoming));\n    int left = next_byte(old);\n    int right = next_byte(slot);\n    printf(\"%d %d end=%d,%d,%d\\n\", left, right, position(old), position(slot), position(incoming));\n    if (fcntl(incoming, F_GETFL) != flags || fcntl(slot, F_GETFL) != flags ||\n        fcntl(old, F_GETFL) != flags)\n        puts(\"file status flags changed\");\n    if (lseek(incoming, 23, SEEK_SET) != 23 || position(slot) != 23)\n        puts(\"new position is not shared\");\n    close(slot);\n    close(old);\n    close(incoming);\n    if (leaked())\n        puts(\"unexpected open descriptor\");\n}\n",
+    "cases": [
+      [
+        "Both files live",
+        "Abc pqr 1 2 0\n",
+        "112 start=1,2,2 flags=010\n98 114 end=2,3,3\n"
+      ],
+      [
+        "Incoming file at EOF",
+        "Z 676 0 3 2\n",
+        "54 start=0,3,3 flags=010\n90 -1 end=1,3,3\n"
+      ],
+      [
+        "Inspect past EOF",
+        "abc B 1 0 3\n",
+        "-1 start=1,0,0 flags=010\n98 66 end=2,1,1\n"
+      ],
+      [
+        "Same length, different object",
+        "abcd wxyz 3 1 1\n",
+        "120 start=3,1,1 flags=010\n100 120 end=4,2,2\n"
+      ],
+      [
+        "Ninth byte",
+        "ty 123456789 0 3 8\n",
+        "57 start=0,3,3 flags=010\n116 52 end=1,4,4\n"
+      ],
+      [
+        "Never consume the old tail",
+        "0123456789 abcde 4 1 4\n",
+        "101 start=4,1,1 flags=010\n52 98 end=5,2,2\n"
+      ]
+    ],
+    "examples": [
+      [
+        "Both files live",
+        "Abc pqr 1 2 0\n",
+        "112 start=1,2,2 flags=010\n98 114 end=2,3,3\n"
+      ]
+    ],
+    "hints": [
+      "Find the operation that chooses a specific descriptor number. Closing first and asking for the lowest free slot leaves a gap.",
+      "FD_CLOEXEC belongs to a descriptor. Which fcntl pair acts on that layer?"
+    ],
+    "explain": "dup2 replaces a specific slot in one operation. The surviving old alias retains the original description. FD_CLOEXEC belongs to the new slot. In threaded code use an atomic close-on-exec creation mechanism when another thread could exec between these calls. The grader checks outcomes. Reviewing your operation order is still necessary.",
+    "evidence": {
+      "L106.3": [
+        "implementation",
+        "transfer"
+      ],
+      "L106.4": [
+        "implementation"
+      ],
+      "L106.6": [
+        "implementation"
+      ]
+    }
+  }
+]
