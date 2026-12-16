@@ -1,0 +1,15 @@
+[
+  {
+    "id":"boundary-probes", "version":1, "title":"Every probe costs a round trip",
+    "skill":"A106.1","evidence":{"A106.1":["implementation","optimisation"]},
+    "kind":"code","type":"Function","difficulty":"Advanced","minutes":24,
+    "requires":["first-slot"],"environment":"C17 with a counted query function",
+    "prompt":"Implement int boundary(int n, int (*yes)(int)). A hidden threshold k lies in [0,n]. For each index i in [0,n), yes(i) returns whether i ≥ k. Find k. Every call must use a valid index. Make at most ceil(log₂(n + 1)) calls. Inputs contain n and k, with 0 ≤ n ≤ 4096. The limit measures probes only.",
+    "starter":"int boundary(int n, int (*yes)(int)) {\n    return n;\n}\n",
+    "solution":"int boundary(int n, int (*yes)(int)) {\n    int lo=0,hi=n;\n    while(lo<hi){\n        int mid=lo+(hi-lo)/2;\n        if(yes(mid)) hi=mid; else lo=mid+1;\n    }\n    return lo;\n}\n",
+    "harness":"#include <stdio.h>\n#include <stdlib.h>\nstatic int size,cut,budget;\nstatic int probe(int i){if(i<0||i>=size||--budget<0){puts(\"invalid or excess probe\");exit(1);}return i>=cut;}\nint main(void){if(scanf(\"%d%d\",&size,&cut)!=2||size<0||size>4096||cut<0||cut>size)return 1;for(int t=size;t;t/=2)budget++;int result=boundary(size,probe);printf(\"%d\\n\",result);}\n",
+    "cases":[["Empty","0 0","0"],["First","1 0","0"],["None","1 1","1"],["All","100 0","0"],["Odd","17 13","13"],["At the end","4096 4096","4096"],["Inner","4095 1819","1819"],["Almost","100 99","99"]],
+    "examples":[["Small","17 13","13"]],"remedial":["first-slot"],"hints":["Keep the first possible boundary and the last possible boundary.","When the midpoint fails, discard it."],
+    "explain":"Each probe removes at least half of the remaining candidate positions after rounding down. The sentinel n is a possible answer but never a probe."
+  }
+]

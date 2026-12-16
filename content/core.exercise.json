@@ -341,7 +341,13 @@
     "variants": [
       "stride-count"
     ],
-    "difficulty": "Intermediate"
+    "difficulty": "Intermediate",
+    "remedial": [
+      "step-six"
+    ],
+    "mistakes": [
+      "A zero-length route is still a route."
+    ]
   },
   {
     "id": "stride-count",
@@ -389,7 +395,8 @@
     "variants": [
       "step-count"
     ],
-    "difficulty": "Intermediate"
+    "difficulty": "Intermediate",
+    "transferFrom": "step-count"
   },
   {
     "id": "first-slot",
@@ -436,6 +443,9 @@
     "difficulty": "Intermediate",
     "variants": [
       "last-slot"
+    ],
+    "mistakes": [
+      "When the midpoint is too small, exclude it from the next interval."
     ]
   },
   {
@@ -483,7 +493,8 @@
     "difficulty": "Intermediate",
     "variants": [
       "first-slot"
-    ]
+    ],
+    "transferFrom": "first-slot"
   },
   {
     "id": "repair-round",
@@ -543,6 +554,12 @@
     },
     "variants": [
       "repair-packs"
+    ],
+    "remedial": [
+      "snapshot"
+    ],
+    "mistakes": [
+      "Count a partial carton only when the remainder is nonzero."
     ]
   },
   {
@@ -603,7 +620,8 @@
     },
     "variants": [
       "repair-round"
-    ]
+    ],
+    "transferFrom": "repair-round"
   },
   {
     "id": "repair-leap",

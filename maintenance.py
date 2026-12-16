@@ -1,0 +1,66 @@
+"""Profile operations and author checks. No learner database needed for validation."""
+from pathlib import Path
+import shutil
+import sqlite3
+
+from training import CATALOGUE, Problem
+
+
+def copy_profile(source,target):
+    src=Path(source).expanduser().resolve()
+    dst=Path(target).expanduser().resolve()
+    if not (src/'progress.sqlite3').is_file():
+        raise Problem('Choose a Systems Mastery profile with progress.sqlite3.')
+    if dst.exists() or dst.is_relative_to(src):
+        raise Problem('Choose a new directory outside the source. Existing files are never replaced.')
+    if any(p.is_symlink() for p in src.rglob('*')):
+        raise Problem('Profile contains symbolic links. Back up their targets separately first.')
+    # SQLite backup includes committed WAL pages. Copy regular work/draft files
+    # separately. Stop editors first for a consistent cross-file snapshot.
+    dst.mkdir(mode=0o700,parents=True)
+    try:
+        for f in src.iterdir():
+            if f.name in {'progress.sqlite3','progress.sqlite3-shm','progress.sqlite3-wal','progress.sqlite3-journal'}:
+                continue
+            if f.is_dir():
+                shutil.copytree(f,dst/f.name)
+            else:
+                shutil.copy2(f,dst/f.name)
+        reader=sqlite3.connect((src/'progress.sqlite3').as_uri()+'?mode=ro',uri=True)
+        writer=sqlite3.connect(dst/'progress.sqlite3')
+        try:
+            reader.backup(writer)
+            if writer.execute('PRAGMA integrity_check').fetchone()[0]!='ok':
+                raise Problem('Backup did not pass integrity check.')
+        finally:
+            reader.close()
+            writer.close()
+    except Exception:
+        shutil.rmtree(dst)
+        raise
+    return dst
+
+
+def validate(grade=False):
+    import reading
+    import runner
+    issues=reading.validate()
+    checked=0
+    for k,t in CATALOGUE.items():
+        if not grade or t['kind'] not in ('code','shell','guest'):
+            continue
+        if t['kind']=='guest':
+            import os
+            if not os.getenv('MASTERY_VM_KERNEL'):
+                print(k,'requires a disposable VM kernel. Skipping.')
+                continue
+        sample=runner.assess(t,t['solution'])
+        if not sample['ok']:
+            issues.append(f'{k} · reference failed · {sample.get("error","")} {sample.get("diagnostics","")[:200]}')
+        if t['starter'].strip() and runner.assess(t,t['starter'])['ok']:
+            issues.append(f'{k} · starter passes all checks')
+        checked+=1
+    if issues:
+        raise Problem('\n'.join(issues))
+    print(len(CATALOGUE),'entries validated,',checked,'executable exercises checked.')
+

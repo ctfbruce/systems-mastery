@@ -145,7 +145,7 @@ function setupEditor(){
   if(ev.key==='Tab'&&!ev.shiftKey&&!ev.ctrlKey){
    ev.preventDefault();e.setRangeText('    ',e.selectionStart,e.selectionEnd,'end');e.oninput();
   }else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){
-   ev.preventDefault();$(ev.shiftKey?'button[data-action="run"]':'button[data-action="check"]').click();
+   ev.preventDefault();$(ev.shiftKey||ex?.clocked?'button[data-action="run"]':'button[data-action="check"]').click();
   }else if(ev.key==='Enter'&&e.selectionStart===e.selectionEnd){
    const prefix=e.value.slice(0,e.selectionStart).split('\n').pop();
    const spaces=prefix.match(/^[ \t]*/)[0]+(prefix.trimEnd().endsWith('{')?'    ':'');

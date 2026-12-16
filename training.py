@@ -238,7 +238,7 @@ class Course:
                     tasks.append(item)
             days.append(dict(practice=practice,day=d['day'],title=d['title'],goal=d['goal'],label=TITLES[d['day']-1],
                              tasks=tasks,warm=d['day'] in warmed,note=notes.get(d['day'],'')))
-        plan(days, rows, adjustments)
+        plan(days, [r for r in rows if r['mode'] in ('check','submit')], adjustments)
         # The ferry is C101's return problem. The bus is the prerequisite
         # checkpoint for arrays and hardware in the middle of this week.
         for skill in {t['skill'] for t in TASKS.values()}:
@@ -262,7 +262,7 @@ class Course:
         with self.db() as db:
             complete=self.allowed(db,k)
             row=db.execute("SELECT * FROM help WHERE exercise=?",(k,)).fetchone()
-            last=db.execute("SELECT * FROM attempts WHERE exercise=? ORDER BY id DESC LIMIT 1",(k,)).fetchone()
+            last=db.execute("SELECT * FROM attempts WHERE exercise=? AND mode IN ('submit','check') ORDER BY id DESC LIMIT 1",(k,)).fetchone()
         t=EXERCISES[k]
         result={a:t[a] for a in ('id','title','theory','prompt','kind','block','minutes','skill','question','choices','starter','harness') if a in t}
         hints=row['hints'] if row else 0
@@ -287,7 +287,7 @@ class Course:
     def help(self,k,solution=False):
         with self.db() as db:
             if not self.allowed(db,k):
-                if solution and not db.execute('SELECT 1 FROM attempts WHERE exercise=?',(k,)).fetchone():
+                if solution and not db.execute("SELECT 1 FROM attempts WHERE exercise=? AND mode IN ('submit','check')",(k,)).fetchone():
                     raise Problem('Make one attempt first. A compiler diagnostic counts.')
                 db.execute('INSERT OR IGNORE INTO help(exercise) VALUES(?)',(k,))
                 if solution:
@@ -412,6 +412,30 @@ class Course:
                     db.execute('INSERT OR REPLACE INTO map_marks VALUES(?,?,?)',(SKILL_IDS[k],v['level'],v['when']))
                 else:
                     raise Problem('Invalid self-assessment entry.')
+
+    def reflections(self):
+        with self.db() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM reflections ORDER BY day DESC')]
+
+    def reflect(self,p):
+        body=p['body']
+        if not isinstance(body,str) or len(body)>5000:
+            raise Problem('Keep this note under 5,000 characters.')
+        day=str(self.clock())
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            old=db.execute('SELECT revision FROM reflections WHERE day=?',(day,)).fetchone()
+            rev=old[0] if old else 0
+            if day!=p['day'] or rev!=p['revision']:
+                raise Conflict('A newer reflection exists or the day changed. Copy your draft before reloading.')
+            db.execute('INSERT OR REPLACE INTO reflections VALUES(?,?,?)',(day,body,rev+1))
+            return dict(revision=rev+1)
+
+    def archive(self,offset):
+        with self.db() as db:
+            rows=db.execute("""SELECT a.id,a.at,a.mode,a.ok,a.assisted,a.exercise,a.version
+                    FROM attempts a ORDER BY id DESC LIMIT 120 OFFSET ?""",(max(0,offset),))
+            return [dict(r,title=CATALOGUE.get(r['exercise'],{}).get('title',r['exercise'])) for r in rows]
 
     def snapshot(self,n):
         with self.db() as db:

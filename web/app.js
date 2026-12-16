@@ -9,14 +9,16 @@ async function refresh(){
 window.recordMark=async(k,mark)=>{
  try{await api('marks',{marks:{[k]:mark}});}catch(e){toast(e.message)}
 };
-function historyPage(){
+function historyPage(offset=0){
  const effort=allTasks().filter(t=>t.done&&(t.assisted||t.failures>=2));
  return `<section class="narrow">${group('Week 01')}<h1>Your history</h1>
  <div class="metrics">${[[data.done+' / '+data.total,'Tasks passed'],[data.independent,'Without hints'],[data.reviews,'Recall attempts']].map(([v,l])=>`<div class="panel"><strong>${v}</strong><small>${l}</small></div>`).join('')}</div>
  ${data.labsTotal?`<p class="sub labTotal">Independent workshops · ${data.labsDone} of ${data.labsTotal} passed</p>`:''}
  ${effort.length?`<div class="panel attempts"><h2>Worth another try</h2><p>These tasks took help or several attempts. Try to describe the rule and a case that breaks it before reopening your source.</p>${effort.map(taskLink).join('')}</div>`:''}
- <div class="panel attempts"><h2>Recent attempts</h2>
+ <div class="actions">${offset?link('history/'+Math.max(0,offset-120),'Newer attempts'):''}${data.attempts>offset+120?link('history/'+(offset+120),'Older attempts'):''}</div>
+ <div class="panel attempts"><h2>${offset?'Earlier':'Recent'} attempts</h2>
  ${data.history.length?data.history.map(r=>`<button class="item" data-action="record/${r.id}"><span class="tile ${r.ok?'yes':'no'}">${icon(r.ok?'check':'x')}</span><span class="grow">${esc(r.title)}<small>${r.mode} · ${new Date(r.at).toLocaleString()}${r.assisted?' · Assisted':''}</small></span>${icon('right',16)}</button>`).join(''):`<p>Your first check will appear here. Every attempt keeps its code and results.</p>${link('today','Open Today','primary')}`}</div>
+ ${(data.reflections||[]).map(d=>`<div class="panel reader">${group(d.day+' · Reflection')}<p class="preserve">${esc(d.body)}</p></div>`).join('')}
  ${data.days.filter(d=>d.note).map(d=>`<div class="panel reader">${group('Day '+d.day+' · Debrief')}<p class="preserve">${esc(d.note)}</p>${link('reflect/'+d.day,'Open note','subtle')}</div>`).join('')}</section>`;
 }
 async function inspectAttempt(n){
@@ -28,7 +30,7 @@ async function inspectAttempt(n){
  ${r.mode==='review'?`<p class="${r.ok?'good':'bad'}">${r.ok?'Correct':'Missed'}</p>`:r.result.unverified?'Self-check':feedback(r.result)}
  ${typeof r.answer==='string'?`<h3>Saved source</h3><pre>${esc(r.answer)}</pre>`:`<p>Your choice · ${inline((r.result.choices||r.result.options||[])[r.answer]??Number(r.answer)+1)}</p>`}
  ${r.result.explain?md(r.result.explain):''}
- ${t?link('learn/'+t.id,'Open exercise','primary'):''}`);
+ ${r.run?.startsWith('draft:')?link('draft/'+r.run.split(':')[1],'Open saved copy','primary'):t?link('learn/'+t.id,'Open exercise','primary'):''}`);
 }
 function reviewPage(){
  const q=data.queue;
@@ -84,7 +86,7 @@ async function render(){
  const r=path(),[page,id]=r.split('/'),token=++loadNo;
  if(working){history.replaceState(null,'','#'+currentRoute);return toast('Finish this check before leaving.');}
  try{await flush();if(leaveView)await leaveView();leaveView=null;clearInterval(activeTimer)}catch(e){history.replaceState(null,'','#'+currentRoute);toast(e.message);return}
- dismiss();
+ dismiss();$('#toast').hidden=true;
  ex=null;report=null;selection=null;currentCard=null;
  currentRoute=r;
  try{
@@ -106,9 +108,15 @@ async function render(){
    const target=/^(?:review|overview|[CHLA](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
    html=`<div class="mapLinks">${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
   }else if(page==='review')html=reviewPage();
-  else if(page==='history')html=historyPage();
+  else if(page==='history'){
+   data.reflections=await api('reflections');
+   const offset=Number(id)||0;
+   if(offset)data.history=await api('archive/'+offset);
+   html=historyPage(offset);
+  }
   else if(page==='reflect'&&day)html=reflect(+id);
   else if(page==='warm'&&day)html=warm(+id);
+  else if(page==='today'&&!data.next)html=continuingDay();
   else html=dashboard(page==='day'&&day?+id:data.active);
   if(token!==loadNo)return;
   app.innerHTML=html;

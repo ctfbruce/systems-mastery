@@ -51,7 +51,7 @@ def begin(course,p):
     task=CATALOGUE.get(p['id'])
     if not task:
         raise Problem('Unknown exercise.')
-    timer=TIMERS.get(p.get('group'))
+    timer=task['minutes']*60 if task.get('clocked') else TIMERS.get(p.get('group'))
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
         source='' if p.get('blank') else task.get('starter','')
@@ -75,7 +75,7 @@ def view(course,num):
     with course.db() as db:
         d,t=load(db,num)
         obj={k:t[k] for k in ('id','title','version','kind','type','skill','prompt','theory','choices','harness',
-                              'examples','minutes','lecture','rubric','requires','environment','files') if k in t}
+                              'examples','minutes','lecture','rubric','requires','environment','files','clocked','prelude') if k in t}
         if d['blind'] and not d['closed']:
             obj.update(title='Mystery problem',skill='',theory='',lecture='',requires=[],type='Blind challenge')
         obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
@@ -116,6 +116,12 @@ def update(course,p):
         raise Problem('Unknown practice operation.')
     answer=d['source']
     verified=t['kind'] not in ('journal','experiment')
+    if op=='run' and t.get('clocked'):
+        from runner import assess
+        inp=p.get('stdin','')
+        if not isinstance(inp,str) or len(inp.encode())>8192:
+            raise Problem('Input must fit in 8 KiB.')
+        return assess({'kind':'code'},answer,inp)
     if t['kind']=='quiz':
         answer=p.get('choice')
         if type(answer) is not int or not 0<=answer<len(t['choices']):
@@ -153,7 +159,7 @@ def update(course,p):
         result['assisted']=assisted
         result['attempt']=course.log(db,t['id'],'practice' if op=='submit' else 'trial',assisted,
                     answer,result,p.get('seconds',0),task=t,run=f'draft:{num}',
-                    verified=verified and (op!='check' or not result['ok']))
+                    verified=verified)
         db.execute('UPDATE drafts SET closed=?,outcome=?,revision=revision+1 WHERE id=?',
                    (int(bool(closed)),json.dumps(result),num))
     return view(course,num)

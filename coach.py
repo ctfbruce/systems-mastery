@@ -155,7 +155,13 @@ def profile(course,db,catalogue):
             if dim in ('implementation','diagnosis'):
                 practical.add(skill[:4])
     # Gate advancement on both breadth and an actual build or repair.
-    ready={k for k,v in coverage.items() if k in practical and len(v)>=min(3,len(TOPICS[k]['skills']))}
+    assessable=defaultdict(set)
+    for item in catalogue.values():
+        if item['kind'] not in ('journal','experiment'):
+            for s,dims in item['evidence'].items():
+                if dims!=['recall']:
+                    assessable[s[:4]].add(s)
+    ready={k for k,v in coverage.items() if k in practical and len(v)>=min(3,len(assessable[k]))}
     def unlocked(k):
         if k in TOPICS:
             return k in ready and all(unlocked(x) for x in TOPICS[k]['requires'])
@@ -170,7 +176,19 @@ def profile(course,db,catalogue):
     active=course.first(done)
     attempts_today=[r for r in rows if r['day']==str(now)]
     extra=db.execute('SELECT coalesce(sum(seconds),0) FROM activity WHERE day=?',(str(now),)).fetchone()[0]
-    spent=round((extra+sum(r['seconds'] for r in attempts_today))/60)
+    from evolution import training_time
+    logged=training_time(rows,{x['day']:dict(x) for x in db.execute('SELECT * FROM adjustments')})
+    spent=round((extra+logged.get(str(now),0))/60)
+    # Offer the least recently used assessed lane with poor current coverage
+    # a little extra weight. Prerequisites are still checked separately.
+    known=defaultdict(set)
+    current=defaultdict(set)
+    for (s,dim),e in state.items():
+        known[s[0]].add(s)
+        if e['status'] in POSITIVE:
+            current[s[0]].add(s)
+    low={lane:round(8*(1-len(current[lane])/len(samples))) for lane,samples in known.items() if len(samples)>=3}
+    due_cards={x[0] for x in db.execute('SELECT card FROM reviews WHERE due<=?',(str(now),))}
     deck=[]
     for k,t in catalogue.items():
         past=recent.get(k,[])
@@ -192,6 +210,7 @@ def profile(course,db,catalogue):
         last=past[-1] if past else {}
         # Rotation is a tiebreaker after prerequisites, suitable difficulty and need.
         score=(10 if lane==prefs_now['priority'] else 0)+min(8,days_since[lane]/3)
+        score+=low.get(lane,0)
         score+=min(12,len(due)*4)+8*aged+8*(skill in weak)
         score+=3*new+4*bool(last and not last['ok'])+int(last.get('assisted',0))*3
         score+=sum((x['age']>x['interval']*2)*2 for x in due)
@@ -208,7 +227,7 @@ def profile(course,db,catalogue):
         deck.append(dict(id=k,title=t['title'],skill=skill,skills=list(t['evidence']),type=t['type'],
             kind=t['kind'],minutes=minutes,difficulty=t['difficulty'],version=t['version'],
             seen=bool(past),failed=any(not r['ok'] and r['verified'] for r in past),
-            assisted=any(r['assisted'] for r in past),due=bool(due),rusty=aged,independent=independent,
+            assisted=any(r['assisted'] for r in past),due=k in due_cards if t['origin']=='card' else bool(due),rusty=aged,independent=independent,
             fresh=new,ready=allowed,score=round(score,2),last=last.get('day'),origin=t['origin'],
             needed=skill in weak,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
@@ -251,6 +270,7 @@ def programme(course,db,catalogue,session):
         if choose(t,'Changed problem' if t['fresh'] else 'Cold review'):
             covered.update(t['skills'])
             review_budget-=t['minutes']
+    # A daily contract should survive a backlog, even after months away.
     if early:
         put(day['title'],sum(t['minutes'] for t in day['tasks'] if not t['done']),
             'learn/'+p['active'] if day['warm'] else 'warm/'+str(day['day']),'Guided C')
@@ -275,7 +295,19 @@ def programme(course,db,catalogue,session):
     if early and day['pace']['suggested'] and remaining>10:
         put('Day '+str(day['day'])+' workshops',sum(t['minutes'] for t in day['practice'] if t['id'] in day['pace']['suggested']),
             'reflect/'+str(day['day']),'After guided tasks')
-    for t in sorted(available,key=lambda t:(t['type']!='Project',-t['score'])):
+    if not early:
+        challenge=next((t for t in available if t['skill'][0]=='A' and t['kind']=='code' and
+                        t['fresh'] and t['minutes']<=remaining and t['id'] not in selected),None)
+        if challenge:
+            selected.add(challenge['id'])
+            put('A problem without a label',challenge['minutes'],'blind/'+challenge['id'],'Cold challenge')
+    # Prefer a long project periodically, only after a topic has some
+    # independent evidence. Fill short gaps with useful, unseen work.
+    project_day=course.clock().toordinal()%3==0
+    available=[t for t in available if t['type'] not in ('Project','Variation') or
+               (not early and any(s.startswith(t['skill'][:4]) and f['status'] in POSITIVE
+                                for (s,d),f in p['state'].items()))]
+    for t in sorted(available,key=lambda t:(project_day and t['type']!='Project',-t['score'])):
         if len(picks)>=10 or remaining<=0:
             break
         if not t['fresh'] or t['origin']=='week' or t['kind']=='quiz' or t['skill'] in covered:
@@ -283,6 +315,6 @@ def programme(course,db,catalogue,session):
         if choose(t,'Open investigation' if t['kind']=='journal' else 'New variation'):
             covered.add(t['skill'])
     remaining+=reserve
-    put('Debrief',reserve,'reflect/'+str(day['day']),'One decision to revisit')
+    put('Debrief',reserve,'reflect/'+str(day['day']) if early else 'debrief','One decision to revisit')
     return dict(picks=picks,budget=budget,spent=p['spent'],free=remaining,settings=p['settings'])
 

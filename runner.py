@@ -55,6 +55,8 @@ def reduced(name,case):
 
 def assess(task,source,stdin=None):
     kind=task['kind']
+    if task.get('prelude'):
+        source=task['prelude']+'\n#line 1 "solution.c"\n'+source
     if kind=='experiment':
         return methodology(task,source)
     if kind in ('shell','guest'):
@@ -84,7 +86,7 @@ def script(task,source,stdin):
     try:
         for label,inp,want in cases:
             with tempfile.TemporaryDirectory(prefix='mastery-lab-') as tmp:
-                status,out,err=run(Path(tmp),source+task.get('suffix',''),inp)
+                status,out,err=run(Path(tmp),source+(task.get('suffix','') if stdin is None else ''),inp)
             error=grader._failure(status,out,err,want)
             if err.startswith((b'bwrap:',b'prlimit:')):
                 raise OSError('Isolated runner unavailable.')

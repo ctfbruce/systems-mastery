@@ -95,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.out(200,studio.menu(store))
             if route.startswith('/api/draft/'):
                 return self.out(200,studio.view(store,route.split('/')[-1]))
+            if route=='/api/reflections':
+                return self.out(200,store.reflections())
             if route=='/api/plan':
                 return self.out(200,store.programme())
             if route=='/api/state':
@@ -103,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.out(200,store.lesson(route.split('/')[-1]))
             if route.startswith('/api/review/'):
                 return self.out(200,store.review(route.split('/')[-1]))
+            if route.startswith('/api/archive/'):
+                return self.out(200,store.archive(int(route.split('/')[-1])))
             if route.startswith('/api/attempt/'):
                 return self.out(200,store.snapshot(int(route.split('/')[-1])))
             self.out(404,{'message':'Unknown path.'})
@@ -122,6 +126,8 @@ class Handler(BaseHTTPRequestHandler):
         db=self.server.course
         if route=='/api/interview':
             return interviews.change(db,p)
+        if route=='/api/reflect':
+            return db.reflect(p)
         if route=='/api/measure':
             from runner import benchmark
             return benchmark()

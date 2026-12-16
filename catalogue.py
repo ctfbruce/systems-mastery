@@ -64,6 +64,9 @@ def validate(entries):
             if t['kind']=='quiz':
                 check(set(dims)<={'recall','tracing','understanding','diagnosis'}, 'invalid quiz credit')
         graph[key] = t['requires']
+        if t.get('transferFrom'):
+            check(t['transferFrom'] in entries and t['skill']==entries[t['transferFrom']]['skill']
+                  and t['kind']=='code','unrelated transfer source')
         for field in ('remedial','transfer','variants'):
             check(all(k in entries and k!=key for k in t.get(field,[])), 'missing '+field)
         if t.get('lecture'):
@@ -83,7 +86,7 @@ def validate(entries):
                       all(isinstance(x,str) for x in case),'invalid case')
                 label,stdin,expected=case
                 check(seen.setdefault(stdin,expected)==expected, 'conflicting oracle')
-            check(t.get('generator') in (None,'steps','bounds','runs','adder','upper','stride'), 'unknown generator')
+            check(t.get('generator') in (None,'steps','bounds','adder','upper','stride'), 'unknown generator')
         if t['kind']=='experiment':
             check(t.get('rubric'), 'missing rubric')
     walk(graph)
@@ -124,6 +127,15 @@ def build(exercises, days, cards):
             add(x,'studio')
     # Only reviewed bench contracts are enabled. Author scripts never run.
     benches={
+        'C104':(['6','7','8'],'Implement decode and encode for the nine-byte little-endian event in C104. Reject short records and invalid kinds before modifying the destination.'),
+        'C105':(['1','6'],'Implement bool append(char *dst, size_t cap, size_t *length, const char *src, size_t n). Preserve the original string on failure. Allow overlap and reject embedded zeroes.'),
+        'C106':(['4','5'],'Implement fits_image for the dimensions, stride and byte capacity in C106. Check all products without overflowing size_t.'),
+        'C107':(['2','3','4'],'Implement struct archive with push, clear and destroy. Preserve the original vector on failed growth. The driver injects allocation failures and moves live blocks.'),
+        'C108':(['4','5'],'Implement the C108 ragged table with make and drop. Handle empty rows and clean up on failure of each allocation.'),
+        'C109':(['5'],'Implement bool erase(unsigned char *p, size_t *length, size_t at, size_t count). Safely slide the suffix and preserve the original bytes for invalid ranges.'),
+        'C110':(['4'],'Define Status and implement first_kind following C110. Distinguish TRUNCATED, BAD_KIND, NO_ROOM and OK in that order.'),
+        'C111':(['7','8'],'Implement bool read_units(const unsigned char *src, size_t size, uint16_t *out) for the C111 record. Preserve the result on invalid input. Checks cover the decoder only.'),
+        'C112':(['3'],'Implement struct step and divergence as specified in C112. Report the first differing decision, balance or length. Use SIZE_MAX when both traces agree.'),
         'C101':(['4'],'Implement int fits(int count, int change, int capacity). Return 1 if the new count is in [0, capacity], else 0. Capacity is 1–100 and change is −100 through 100.'),
         'C102':(['3','4','5'],'Implement size_t split(const unsigned char line[], size_t n, unsigned char sep, size_t starts[], size_t lengths[], size_t cap). Store each field range, including empty fields. Return the number of fields or zero if cap is insufficient.'),
         'C103':(['1','4','5','6','7'],'Implement change_copy, change_object, find_byte, parse_u16 and parse_add as specified in C103. Preserve outputs on malformed input. The driver shows each interface.')}
@@ -131,15 +143,33 @@ def build(exercises, days, cards):
         check=ROOT/'lectures/c/checks'/(topic+'.c')
         if check.is_file() and lecture_path(topic):
             body=lecture_path(topic).read_text()
-            driver=check.read_text().replace('#include "answer.c"','')
+            before,_,driver=check.read_text().partition('#include "answer.c"')
             parts=re.findall(r'^```c\n(.*?)^```$',body,re.M|re.S)
             if parts:
-                add(dict(id='bench-'+topic.lower(),skill=topic+'.'+indexes[0],lecture=topic,
+                skills=[topic+'.'+d for d in indexes]
+                # The C111 executable checks decoding, not debugger proficiency.
+                if topic=='C111':
+                    skills=['C104.7','C104.8']
+                add(dict(id='bench-'+topic.lower(),skill=skills[0],lecture=topic,
+                     requires=TOPICS[topic]['requires'],
                      title=TOPICS[topic]['title']+' · Bench',kind='code',type='Function',minutes=25,
-                     prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,
+                     prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,prelude=before,
                      hints=['Check the first invalid input and the final valid input.'],
                      explain='Compare the boundary conditions in the worked code with your own.',
-                     cases=[('Lecture assertions','','')],evidence={topic+'.'+d:['implementation'] for d in indexes}),'studio')
+                     cases=[('Lecture assertions','','')],evidence={s:['implementation'] for s in skills}),'studio')
+    rounds=ROOT/'lectures/algorithms/rounds'
+    if (rounds/'key.md').is_file():
+        guide=(rounds/'key.md').read_text()
+        for path in sorted(rounds.glob('[0-9][0-9].md')):
+            source=path.read_text()
+            minutes=re.search(r'\*\*(\d+) minutes',source)
+            answer=guide.partition('## '+path.stem+'\n')[2].partition('\n## ')[0]
+            if not minutes or not answer:
+                continue
+            add(dict(id='round-'+path.stem,title='Blind round '+path.stem,version=1,
+                  skill='A130.3',type='Blind round',kind='journal',starter='',difficulty='Advanced',
+                  prompt=source,explain=answer,minutes=int(minutes[1]),clocked=True,
+                  evidence={'A130.3':['implementation','transfer']}),'round')
     # Open work is useful across the whole curriculum. A learner's own check
     # can never establish executable correctness or satisfy a prerequisite.
     for topic,node in TOPICS.items():

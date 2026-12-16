@@ -26,12 +26,37 @@ def main():
             sub.add_argument('--edit',action='store_true',help='Open main.c using VISUAL or EDITOR')
         if command in ('submit','check'):
             sub.add_argument('--choice',type=int,help='Quiz option, starting at 1')
+    validate=cmds.add_parser('validate',help='Check content without accessing a profile')
+    validate.add_argument('--grade',action='store_true',help='Run reference and starter checks in isolation')
+    backup=cmds.add_parser('backup',help='Copy the current profile into a new folder')
+    backup.add_argument('destination')
+    restore=cmds.add_parser('restore',help='Verify and restore a backup into a new folder')
+    restore.add_argument('source')
+    restore.add_argument('destination')
+    cmds.add_parser('plan',help='Show today’s adaptive programme')
     args=parser.parse_args()
+    if args.cmd in ('backup','restore','validate'):
+        import maintenance
+        from training import storage
+        try:
+            if args.cmd=='validate':
+                return maintenance.validate(args.grade)
+            new=maintenance.copy_profile(storage() if args.cmd=='backup' else args.source,args.destination)
+            print('Verified profile copy',new)
+            return
+        except (Problem,OSError) as exc:
+            parser.error(str(exc))
     if not args.cmd or args.cmd=='serve':
         from server import serve
         serve(getattr(args,'port',8731))
         return
     course=Course()
+    if args.cmd=='plan':
+        p=course.programme()
+        print(f"{p['spent']} of {p['budget']} minutes recorded")
+        for x in p['picks']:
+            print(f"{x['minutes']:>3} min  {x['title']} · {x['reason']}  #{x['route']}")
+        return
     status=course.state()
     try:
         if args.cmd=='labs':

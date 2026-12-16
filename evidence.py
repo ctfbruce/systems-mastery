@@ -26,7 +26,8 @@ MIGRATIONS = [
            ref TEXT, seconds INT)''',
         'CREATE INDEX activity_day ON activity(day)',
         'CREATE INDEX by_date ON attempts(at)',
-    )
+    ),
+    ('CREATE TABLE reflections(day TEXT PRIMARY KEY, body TEXT, revision INT)',)
 ]
 
 
@@ -44,15 +45,25 @@ def index(db,row,t,run=None,verified=True,legacy=False):
     k=row['exercise']
     num=row['id']
     run=run or (f'card:{num}' if row['mode']=='review' else f"week:{k}:{row['version']}")
-    prior=db.execute('''SELECT count(*),max(a.ok AND a.mode!='check'),min(a.ok)
+    prior=db.execute('''SELECT count(*),max(a.ok AND a.mode IN ('submit','practice','review')),min(a.ok)
         FROM observations o JOIN attempts a ON o.attempt=a.id WHERE o.run=?''',(run,)).fetchone()
-    fresh=not db.execute('SELECT 1 FROM attempts WHERE exercise=? AND id<? LIMIT 1',(k,num)).fetchone()
+    fresh=not db.execute('''SELECT 1 FROM attempts a JOIN observations o ON a.id=o.attempt
+         WHERE a.exercise=? AND a.id<? AND o.run!=? LIMIT 1''',(k,num,run)).fetchone()
     # A passing check alone is never a completed solution. Keep failed checks
     # for diagnosis. Stop awarding evidence after the first pass in a run.
-    counted=verified and not prior[1] and (row['mode']!='check' or not row['ok'])
+    counted=verified and not prior[1] and (row['mode'] not in ('check','trial') or not row['ok'])
     frozen=remember(db,t) if t and not legacy else None
     db.execute('INSERT INTO observations VALUES(?,?,?,?,?,?,?,?)',
                (num,frozen,run,int(prior[2]!=0),int(fresh),int(verified),int(counted),int(legacy)))
+    if t and t.get('transferFrom') and fresh and run.startswith('draft:'):
+        # Credit transfer only for an unseen changed problem after an independent
+        # original solve. A labelled or assisted problem supplies no such signal.
+        blind=db.execute('SELECT blind FROM drafts WHERE id=?',(int(run.split(':')[1]),)).fetchone()
+        if blind and blind[0] and row['ok'] and not row['assisted'] and db.execute(
+                '''SELECT 1 FROM observations o JOIN attempts a ON a.id=o.attempt
+                   WHERE a.exercise=? AND o.counted AND a.ok AND NOT a.assisted''',
+                (t['transferFrom'],)).fetchone():
+            db.execute('INSERT OR IGNORE INTO facets VALUES(?,?,?)',(num,REGISTRY[t['skill']]['id'],'transfer'))
     if t:
         db.executemany('INSERT INTO facets VALUES(?,?,?)',(
             (num,REGISTRY[s]['id'],d) for s,dims in t['evidence'].items() for d in dims))

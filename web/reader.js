@@ -44,6 +44,8 @@ function lectureBody(raw){
   const url=a.getAttribute('href');
   const id=url.match(/(?:^|\/)([HLA]\d{3})\.md(?:#.*)?$/)?.[1];
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
+  else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
+  else if(url==='rounds/key.md')a.href='#practice/A130.3';
   else if(/^(?:examples|checks)\/[\w.-]+$/.test(url)){
    const b=document.createElement('button');b.textContent=a.textContent;b.className='subtle';b.dataset.action='example/'+url.split('/')[1];a.replaceWith(b);
   }else if(/^https?:\/\//.test(url)){a.target='_blank';a.rel='noopener noreferrer';a.title='External reference'}
