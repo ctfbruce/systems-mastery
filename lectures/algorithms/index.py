@@ -29,6 +29,8 @@ Status here describes authored Markdown. The live course and its automated gradi
 def validate_page(path, body):
     details = body.count('<details>')
     assert details == body.count('</details>') == body.count('<summary>'), path
+    # The web reader recognises these tags only on lines of their own.
+    assert details == len(re.findall(r'^</details>$', body, re.M)), path
     assert body.count('```') % 2 == 0, path
     for link in re.findall(r'\[[^\]]+\]\(([^)]+)\)', body):
         if '://' not in link:

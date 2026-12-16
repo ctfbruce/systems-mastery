@@ -119,7 +119,7 @@ def a101():
     assert count==4097
     assert runs([1,4,2,3,5],True)==(2,3)
     samples=[(s,0,('%d %d\n'%runs(s)).encode()) for s in
-             (b'',b'\x00'*3, b'\xff'*256,b'772227',b'44402222',b'44401222',b'8800',b'500')]
+             (b'',b'\x00'*3, b'\xff'*256,b'772227',b'777\n',b'7\n\n',b'44402222',b'44401222',b'8800',b'500')]
     check_c(101,'',samples+[(b'x'*257,1,b'')])
 
 
@@ -243,6 +243,7 @@ def a105():
     def inv(a):
         return sum(x>y for x,y in combinations(a,2))
     assert inv(seq)==6
+    assert (inv(seq[:2]),inv(seq[2:]))==(1,2)
     for a in list(words(3,5))+list(permutations(range(7)))+[seq]:
         stamped=list(zip(a,range(len(a))))
         assert msort(stamped)==(sorted(stamped),inv(a))
@@ -665,6 +666,18 @@ def a115():
                         else:
                             heapq.heappush(q,new)
             assert prices==expected
+    rebates=[('S','A',2),('A','B',-4),('B','A',1),('S','D',9),('B','C',1),('E','E',-1)]
+    for edgelist,unbounded in [(rebates,set('ABC')),(rebates+[('C','D',0)],set('ABCD'))]:
+        prices={v:0 if v=='S' else math.inf for v in 'SABCDE'}
+        for _ in range(len(prices)):
+            old=prices.copy()
+            for a,b,w in edgelist:
+                prices[b]=min(prices[b],old[a]+w)
+        improved={v for v in prices if prices[v]<old[v]}
+        edges=[(a,b) for a,b,_ in edgelist]
+        assert set.union(*(reachable(edges,x) for x in improved))==unbounded
+        assert prices['S']==0 and prices['E']==math.inf
+        assert 'D' in unbounded or prices['D']==9
     graph=Counter(['sA','sB','AR','AC','BR','Rt','Ct'])
     for path in ['sARt','sBRACt']:
         for i in range(len(path)-1):
@@ -858,6 +871,13 @@ def a122():
         if not a or not b:
             return len(a)+len(b)
         return min(1+edits(a[1:],b),1+edits(a,b[1:]),(a[0]!=b[0])+edits(a[1:],b[1:]))
+    mixed=[0,1,2]
+    for i in (1,2):
+        d,mixed[0]=mixed[0],i
+        for j in (1,2):
+            mixed[j]=min(mixed[j]+1,mixed[j-1]+1,d)
+            d=mixed[j]  # Deliberate mistake discussed in the lecture.
+    assert edits('AA','AA')==0 and mixed[-1]==1
     for a,b in product(words(2,5),repeat=2):
         row=list(range(len(b)+1))
         for i,x in enumerate(a,1):
@@ -1028,6 +1048,7 @@ def a127():
     def valid(x,k=7):
         return x%k==0 and sum(map(int,str(x)))%3==1 and '010' not in str(x) and legal(x)
     assert [sum(map(legal,range(x+1))) for x in [0,9,10,99,100]]==[1,10,11,91,91]
+    assert legal(14629) and sum(map(legal,range(14630)))==10000
     assert len([i for i in range(101) if legal(i) and '0' in str(i)])==10
     def solve(bound,k,rank=None):
         digits=list(map(int,str(bound)))
