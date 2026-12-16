@@ -46,7 +46,7 @@ function lectureBody(raw){
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
   else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
   else if(url==='rounds/key.md')a.href='#practice/A130.3';
-  else if(/^(?:examples(?:\/C120)?|checks)\/[\w.-]+$/.test(url)){
+  else if(url==='README.md'||/^(?:examples(?:\/C(?:111|120|122|123))?|checks)\/[\w.-]+$/.test(url)){
    const b=document.createElement('button');b.textContent=a.textContent;b.className='subtle';b.dataset.action='example/'+url.split('/').at(-1);a.replaceWith(b);
   }else if(/^https?:\/\//.test(url)){a.target='_blank';a.rel='noopener noreferrer';a.title='External reference'}
   else a.href=url.includes('syllabi')||url.includes('skill-map')?'#map':'#library';
@@ -58,9 +58,10 @@ function lectureBody(raw){
  return body.innerHTML;
 }
 function checkBox(q){
- const code=q.kind==='code';
+ const code=['code','shell'].includes(q.kind);
  return `<section class="inlineCheck" data-id="${q.id}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
- ${md(q.prompt)}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
+ ${md(q.prompt)}
+ ${q.harness?'<details><summary>Test driver</summary><pre>'+esc(q.harness)+'</pre></details>':''}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
  <div class="actions">${button('inlineTest/'+q.id,'Submit code','primary')}${button('fresh/'+q.id,'Full editor')}</div>`:
  q.choices.map((c,i)=>button('inlineTest/'+q.id+'/'+i,inline(c),'btn')).join(' ')}
  <div role="status"></div></section>`;
@@ -68,7 +69,7 @@ function checkBox(q){
 pageHandlers.lecture=async k=>{
  [library,article]=await Promise.all([api('library'),api('lecture/'+k)]);
  const book=article;
- const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>t.kind==='code');
+ const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}</div>
@@ -158,7 +159,7 @@ Object.assign(actionHandlers,{
  },
  saveNotes:async()=>{readChange();await saveReading();toast('Reading position and notes saved.')},
  copyNotes:()=>saveBlob(article.topic+'.md',$('#readingNotes').value),
- example:async id=>{const r=await api('example/'+id);show(id,'<pre>'+esc(r.body)+'</pre>')},
+ example:async id=>{const r=await api('example/'+id);show(id,id==='README.md'?lectureBody(r.body):'<pre>'+esc(r.body)+'</pre>')},
  finishSection:async()=>{readChange();await saveReading();toast('Reading position saved.');$('#endOffer').innerHTML='';await suggest($('#endOffer'))},
  inlineTest:async(id,action)=>{
   const box=$('.inlineCheck[data-id="'+id+'"]'),target=box.querySelector('[role=status]');

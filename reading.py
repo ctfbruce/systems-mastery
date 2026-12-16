@@ -56,12 +56,15 @@ def note(course,p):
 
 
 def companion(name):
-    if name in ('archive.h','client.c'):
-        base=ROOT/'lectures/c/examples/C120'
+    nested={'Makefile':'C111','archive.h':'C120','client.c':'C120','relay.c':'C122','pipeline.c':'C123'}
+    if name in nested:
+        base=ROOT/'lectures/c/examples'/nested[name]
+    elif name=='README.md':
+        base=ROOT/'lectures/linux'
     else:
         base=ROOT/('lectures/c/checks' if name.startswith('C') else 'lectures/linux/examples')
     f=base/name
-    if not re.fullmatch(r'[\w-]+\.(?:c|sh|h|txt)',name) or not f.is_file() or f.is_symlink() or f.stat().st_size>131072:
+    if not re.fullmatch(r'(?:[\w-]+\.(?:c|sh|h|txt)|Makefile|README\.md)',name) or not f.is_file() or f.is_symlink() or f.stat().st_size>131072:
         raise Problem('Example unavailable.')
     return dict(name=name,body=f.read_text())
 

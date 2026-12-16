@@ -132,6 +132,9 @@ def build(exercises, days, cards):
             add(x,'studio')
     # Only reviewed bench contracts are enabled. Author scripts never run.
     benches={
+        'C121':(['1'],'Implement records and columns from C121. Sum units for a selected channel using either layout. Only workload correctness is assessed.'),
+        'C122':(['4'],'Repair advance from C122. Preserve independent session state and reject impossible progress without changing either field.'),
+        'C123':(['2'],'Implement apply for the C123 ledger. Return a verdict and preserve every unaffected balance. Tests compare 10,000 transitions and exercise your function in a supplied pipeline. The concurrency design itself requires separate review.'),
         'C119':(['2','3','4'],'Implement reserve for the C119 arena. Validate alignment, respect exact fits and preserve the cursor on failure.'),
         'C120':(['3','4','5'],'Implement the bounded archive in C120. Preserve the ownership contract and survive failure at either allocation.'),
         'C113':(['5'],'Implement next_record for a nine-byte input record. Distinguish RECORD, TAIL, END and IO_ERROR. Leave the output alone on failure.'),
@@ -164,12 +167,17 @@ def build(exercises, days, cards):
                 if topic=='C111':
                     skills=['C104.7','C104.8']
                 extra={}
+                if topic in ('C121','C122','C123'):
+                    extra['files']={'main':parts[0]}
+                    extra['difficulty']='Advanced'
+                if topic=='C123':
+                    extra['files']['pipeline.c']=(ROOT/'lectures/c/examples/C123/pipeline.c').read_text()
                 if topic=='C120':
                     extra['files']={'main':'#include "archive.h"\n','archive.h':(ROOT/'lectures/c/examples/C120/archive.h').read_text()}
                 add(dict(id='bench-'+topic.lower(),skill=skills[0],lecture=topic,
                      requires=TOPICS[topic]['requires'],
                      title=TOPICS[topic]['title']+' · Bench',kind='code',type='Function',minutes=25,
-                     environment='scratch' if topic=='C113' else 'threads' if topic in ('C117','C118') else 'gcc',
+                     environment='scratch' if topic=='C113' else 'threads' if topic in ('C117','C118','C123') else 'gcc',
                      prompt=prompt,starter='',solution='\n'.join(parts),harness=driver,prelude=before,
                      hints=['Check the first invalid input and the final valid input.'],
                      explain='Compare the boundary conditions in the worked code with your own.',
