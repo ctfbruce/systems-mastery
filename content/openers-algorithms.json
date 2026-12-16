@@ -1,0 +1,302 @@
+{
+  "A101": [
+    {
+      "question": "A sensor sends 3 3 8, then 8 8 3 3 in another packet. The packets form one recording. Where does the longest unbroken run of equal readings begin, counting from one? Earliest wins ties.",
+      "theory": "Three eights begin at reading 3. When the first packet ends, the champion is two threes, but the unfinished run is one eight. Keep both records. Tomorrow’s winner might be losing right now."
+    },
+    {
+      "question": "The sensor sends 3 3 8, then 8 8 3 3. Each packet starts a fresh recording. Counting across both packets from one, where does the longest unbroken run of equal readings begin? Earliest wins ties.",
+      "theory": "Reading 1 wins. Three runs tie at length two, starting at 1, 4 and 6. Clear the unfinished run at a boundary, keep the overall champion and replace it only for a strictly longer run."
+    }
+  ],
+  "A102": [
+    {
+      "question": "A photo album starts empty with space for one photo. Whenever full, you buy one twice as big and copy every old photo into it before adding the next. How many old photos get copied across 17 arrivals, counting repeats?",
+      "theory": "You copy 1 + 2 + 4 + 8 + 16 = 31 photos. Arrival 17 alone costs 16 copies. The last move costs more than all earlier moves combined. Total copying stays below twice the number of arrivals."
+    },
+    {
+      "question": "An empty album holds one photo. Whenever full, you buy one with just one extra slot and copy every old photo into it before adding the next. How many old photos get copied across 17 arrivals, counting repeats?",
+      "theory": "You copy 1 + 2 + … + 16 = 136 photos. The first photo alone moves 16 times. After n arrivals the bill is n(n−1)/2. Saving a little empty space bought you a quadratic copying bill."
+    }
+  ],
+  "A103": [
+    {
+      "question": "The first three readings of a signed meter sum to 6. The first seven also sum to 6. Can you recover the sum of readings four through seven from those two numbers alone?",
+      "theory": "Yes, the sum is zero. Both records include exactly the same first three readings. Subtract one total from the other and that shared part cancels, even if some individual readings were huge."
+    },
+    {
+      "question": "The minimum of the first three signed meter readings is 6. The minimum of the first seven is also 6. Can you recover the minimum of readings four through seven from those two numbers alone?",
+      "theory": "No. Start with 6, 8, 9. Append four sixes or four hundreds. Both reports stay at 6 while the requested answers differ. A running minimum can bury everything behind an early record."
+    }
+  ],
+  "A104": [
+    {
+      "question": "You want the longest consecutive stretch of purchases costing at most €6 in total. The first two prices are €5 and €2. All prices are nonnegative. Having recorded the first purchase alone, can you safely forget it as a future start?",
+      "theory": "Yes. Every longer stretch starting there costs at least €7. That’s a certificate for discarding a start forever. A left edge that only moves forward can cross the whole receipt at most once."
+    },
+    {
+      "question": "You want the longest consecutive stretch of purchases costing at most €6 in total. The first two prices are €5 and €2. Refunds can appear as negative prices. Having recorded the first purchase alone, can you forget it as a future start?",
+      "theory": "No. Append a €1 refund and stop. All three entries together cost €6, the unique longest answer. A running total still prices any stretch correctly. What failed was the promise that a rejected start stays rejected."
+    }
+  ],
+  "A105": [
+    {
+      "question": "Two timestamp logs read L1 L3 L3′ and R1 R3 in arrival order. The digit is the timestamp. All L records arrived before all R records. Sort by increasing timestamp, preserving arrival order on ties. What comes out?",
+      "theory": "L1 R1 L3 L3′ R3. Take the smaller front timestamp. On equality, the entire left batch was earlier, so choosing its front preserves arrival order without storing another number per record."
+    },
+    {
+      "question": "Two timestamp logs read L1 L3 L3′ and R1 R3 in arrival order. The digit is the timestamp. Records arrived alternately from L and R, starting with L. Sort by increasing timestamp, preserving arrival order on ties. What comes out?",
+      "theory": "L1 R1 L3 R3 L3′. Picking left on every tie puts L3′ too early. Recover the original arrival numbers from the alternating pattern, or store them when the interleaving is unpredictable."
+    }
+  ],
+  "A106": [
+    {
+      "question": "A van must carry five indivisible crates weighing 2, 1, 4, 3 and 2 kg in that exact order, in at most two trips. What’s the smallest load limit that works?",
+      "theory": "7 kg. A 6 kg limit would require two exact sixes. No prefix weighs six. Cutting after the third crate gives seven and five. Any larger limit still works, so the first workable limit is a searchable boundary."
+    },
+    {
+      "question": "A van must carry five indivisible crates weighing 2, 1, 4, 3 and 2 kg in any order, in at most two trips. What’s the smallest load limit that works?",
+      "theory": "6 kg. Pack 2 + 4 and 1 + 3 + 2. The total weight rules out anything smaller. Larger limits still work, but a check that tries only cuts in the original order would reject the optimum."
+    }
+  ],
+  "A107": [
+    {
+      "question": "An account records changes of +2, −2, +2, −2, +2. How many nonempty consecutive stretches leave the balance unchanged? Count stretches at different positions separately.",
+      "theory": "Six. Write the balances at the six boundaries, including the opening zero. They read 0, 2, 0, 2, 0, 2. Each matching pair brackets one stretch. Three zeros give three pairs and three twos give three more."
+    },
+    {
+      "question": "An account records changes of +2, −2, +2, −2, +2. What’s the length of the longest nonempty consecutive stretch that leaves the balance unchanged?",
+      "theory": "Four. The balance returns to zero after four entries, and the whole list gains two. To maximise distance, remember the earliest boundary for each balance. A frequency tells you how many partners exist but loses their positions."
+    }
+  ],
+  "A108": [
+    {
+      "question": "An empty cache holds two files. Requests arrive A, B, A, C. Their sizes are A = 2 MB, B = 2 MB, C = 3 MB. Each request refreshes recency. Evict the least recently used file whenever necessary. Which files remain?",
+      "theory": "C and A. The second request for A moves its existing node ahead of B. On C’s arrival the tail is B. A lookup table can find A’s node directly, and a doubly linked list can move it without searching."
+    },
+    {
+      "question": "An empty cache holds 4 MB. Requests arrive A, B, A, C. Their sizes are A = 2 MB, B = 2 MB, C = 3 MB. Each request refreshes recency. Evict the least recently used file whenever necessary. Which files remain?",
+      "theory": "Only C. Removing B frees 2 MB, still too little for C, so A goes too. The same list gives the eviction order. The stopping rule now needs a byte counter and possibly several removals per request."
+    }
+  ],
+  "A109": [
+    {
+      "question": "A scoreboard reports the highest of the last three jumps after each new jump, naming the earliest jumper on ties. A scores 7, B scores 5, C scores 7. Whose record can you erase forever before issuing the first report?",
+      "theory": "Only B’s. C beats B and will stay eligible longer. A wins the current tie, and C can still win after A expires. Keep the tied sevens in arrival order until the older one leaves."
+    },
+    {
+      "question": "A scoreboard reports the highest of the last three jumps after each new jump, naming the latest jumper on ties. A scores 7, B scores 5, C scores 7. Whose records can you erase forever before issuing the first report?",
+      "theory": "Both A’s and B’s. C now wins even against an equal score and expires later. A single tie rule changes which older candidates you discard when a new score arrives."
+    }
+  ],
+  "A110": [
+    {
+      "question": "Four trains occupy platforms from minute 1 to 5, 2 to 4, 4 to 6 and 5 to 7. A train can enter at the exact instant another leaves. How many platforms are necessary?",
+      "theory": "Two. At minute 4 the second train leaves before the third needs its platform. At 5 the first hands over to the fourth. Two trains overlap at minute 3, proving one platform can’t work."
+    },
+    {
+      "question": "Four trains occupy platforms from minute 1 to 5, 2 to 4, 4 to 6 and 5 to 7. A platform remains occupied through its listed departure instant. How many platforms are necessary?",
+      "theory": "Three. At minute 4 the first, second and third trains all need space. At minute 5 the second is gone. Counting arrivals before departures at equal timestamps captures both peaks without testing every instant."
+    }
+  ],
+  "A111": [
+    {
+      "question": "Two idle printers A and B each print one page per second. Jobs of 6, 4 and 2 pages are ready. Each job stays on one printer. What’s the fastest finish if A gets the six? Could trying B improve it?",
+      "theory": "Six seconds, with B printing four then two. Twelve pages at two pages per second rule out a faster finish. Even without that bound, swapping printer names gives every schedule a twin with the same cost."
+    },
+    {
+      "question": "Idle printers A and B print one and two pages per second respectively. Jobs of 6, 4 and 2 pages are ready. Each job stays on one printer. What’s the fastest finish if A gets the six? Could trying B improve it?",
+      "theory": "A needs six seconds for that job alone. Give B the six and the two, and A the four. Both finish in four seconds, the fastest possible at three pages per second. Unequal speeds destroy the symmetry between empty printers."
+    }
+  ],
+  "A112": [
+    {
+      "question": "A search tree has root 8, left child 4 and right child 12. Node 4 has a right child 7. All other links are empty. If smaller keys go left and larger keys go right, can ordinary search find every key?",
+      "theory": "Yes. The interesting search is for 7. At 8 turn left, at 4 turn right. That final position inherits two requirements from the path, so any key strictly between 4 and 8 would work there."
+    },
+    {
+      "question": "A search tree has root 8, left child 4 and right child 12. Node 4 has a right child 9. All other links are empty. If smaller keys go left and larger keys go right, can ordinary search find every key?",
+      "theory": "No. Searching for 9 sends you right at 8, away from the actual node. Every parent agrees with its immediate children. To check a whole tree, carry both inherited bounds down each path."
+    }
+  ],
+  "A113": [
+    {
+      "question": "Leave S at tick 0. Directed roads S→A, S→B, B→A and A→G each take one tick. You may leave A only on even ticks. Waiting is forbidden. What’s the earliest arrival at G? Which visits to A matter?",
+      "theory": "Tick 3, via B. Reaching A at tick 1 leaves you stranded. Reaching A at tick 2 lets you continue. Marking A visited on first arrival loses the route. Track the room and the clock’s parity together."
+    },
+    {
+      "question": "Leave S at tick 0. Directed roads S→A, S→B, B→A and A→G each take one tick. You may leave A only on even ticks. Waiting is allowed. What’s the earliest arrival at G? Which visits to A matter?",
+      "theory": "Still tick 3. Reach A at tick 1 and wait one tick. The earliest arrival can now copy any later arrival’s plan simply by waiting. One arrival time per room suffices if your calculation includes the wait."
+    }
+  ],
+  "A114": [
+    {
+      "question": "A, B and C have one two-way cable between each pair. D has one cable to C. Which single cable failures would prevent at least one pair of buildings from communicating?",
+      "theory": "Only the C–D failure. The triangle gives each of its cables a detour, but every route out of D uses the same physical link. An edge whose removal disconnects its endpoints is called a bridge."
+    },
+    {
+      "question": "A, B and C have one two-way cable between each pair. D has two independent cables to C. Which single cable failures would prevent at least one pair of buildings from communicating?",
+      "theory": "None. If you arrive at D from C, the other physical cable is a valid way back. During a traversal skip only the cable you entered on. Skipping every link to the parent building erases the redundancy."
+    }
+  ],
+  "A115": [
+    {
+      "question": "Directed fares are S→A €3, S→B €5, B→A €1 and A→T €1. A planner processes the cheapest known arrival next and freezes its price forever. What price will it quote for T? Is it correct?",
+      "theory": "€4, correctly. The planner reaches A for €3 and then T for €4. The alternative through B already costs €5 before leaving B. With nonnegative fares, extending that route can’t make it cheaper."
+    },
+    {
+      "question": "Directed fares are S→A €3, S→B €5, B→A −€4 as a rebate and A→T €1. A planner processes the cheapest known arrival next and freezes its price forever. What price will it quote for T? Is it correct?",
+      "theory": "It quotes €4, but S→B→A→T costs €2. The planner freezes A and T before processing B. Even without a cycle, a later rebate can overturn a seemingly settled price."
+    }
+  ],
+  "A116": [
+    {
+      "question": "Three audio clips last 2, 9 and 3 minutes. Joining two clips costs their combined duration, and the result can be joined again. Any pair may be joined. What’s the least total cost to make one clip?",
+      "theory": "19 minutes. Join 2 and 3 for 5, then pay 14 for the final join. Every plan pays that final 14. The two clips joined first get charged twice, so give those extra charges to the shortest clips."
+    },
+    {
+      "question": "Three audio clips last 2, 9 and 3 minutes in that order. Joining two clips costs their combined duration, and the result can be joined again. Only neighbours may be joined. What’s the least total cost to make one clip?",
+      "theory": "25 minutes. The first join must cost 11 or 12, followed by 14. Swapping the shortest clips into the first join would change the order. With longer reels, try each boundary where the final join could split the reel."
+    }
+  ],
+  "A117": [
+    {
+      "question": "A radio reports every occurrence of MARMAR, including overlaps. It has just received exactly MARMAR. What’s the fewest additional letters that could trigger a second report, and what would they be?",
+      "theory": "Three more letters, MAR. In MARMARMAR the middle MAR does double duty. No longer proper ending of MARMAR is also its beginning. Save the length of that shared part when you report a match."
+    },
+    {
+      "question": "A radio reports every occurrence of MARMAQ, including overlaps. It has just received exactly MARMAQ. What’s the fewest additional letters that could trigger a second report, and what would they be?",
+      "theory": "All six letters, MARMAQ. Any shared part would end in Q, but no shorter beginning ends in Q. The final letter alone can erase every bit of reusable progress after a match."
+    }
+  ],
+  "A118": [
+    {
+      "question": "A theatre stores just the number of rows and total occupied seats for each block. One block has four rows and 12 occupied seats. Every row gains two people. Can you update the block total without opening its row records?",
+      "theory": "Yes, the new total is 12 + 4 × 2 = 20. Every occupied-seat total for a smaller block obeys the same rule. You can record the pending increase and postpone touching the rows until someone asks about them."
+    },
+    {
+      "question": "A theatre stores just the number of rows and total occupied seats for each block. One block has four rows and 12 occupied seats. Only rows with fewer than three people gain two. Can you update the total without opening its row records?",
+      "theory": "No. Rows 3, 3, 3, 3 stay at 12. Rows 0, 0, 6, 6 rise to 16. A block summary supports an update only if every arrangement with that summary gives the same updated summary."
+    }
+  ],
+  "A119": [
+    {
+      "question": "Two robots jump forward one or two tiles at a time, from tile 0 to exactly tile 5. They reach tile 3 by jumping 1 then 2, or 2 then 1. How many finishing sequences does each have?",
+      "theory": "Two each. Jump 2 or jump 1 then 1. Cover the routes so far with your hand. Tile 3 alone tells you all the remaining choices, so both robots can share one stored answer."
+    },
+    {
+      "question": "Two robots jump forward one or two tiles from tile 0 to exactly tile 5. Two consecutive long jumps are forbidden. They reach tile 3 via 1 then 2, or 2 then 1. How many finishing sequences does each have?",
+      "theory": "One and two respectively. The first robot must finish with 1 then 1. The second can also jump 2. Keep one extra bit recording whether the previous jump was long. Earlier jumps no longer affect any decision."
+    }
+  ],
+  "A120": [
+    {
+      "question": "A row of five lamps offers 8, 6, 5, 6 and 8 points when lit. Neighbouring lamps cannot both be lit. Which lamps earn the most points, and what’s the total?",
+      "theory": "Light lamps 1, 3 and 5 for 21. They’re the only legal triple, and even the two largest rewards sum to 16. On a longer row, lighting the last lamp leaves the best answer two positions back available."
+    },
+    {
+      "question": "A ring of five lamps offers 8, 6, 5, 6 and 8 points in clockwise order. Neighbouring lamps cannot both be lit. Which lamps earn the most points, and what’s the total?",
+      "theory": "14, from lamps 1 and 4 or 2 and 5. Any three touch somewhere. Lamps 1 and 5 now conflict, so every legal plan omits at least one of them. Solve both shortened rows and keep the better result."
+    }
+  ],
+  "A121": [
+    {
+      "question": "A six-minute film slot pays 3 points for a complete two-minute cartoon and 6 points for a complete five-minute documentary. Each film may play at most once. Unused time is fine. What’s the best score?",
+      "theory": "6 points. Both films together need seven minutes. If a table claims 9, it probably packed the cartoon three times. When adding one film to a table of scores by budget, read only scores that predate that film."
+    },
+    {
+      "question": "A six-minute film slot pays 3 points for a complete two-minute cartoon and 6 points for a complete five-minute documentary. Each film may play any number of times. Unused time is fine. What’s the best score?",
+      "theory": "9 points for three cartoons. Now the score at four minutes may include a cartoon already. Updating budgets from small to large deliberately reuses that score. Reversing the loop would quietly restore the single-copy rule."
+    }
+  ],
+  "A122": [
+    {
+      "question": "Two teleprinters send AX and AB. A machine takes the next letter from either printer until both are empty, preserving each printer’s order. Could the combined tape read ABAX? Which printer supplies its first letter?",
+      "theory": "Yes. Use AB first, then AX. The opening A looks interchangeable, but taking it from AX would leave X and A at the two fronts when you need B. Track how many letters each printer has consumed."
+    },
+    {
+      "question": "Two teleprinters send AX and AB. A machine takes the next letter from either printer until both are empty, preserving each printer’s order. Could the combined tape read ABXA? Which printer could supply its first letter?",
+      "theory": "Impossible. The B forces the first A to come from AB. That leaves AX, which cannot emit X first. The letter counts still agree. A valid merge must have a legal source for every successive letter."
+    }
+  ],
+  "A123": [
+    {
+      "question": "Readings arrive as 4, 7, 1, 5, 5, 6. You may erase any readings while preserving order. How long is the longest strictly increasing result? How many ways can you choose its positions?",
+      "theory": "Length three, four ways. The 7 cannot be extended. Start with 4 or 1, choose either 5, then take 6. The two fives end equally promising climbs, yet represent different histories when you count."
+    },
+    {
+      "question": "Readings arrive as 4, 7, 1, 5, 5, 6. You may erase any readings while preserving order. How long is the longest nondecreasing result? How many ways can you choose its positions?",
+      "theory": "Length four, two ways. Start with 4 or 1, then keep both fives and the 6. Equality now extends a climb. In a sorted list of best endings, replace the first strictly greater ending when inserting a value."
+    }
+  ],
+  "A124": [
+    {
+      "question": "Four coins lie in a row worth 8, 15, 3 and 7. You and a rival alternate taking one end coin until none remain. Both maximise their own total. You go first. Which end should you take, and what can you guarantee?",
+      "theory": "Take 7. Either rival move exposes 15 for you, guaranteeing 22. Take 8 instead and the rival takes 15, leaving you only 7 more. Judge your first move by the least generous reply it permits."
+    },
+    {
+      "question": "Four coins lie in a row worth 8, 1, 3 and 7. You and a rival alternate taking one end coin until none remain. Both maximise their own total. You go first. Which end should you take, and what can you guarantee?",
+      "theory": "Take 8 for 11. The rival takes 7, leaving you 3. Starting with 7 lets the rival take 8, limiting you to 10. The endpoints stayed identical. The best opening depends on the smaller games left behind."
+    }
+  ],
+  "A125": [
+    {
+      "question": "A one-mile bridge A–B is the only crossing. Four houses sit on A’s bank and three on B’s. Each needs a separate delivery. Counting outbound miles only, how does total mileage change when the depot moves from A to B?",
+      "theory": "Mileage rises by one. Four deliveries become a mile longer and three become a mile shorter. Every other street on each route stays the same. A single count for either side saves you from retracing seven routes."
+    },
+    {
+      "question": "A one-mile bridge A–B is the only crossing. Four houses sit on A’s bank and three on B’s. Each needs one trip except one B-side house needing six. How does total outbound mileage change when the depot moves from A to B?",
+      "theory": "Mileage falls by four. Four trips get longer, while 6 + 1 + 1 = 8 trips get shorter. Count how often each route is travelled. Multiply that difference by the bridge length for a longer crossing."
+    }
+  ],
+  "A126": [
+    {
+      "question": "Three jobs run in sequence. Each of Ada, Ben and Cy does exactly one. Ada then Ben finish the first two jobs in eight minutes, Ben then Ada in nine. Cy takes four. Handovers are free. Can we discard the slower start?",
+      "theory": "Yes. Both starts use the same people and leave exactly the same job and worker. The totals are 12 and 13. Mark each used person with one bit. Counting those bits even tells you which job comes next."
+    },
+    {
+      "question": "Three jobs run in sequence. Ada, Ben and Cy do one each. Ada then Ben finish two jobs in eight minutes, Ben then Ada in nine. Cy takes four. Only a Ben-to-Cy handover adds five minutes. Can we discard the slower start?",
+      "theory": "No. Ada then Ben now leads to 8 + 5 + 4 = 17 minutes. Ben then Ada leads to 13. Store the last worker alongside the used set, just as a tour planner must remember its current city."
+    }
+  ],
+  "A127": [
+    {
+      "question": "A printer numbers tickets from 0 through 24 inclusive, writing each integer in ordinary decimal. It stamps any ticket containing at least one zero digit. How many stamps does it use?",
+      "theory": "Three, on 0, 10 and 20. Any zeros used internally to line up shorter numbers must stay invisible until the number starts. Give the number zero itself special attention because its ordinary spelling contains one real digit."
+    },
+    {
+      "question": "A printer numbers tickets from 0 through 24 inclusive, always printing two decimal digits with a leading zero when needed. It stamps any ticket containing at least one zero digit. How many stamps does it use?",
+      "theory": "Twelve. All ten tickets 00 through 09 qualify, plus 10 and 20. Ticket 00 still earns just one stamp. With fixed-width labels, every printed position counts, so there’s no need to track whether the number has started."
+    }
+  ],
+  "A128": [
+    {
+      "question": "A stream starts −2, 2, −5. You want the shortest nonempty consecutive stretch totalling at least 5. Future values may have either sign. Can you permanently discard the second reading as a possible start before seeing the rest?",
+      "theory": "Yes. Neither 2 alone nor 2 followed by −5 qualifies. For every later endpoint, skipping both raises the sum by three and shortens the stretch by two. Even a positive start can become permanently useless."
+    },
+    {
+      "question": "A stream starts −2, 2, −5. You want the longest nonempty consecutive stretch totalling at least 5. Future values may have either sign. Can you permanently discard the second reading as a possible start before seeing the rest?",
+      "theory": "No. Append 8 and stop. The whole stream totals 3. The last three readings total 5 and beat the single 8 on length. Skipping the pair 2, −5 still helps the sum, but now it hurts the objective."
+    }
+  ],
+  "A129": [
+    {
+      "question": "Two technicians leave simultaneously, one per call. Ada takes 1 minute to reach X or 6 to reach Y. Ben takes 6 to reach X or 9 to reach Y. Which assignment minimises the time until both calls have help?",
+      "theory": "Send Ada to Y and Ben to X. Both arrive after six minutes. The other assignment leaves Y waiting nine. To test a deadline, keep only trips meeting it and ask whether every call can get a different technician."
+    },
+    {
+      "question": "Two technicians leave simultaneously, one per call. Ada takes 1 minute to reach X or 6 to reach Y. Ben takes 6 to reach X or 9 to reach Y. Which assignment minimises the sum of their travel times?",
+      "theory": "Send Ada to X and Ben to Y for 10 minutes combined, beating 12. A six-minute cutoff would delete the trip that makes the winning assignment possible. The new objective lets a saving on one trip offset a delay elsewhere."
+    }
+  ],
+  "A130": [
+    {
+      "question": "A deterministic judge reads an arbitrary stream of 8-bit badges once and must report whether any badge repeated. It can output only at the end. With exactly 256 persistent bits including all flags, can it always answer correctly?",
+      "theory": "No. Every subset of the 256 badges can appear without repetition. Two different subsets need different states because appending a badge in only one distinguishes them. Those subsets exhaust all 2²⁵⁶ states. A stream already containing a repeat needs another."
+    },
+    {
+      "question": "A deterministic judge reads an arbitrary stream of 8-bit badges once and must report whether any badge repeated. It may immediately announce a repeat and halt. With exactly 256 persistent bits including all flags, can it always answer correctly?",
+      "theory": "Yes. Start with 256 clear bits, one per badge. On seeing a set bit, say yes and halt. Otherwise set it. Reaching the end means no. Early output removes the need to remember a past repeat."
+    }
+  ]
+}
