@@ -9,6 +9,7 @@ import secrets
 import random
 
 import evidence
+import followups
 import providers
 import runner
 from catalogue import SKILLS, TOPICS, DIMENSIONS
@@ -179,8 +180,10 @@ def new(course,p):
                 spec=parent['agenda'][q['index']]
                 stage=dict(spec)
                 if kind=='retry':
-                    stage.update(seed=q['text'],exact=True)
+                    stage.update(seed=q['text'],exact=True,
+                                 repeat=[turn['text'] for turn in q.get('followups',[])])
                 else:
+                    stage.pop('repeat',None)
                     stage.update(seed=spec['alternative'],alternative=q['text'],exact=False)
                     if spec['variant']:
                         stage.update(code=spec['variant'],variant=spec['code'])
@@ -249,7 +252,9 @@ def evaluate(s,judgment,external):
                 mistakes.append(f'Q{i+1} · '+(sub['result'].get('error') or 'The final submission missed a test.'))
                 if not q.get('hint') and sub['result'].get('counterexample'):
                     verified_gaps.add(q['skill'])
-    return dict(assessment=judgment,independentPass=external,
+    open_followups=[f"Q{i}.{turn['round']}" for i,q in enumerate(s['questions'],1)
+                    for turn in q.get('followups',[]) if not turn.get('answer')]
+    return dict(assessment=judgment,independentPass=external,openFollowups=open_followups,
         signals=signals,verifiedGaps=sorted(verified_gaps),verifiedStrengths=strengths,verifiedMistakes=mistakes,
         unanswered=unanswered,skills=sorted(assessed),
         recommend=[dict(id=t['id'],title=t['title'],skill=t['skill']) for t in CATALOGUE.values()
@@ -327,7 +332,9 @@ def prompt(s,stage,evaluation):
     common=instructions(s)+(' Clarifications establish shared assumptions. They are neither answers nor hints. '
                             'Do not credit the candidate for interviewer statements or penalize them for asking.')
     if evaluation:
-        return common+' You are an independent assessor. Evaluate only evidence provided. Cite question numbers. Mark missing evidence explicitly. Prefer tests over claims. No company outcome predictions.'
+        return common+(' You are an independent assessor. Evaluate only evidence provided. Cite question numbers '
+                       'and follow-up rounds, e.g. Q1.2. Distinguish the original claim from later corrections. '
+                       'Mark skipped or missing evidence explicitly. Prefer tests over claims. No company outcome predictions.')
     return common+f" You are {stage['role']}. {ROLES[stage['role']]} Coordinate with your colleague using the shared record. "+(
         'Stay within the assigned skill and contract. Ask for concrete implementation when coding is specified. '
         'Use the seed to guide a single question, connecting to earlier answers. Follow up weak claims with counterexamples. '
@@ -372,8 +379,67 @@ def scripted_reply(q,query):
             if q.get('contract') else excerpt)
 
 
+def current_turn(q):
+    return q['followups'][-1] if q.get('followups') else q
+
+
+def turn_record(turn):
+    return {k:turn[k] for k in ('text','answer','round','seconds','skipped','clarifications') if k in turn}
+
+
+def next_probe(course,s,q):
+    """Keep the main agenda, benchmark and original submission fixed during a defence."""
+    rounds=q.get('followups',[])
+    stage=s['agenda'][q['index']]
+    if stage.get('exact'):
+        repeat=stage.get('repeat',[])
+        return repeat[len(rounds)] if len(rounds)<len(repeat) else None
+    if s['provider']=='test':
+        return followups.scripted(q,s['level'])
+    if s['calls']>=s['budget']-1:
+        return None
+    can_close=len(rounds)>=followups.MINIMUM[s['level']]
+    records=[turn_record(q)]+[turn_record(turn) for turn in rounds]
+    if q.get('submission'):
+        sub=q['submission']
+        records[0].update(code=sub['source'],result=str(sub['result'])[:1200])
+    context=dict(role=q['role'],skill=SKILLS[q['skill']],contract=q.get('contract',''),
+                 questions=records,remaining=s['minutes']*60-elapsed(s),secondsOnProblem=elapsed(s)-q['elapsed'],
+                 remainingRequests=s['budget']-s['calls']-1)
+    instruction=instructions(s)+' '+followups.instructions(q['role'],can_close)
+    tool,reply=request(course,s,instruction,context,providers.follow_up(can_close))
+    text=reply['text'].strip()
+    if not text:
+        raise providers.Unavailable('The interviewer returned an empty follow-up.')
+    if tool=='conclude' and can_close:
+        event(s,'feedback',index=q['index'],role=q['role'],text=text)
+        return None
+    if tool!='probe' or any(text.casefold()==item['text'].strip().casefold() for item in records):
+        raise providers.Unavailable('The interviewer did not provide a new follow-up. Resume to try again.')
+    return text
+
+
+def discuss(course,s):
+    q=s['questions'][-1]
+    try:
+        text=next_probe(course,s,q)
+        if not text:
+            s['pending']='ask'
+            return None
+        rounds=q.setdefault('followups',[])
+        turn=event(s,'followup',index=q['index'],role=q['role'],round=len(rounds)+1,text=text)
+        rounds.append(copy.deepcopy(turn))
+        s.update(state='active',pending='',error='',since=time.time())
+    except providers.Unavailable as exc:
+        s.update(state='paused',error=str(exc))
+    with course.db() as db:
+        save(db,s)
+    return client(s)
+
+
 def clarify(course,s):
     q=s['questions'][-1]
+    turn=current_turn(q)
     query=s.get('clarificationDraft','').strip()
     if not query:
         raise Problem('Type a question for the interviewer first.')
@@ -393,8 +459,12 @@ def clarify(course,s):
                 'Never solve, suggest an approach, disclose hidden tests, assess an answer, or set a new problem. '
                 'If asked for help with the solution, redirect to the explicit hint option when available.')
             context=dict(target={k:q.get(k,'') for k in ('role','text','contract','driver','skill')},
-                         questions=q.get('clarifications',[]),candidateQuestion=query)
-            if len(s['questions'])>1:
+                         questions=turn.get('clarifications',[]),candidateQuestion=query)
+            if turn is not q:
+                context['target'].update(original=q['text'],text=turn['text'])
+                previous=q['followups'][-2] if len(q['followups'])>1 else q
+                context['previous']={k:previous[k][:1800] for k in ('text','answer')}
+            elif len(s['questions'])>1:
                 previous=s['questions'][-2]
                 context['previous']={k:previous.get(k,'')[:1500] for k in ('text','answer')}
             _,answer=request(course,s,instruction,context,providers.clarification())
@@ -403,9 +473,9 @@ def clarify(course,s):
                 raise providers.Unavailable('The interviewer returned an empty clarification.')
         # Commit the pair together. A cancelled or failed request keeps the
         # question draft, so resuming cannot silently spend another request.
-        event(s,'inquiry',index=q['index'],text=query,at=sent)
-        event(s,'clarification',index=q['index'],text=reply,role=q['role'])
-        q.setdefault('clarifications',[]).append(dict(candidate=query,interviewer=reply))
+        event(s,'inquiry',index=q['index'],round=turn.get('round',0),text=query,at=sent)
+        event(s,'clarification',index=q['index'],round=turn.get('round',0),text=reply,role=q['role'])
+        turn.setdefault('clarifications',[]).append(dict(candidate=query,interviewer=reply))
         s.update(state='active',since=time.time(),clarificationDraft='',error='')
     except providers.Unavailable as exc:
         s.update(state='paused',error=str(exc))
@@ -415,6 +485,10 @@ def clarify(course,s):
 
 
 def advance(course,s,local=False):
+    if s['pending']=='probe' and elapsed(s)<s['minutes']*60:
+        response=discuss(course,s)
+        if response is not None:
+            return response
     evaluation=s['pending']=='evaluate'
     index=len(s['questions'])
     if not evaluation and (index>=len(s['agenda']) or elapsed(s)>=s['minutes']*60):
@@ -443,6 +517,8 @@ def advance(course,s,local=False):
             record['contract']=q['contract'][:600]
         if q.get('clarifications'):
             record['clarifications']=q['clarifications']
+        if q.get('followups'):
+            record['followups']=[turn_record(turn) for turn in q['followups']]
         record['number']=num
         if q.get('submission'):
             sub=q['submission']
@@ -547,9 +623,9 @@ def change(course,p):
         elif op in ('finish','local'):
             stop_clock(s)
             s['pending']='evaluate'
-            if s['questions'] and 'seconds' not in s['questions'][-1]:
-                q=s['questions'][-1]
-                q['seconds']=s['elapsed']-q['elapsed']
+            if s['questions'] and 'seconds' not in current_turn(s['questions'][-1]):
+                turn=current_turn(s['questions'][-1])
+                turn['seconds']=s['elapsed']-turn['elapsed']
                 if s['draft'] or s['code']:
                     event(s,'unfinished',draft=s['draft'],source=s['code'])
             save(db,s)
@@ -573,6 +649,9 @@ def change(course,p):
                 return dict(rev=s['rev'])
             if elapsed(s)>s['minutes']*60:
                 raise Problem('Time is up. Finish for a report.')
+            turn=current_turn(q)
+            if turn is not q and op in ('submit','hint'):
+                raise Problem('The original submission is fixed. You can still run tests and defend your reasoning.')
             if op in ('run','test','submit'):
                 source=s['code']
                 if not source.strip():
@@ -597,16 +676,23 @@ def change(course,p):
                 event(s,'hint',text=q['hint'])
                 save(db,s)
                 return client(s)
-            if op=='answer':
-                if not s['draft'].strip():
+            if op in ('answer','move'):
+                if op=='move' and turn is q:
+                    raise Problem('Answer the main question first.')
+                if op=='answer' and not s['draft'].strip():
                     raise Problem('Type a response before continuing.')
-                if task and not q.get('submission') and not p.get('skip'):
+                skip_code=bool(turn is q and task and not q.get('submission') and p.get('skip'))
+                if turn is q and task and not q.get('submission') and not skip_code:
                     raise Problem('Submit your code first or choose to move on without it.')
                 stop_clock(s)
-                q['answer']=s['draft']
-                q['seconds']=s['elapsed']-q['elapsed']
-                event(s,'answer',text=s['draft'],seconds=q['seconds'])
-                s.update(pending='ask',draft='',clarificationDraft='')
+                turn['seconds']=s['elapsed']-turn['elapsed']
+                if s['draft'].strip():
+                    turn['answer']=s['draft']
+                    event(s,'answer',index=q['index'],round=turn.get('round',0),text=s['draft'],seconds=turn['seconds'])
+                else:
+                    turn['skipped']=True
+                    event(s,'pass',index=q['index'],round=turn['round'],text='Passed on this follow-up.',seconds=turn['seconds'])
+                s.update(pending='ask' if skip_code or op=='move' else 'probe',draft='',clarificationDraft='')
                 save(db,s)
             elif op!='clarify':
                 raise Problem('Unknown interview action.')

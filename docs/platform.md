@@ -149,9 +149,17 @@ Every new live session, retry and rematch needs explicit consent. Outbound messa
 
 The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries a pending interview prompt or evaluation. Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
 
+### Defending your answer
+
+**Send answer** keeps you with the current interviewer for follow-up questions, including on the opening pair. Ada might ask you to prove a claim or trace a counterexample. Lin can challenge the exact code you submitted or ask where an observed test failure begins. You can keep running tests on scratch edits. Your original submission, hint status and benchmark time are fixed when you send the main answer.
+
+Live interviewers ask at least one follow-up at Technical, two at Advanced and three at Elite while time and requests permit. After that, they can keep probing, press on a correction or close the discussion with a specific observation. Each live follow-up or closing comment costs one Codex run or API request. Generating the next problem can use another request. The clock pauses during provider calls. Local rehearsal uses two, three or four scripted follow-ups respectively and cannot judge the quality of your explanation.
+
+**Move on** passes on the current follow-up. When you have entered a reply, **Send and move on** records it before leaving the problem. The report separates unanswered follow-ups from unanswered main questions. The transcript records each answer and its timing. The independent evaluator sees your original answer and subsequent revisions. **Retry** repeats the original prompts and follow-ups, while **Rematch** challenges your answers on changed problems.
+
 ### Asking the interviewer
 
-Choose **Ask Ada** or **Ask Lin** and **Send question** to check an assumption, ask for a rephrasing or follow up on the last reply. This works on the opening benchmarks, coding tasks and retries. Each exchange stays on the same problem. **Back to answer**, Escape or Alt+A returns to your saved answer. The question, answer and code have separate local drafts. **Send answer** moves the interview forward.
+Choose **Ask Ada** or **Ask Lin** and **Send question** to check an assumption, ask for a rephrasing or follow up on the last reply. This works on opening benchmarks, follow-ups, coding tasks and retries. Each exchange stays on the same problem. **Back to answer**, Escape or Alt+A returns to your saved answer. The question, answer and code have separate local drafts.
 
 Each live clarification uses one Codex run or API request. The last request stays available for assessment. While you wait, the interview clock pauses. The interviewer receives your question, the problem, earlier exchanges and relevant context from the previous answer. Your unfinished answer and unsubmitted code stay local. The only action available on this turn is a text reply. If a request fails or you cancel it, **Resume** restores your question draft so you can decide whether to send it again. Local rehearsal uses scripted notes and excerpts from the problem statement.
 

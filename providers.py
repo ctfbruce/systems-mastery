@@ -67,11 +67,22 @@ def clarification():
              schema({'text':'A brief clarification of the current question. No solution, hint or assessment.'}))]
 
 
+def follow_up(can_close):
+    tools=[('probe','Press the candidate on their most recent answer to this problem.',
+            schema({'text':'One concrete challenge to the reasoning or submitted implementation.'}))]
+    if can_close:
+        tools.append(('conclude','Close this discussion when further probing would add little.',
+                      schema({'text':'One sentence naming the specific point defended or left open. No new question.'})))
+    return tools
+
+
 def _excerpt(record,limit):
     clipped={k:(v[:limit]+' [excerpt]' if isinstance(v,str) and len(v)>limit else v)
              for k,v in record.items()}
     if record.get('clarifications'):
         clipped['clarifications']=[_excerpt(record['clarifications'][-1],limit)]
+    if record.get('followups'):
+        clipped['followups']=[_excerpt(item,limit) for item in record['followups'][-2:]]
     return clipped
 
 

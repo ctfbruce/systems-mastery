@@ -8,6 +8,14 @@ from training import CATALOGUE
 import json,os,codex_cli,providers
 # Exercise the CLI consent and session UI without ever running a live model.
 def fake_codex(model,encoded,tools,cancelled):
+    if tools[0][0]=='probe':
+        data=json.loads(encoded)['evidence']
+        assert len(tools)==1
+        if data['role']=='Ada':
+            assert data['questions'][-1]['answer']=='Use quotient and remainder.'
+            return 'probe',dict(text='Which remainders force another row?')
+        assert data['questions'][0]['code']==CATALOGUE['repair-round']['solution']
+        return 'probe',dict(text='Why did you test nine bottles?')
     if tools[0][0]=='clarify':
         data=json.loads(encoded)['evidence']
         assert len(tools)==1 and data['target']['role']=='Lin'
@@ -23,7 +31,7 @@ def fake_codex(model,encoded,tools,cancelled):
     return 'present',dict(text='Synthetic CLI follow-up',hint='',feedback='',depth='hold')
 codex_cli.installation=lambda: ('fixture','fixture')
 codex_cli.invoke=fake_codex
-os.environ.update(MASTERY_INTERVIEW_PROVIDER='codex',MASTERY_INTERVIEW_MODEL='',MASTERY_INTERVIEW_CALLS='4')
+os.environ.update(MASTERY_INTERVIEW_PROVIDER='codex',MASTERY_INTERVIEW_MODEL='',MASTERY_INTERVIEW_CALLS='6')
 http=make_server(0)
 assert str(http.course.home)==os.environ["MASTERY_HOME"]
 print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words','lab-a104','lab-l128','lab-h126','skill-h101-finite-state-machines','skill-l102-identify-an-object']}]),flush=True)
@@ -189,12 +197,23 @@ let browser,page;
  assert.match(await p.innerText('#messages'),/nonnegative/);assert.equal(await p.inputValue('#inquiry'),'');
  await p.press('#inquiry','Escape');await wait('#reply');
  assert.match(await p.inputValue('#reply'),/complete rows/);
- await p.press('#reply','Control+Enter');await wait('[data-action="iv/submit"]');
+ await p.press('#reply','Control+Enter');await wait('[data-action="iv/move"]');
+ assert.match(await p.innerText('#messages'),/Ada · Follow-up 1/);
+ assert.match(await p.innerText('#messages'),/17 items/);
+ assert.match(await p.innerText('.problem'),/Question 1 · Follow-up 1/i);
+ await p.fill('#reply','Two rows can only hold sixteen items.');await act('iv/answer');
+ await p.getByText('Ada · Follow-up 2',{exact:false}).waitFor();await shot('follow-up');
+ await p.fill('#reply','One fewer row must have capacity strictly less than n.');await act('iv/answer');
+ await wait('[data-action="iv/submit"]');
  await p.fill('#code',sol['repair-round']);await act('iv/test');await wait('#output .good');
  await act('iv/submit');await wait('.problem small');await act('iv/pause');await wait('[data-action="iv/resume"]');
  await p.reload();await act('iv/resume');await wait('#reply');assert.equal(await p.inputValue('#code'),sol['repair-round']);
  await p.fill('#reply','Zero and exact multiples need no extra carton.');await act('iv/answer');
- await p.locator('#messages .turn').nth(6).waitFor();await act('iv/finish');await wait('#replay');await shot('report');
+ await p.getByText('Lin · Follow-up 1',{exact:false}).waitFor();await shot('code-defense');
+ assert.equal(await p.locator('[data-action="iv/submit"]').count(),0);
+ assert.equal(await p.inputValue('#code'),sol['repair-round']);
+ await act('iv/finish');await wait('#replay');await shot('report');
+ assert.match(await p.innerText('.report'),/Open follow-ups · Q2.1/);
  await act('replay');await wait('#replay li');assert.match(await p.innerText('#replay'),/Can there be zero items\?/);
  await p.fill('#dispute','Can we verify this assumption?');await act('dispute');
  await p.getByText('Unresolved · Can we verify this assumption?').waitFor();
@@ -227,6 +246,8 @@ let browser,page;
  }
  await go('session/3','#reply');await act('compose/ask');await p.fill('#inquiry','Can the size be zero?');await act('iv/clarify');
  await p.getByText('Ada · Clarification',{exact:false}).waitFor();await shot('mobile-clarification');
+ await act('compose/answer');await p.fill('#reply','Use shifts.');await act('iv/answer');
+ await wait('[data-action="iv/move"]');await shot('mobile-follow-up');
  await go('interview','#provider');
  assert.equal(await p.inputValue('#provider'),'test');
  await p.selectOption('#provider','codex');await wait('#consent');
@@ -238,7 +259,8 @@ let browser,page;
  assert.equal(await p.isChecked('#consent'),false);
  await p.setViewportSize({width:1366,height:880});await p.locator('#toast').waitFor({state:'hidden'});await shot('codex-choice');
  await p.check('#consent');await act('launch/new');await wait('#reply');
- await p.fill('#reply','Use quotient and remainder.');await act('iv/answer');await wait('[data-action="iv/submit"]');
+ await p.fill('#reply','Use quotient and remainder.');await act('iv/answer');await p.getByText('Which remainders force another row?').waitFor();
+ await p.fill('#reply','Only positive ones.');await p.getByRole('button',{name:'Send and move on'}).click();await wait('[data-action="iv/submit"]');
  await p.fill('#reply','private draft');await p.fill('#code','// private source');await act('compose/ask');
  await p.fill('#inquiry','Can n be zero?');await act('iv/clarify');await wait('#cancelInquiry');
  assert.match(await p.innerText('#pendingInquiry'),/Lin is replying/);await shot('pending-clarification');
@@ -246,11 +268,12 @@ let browser,page;
  assert.match(await p.innerText('#askNote'),/1 Codex run/);
  await p.fill('#inquiry','And the upper limit?');await p.press('#inquiry','Control+Enter');
  await p.getByText('The upper limit is 600 bottles.').waitFor();await shot('live-clarification');
- assert.match(await p.innerText('.problem'),/Question 2/i);assert.match(await p.innerText('.studybar'),/2 \/ 4 Codex runs/);
+ assert.match(await p.innerText('.problem'),/Question 2/i);assert.match(await p.innerText('.studybar'),/3 \/ 6 Codex runs/);
  await p.getByRole('button',{name:'Back to answer'}).click();
  assert.equal(await p.inputValue('#reply'),'private draft');assert.equal(await p.inputValue('#code'),'// private source');
  await p.fill('#code',sol['repair-round']);await act('iv/submit');await wait('#output .good');
- await p.fill('#reply','I tested nine.');await act('iv/answer');await p.getByText('Synthetic CLI follow-up').waitFor();
+ await p.fill('#reply','I tested nine.');await act('iv/answer');await p.getByText('Why did you test nine bottles?').waitFor();
+ await act('iv/move');await p.getByText('Synthetic CLI follow-up').waitFor();
  await act('compose/ask');assert.ok(await p.isDisabled('[data-action="iv/clarify"]'));
  await act('iv/finish');await wait('#replay');
  assert.match(await p.innerText('.report'),/Synthetic CLI assessment/);

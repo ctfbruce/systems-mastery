@@ -17,9 +17,9 @@ function setupPanel(old=null,mode='new'){
  ${picker('scope','Question pool',{all:'Entire curriculum',studied:'Studied material'})}</div>`}
  <div class="setupGrid providerGrid">${picker('provider','Interviewers',c.live?{test:'Deterministic test', [c.live]:providerName(c.live)+' · '+c.model}:{test:'Deterministic test'})}
  <label class="field" id="budgetCalls" hidden>${codex?'Codex run limit':'Request limit'}<input type="number" id="requests" required min="2" max="${c.calls}" value="${c.calls}"></label></div>
- <p class="testNote">This local rehearsal uses scripted questions, scripted clarifications and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a signed-in Codex CLI or configured API credentials. Preview mode always stays local.':''}</p>
- <div id="consentPanel" hidden><p>${mode==='retry'?'The questions repeat your original interview.':'The first two questions are fixed.'}
- The provider receives your interview questions, clarification exchanges, answers, relevant submitted code and test results. Each clarification uses one ${codex?'Codex run':'request'}.</p>
+ <p class="testNote">This local rehearsal uses scripted questions, follow-ups and clarifications with real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a signed-in Codex CLI or configured API credentials. Preview mode always stays local.':''}</p>
+ <div id="consentPanel" hidden><p>${mode==='retry'?'The questions and follow-ups repeat your original interview.':'The two opening problems are fixed. The panel challenges your reasoning from the first answer.'}
+ The provider receives your interview questions, clarification exchanges, answers, relevant submitted code and test results. Each live follow-up, closing comment or clarification uses one ${codex?'Codex run':'request'}.</p>
  <p>The app sends up to ${c.maxBytes.toLocaleString('en-US')} bytes per ${codex?'run':'request'}. ${limits}</p>
  <label class="confirm"><input type="checkbox" id="consent">I agree to send this interview material to ${esc(recipient)}.</label></div>
  <div class="actions">${button('launch/'+mode,(mode==='new'?'Begin interview':mode==='retry'?'Retry questions':'Start rematch')+' '+icon('arrow'),'primary')}</div>
@@ -42,8 +42,10 @@ document.addEventListener('change',e=>{
  }
 });
 function talk(e){
- const mine=['answer','inquiry'].includes(e.kind);
- const name=mine?(e.kind==='inquiry'?'You · Question':'You'):e.kind==='clarification'?e.role+' · Clarification':people[e.role]||e.kind;
+ const mine=['answer','inquiry','pass'].includes(e.kind);
+ const labels={inquiry:'You · Question',answer:'You',pass:'You',clarification:e.role+' · Clarification',
+  followup:e.role+' · Follow-up '+e.round,feedback:e.role+' · Feedback'};
+ const name=labels[e.kind]||people[e.role]||e.kind;
  return `<div class="turn ${mine?'yourTurn':''}"><small>${esc(name)} · ${duration(e.elapsed)}</small>
  ${md(e.text)}${e.hint?'<p class="hint">'+inline(e.hint)+'</p>':''}</div>`;
 }
@@ -54,6 +56,7 @@ function sessionBar(s){
  ${s.state==='active'?'<strong id="timer"></strong>'+button('iv/pause','Pause')+button('iv/finish','Finish','primary'):group(s.state)}</div>`;
 }
 function composer(s,q){
+ const defending=!!q.followups?.length;
  const reserved=s.provider!=='test'&&s.budget-s.calls<=1;
  const cost=s.provider==='test'?'Scripted reply':s.provider==='codex'?'1 Codex run':'1 request';
  return `<div class="reply">
@@ -62,9 +65,10 @@ function composer(s,q){
  <button data-action="compose/ask" aria-controls="askBox">${icon('interview',16)} Ask ${esc(q.role)}</button>
  </div>
  <div id="answerBox">
- <textarea class="notes" rows="4" id="reply" aria-label="Your answer" placeholder="Explain your reasoning…" spellcheck="false" maxlength="8000">${esc(s.draft)}</textarea>
+ <textarea class="notes" rows="4" id="reply" aria-label="Your answer" placeholder="${defending?'Defend or revise your answer…':'Explain your reasoning…'}" spellcheck="false" maxlength="8000">${esc(s.draft)}</textarea>
  <div class="actions">${button('iv/answer','Send answer '+icon('arrow'),'primary')}
- ${q.code&&!q.submission?button('iv/skip','Skip code','subtle'):''}${q.code&&!q.hint?button('iv/hint','Request hint','subtle'):''}</div></div>
+ ${defending?button('iv/move',s.draft.trim()?'Send and move on':'Move on','subtle'):
+  (q.code&&!q.submission?button('iv/skip','Skip code','subtle'):'')+(q.code&&!q.hint?button('iv/hint','Request hint','subtle'):'')}</div></div>
  <div id="askBox" hidden>
  <textarea class="notes" rows="3" id="inquiry" aria-label="Question for ${esc(q.role)}" aria-describedby="askNote" placeholder="Ask about the wording, constraints or assumptions…" maxlength="1200">${esc(s.clarificationDraft)}</textarea>
  <small id="askNote">${reserved?'The last request is reserved for assessment. You can still send your answer.':cost+' · Stay on this question and keep your answer draft.'}</small>
@@ -78,21 +82,22 @@ function sessionBody(s){
  <div class="actions">${s.state==='waiting'?button('iv/pause','Cancel pending turn'):button('iv/resume','Resume','primary')}
  ${button('iv/local','Finish locally')} ${s.provider!=='test'?button('iv/finish','Request evaluation'):''}</div></div>`;
  const q=s.questions.at(-1);
+ const round=q.followups?.length||0;
  const ran=[...s.events].reverse().find(e=>['test','run','submit'].includes(e.kind)&&e.elapsed>=q.elapsed);
  return `<div class="split interviewRoom"><section>
- <div class="panel conversation"><div id="messages" role="log" aria-label="Interview conversation">${s.events.filter(e=>['question','answer','inquiry','clarification','hint','feedback'].includes(e.kind)).map(talk).join('')}</div>
+ <div class="panel conversation"><div id="messages" role="log" aria-label="Interview conversation">${s.events.filter(e=>['question','followup','answer','pass','inquiry','clarification','hint','feedback'].includes(e.kind)).map(talk).join('')}</div>
  ${composer(s,q)}</div>
  <small>Ctrl + Enter sends your message. Alt + A returns to your answer. Alt + E focuses code.</small>
  </section>
- <section><div class="panel mini problem">${group('Question '+s.questions.length+' · '+(q.anchor?'Benchmark':'Follow-up depth '+q.depth))}
- ${q.contract?md(q.contract):'<p>Scratch program · C17. Use Run to explore an idea.</p>'}
+ <section><div class="panel mini problem">${group('Question '+s.questions.length+' · '+(round?'Follow-up '+round:q.anchor?'Benchmark':'Depth '+q.depth))}
+ ${q.contract?md(q.contract):round?md(q.text):'<p>Scratch program · C17. Use Run to explore an idea.</p>'}
  ${q.driver?'<details><summary>Test driver</summary><pre>'+esc(q.driver)+'</pre></details>':''}
- ${q.submission?'<small>Code submitted · '+q.submission.result.passed+' / '+q.submission.result.total+' checks</small>':''}</div>
+ ${q.submission?'<small>Code submitted · '+q.submission.result.passed+' / '+q.submission.result.total+' checks'+(round?' · Your submission is fixed. You can still run tests.':'')+'</small>':''}</div>
  <div class="work panel code"><div class="editor"><div class="edtop"><span class="file">${icon('code')}main.c</span><small id="saved">Saved locally</small>${button('ivcopy','Save copy','edbutton')}</div>
  <div class="editing"><div id="gutter"><pre id="lines"></pre></div><div class="codearea"><pre id="hi" aria-hidden="true"></pre>
  <textarea id="code" autocomplete="off" aria-label="Interview C source" spellcheck="false" wrap="off"></textarea></div></div>
  <div class="runbar">${button('ivinput','Input','edbutton')}${button('iv/run','Run','btn runbtn')}
- ${q.code?button('iv/test','Test','btn darkbtn')+button('iv/submit','Submit code','cta'):''}</div></div>
+ ${q.code?button('iv/test','Test','btn darkbtn'):''}${q.code&&!round?button('iv/submit','Submit code','cta'):''}</div></div>
  <div class="feedback" id="output">${ran?(ran.kind==='run'?programOutput(ran.result):feedback(ran.result)):'Ctrl + Enter runs approved checks. Ctrl + Shift + Enter runs your input.'}</div></div></section></div>`;
 }
 let customInput='';
@@ -148,7 +153,12 @@ mounts.session=()=>{
  leaveView=ivSave;
  const box=$('#code'),reply=$('#reply'),inquiry=$('#inquiry');
  box.value=session.code;paint();box.onscroll=syncScroll;
- box.oninput=()=>{paint();ivDirty()};reply.oninput=inquiry.oninput=ivDirty;
+ box.oninput=()=>{paint();ivDirty()};inquiry.oninput=ivDirty;
+ reply.oninput=()=>{
+  const move=$('[data-action="iv/move"]');
+  if(move)move.textContent=reply.value.trim()?'Send and move on':'Move on';
+  ivDirty();
+ };
  const shortcut=e=>{
   if(interviewPending||e.target.readOnly)return;
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
@@ -171,18 +181,18 @@ function redrawSession(s){
 }
 function waitForProvider(op){
  const cancel='<button class="btn" id="cancelTurn">Cancel and pause</button>';
- if(op!=='clarify'){
+ if(!['clarify','answer'].includes(op)){
   show('Interview in progress','<p>The provider is responding. Cancelling stops this turn. A request already sent may incur a charge.</p>'+cancel);
   return $('#dialog #cancelTurn');
  }
  clearInterval(activeTimer);
  const elapsed=session.minutes*60-Math.ceil((interviewEnd-Date.now())/1000);
- const inquiry=talk({kind:'inquiry',text:session.clarificationDraft,elapsed});
- $('#messages').insertAdjacentHTML('beforeend',inquiry);
+ const message=op==='clarify'?{kind:'inquiry',text:session.clarificationDraft}:{kind:'answer',text:session.draft};
+ $('#messages').insertAdjacentHTML('beforeend',talk({...message,elapsed}));
  $('#messages').scrollTop=$('#messages').scrollHeight;
  $('.conversation .reply').hidden=true;
  $('.conversation').insertAdjacentHTML('beforeend',`<div class="reply" id="pendingInquiry">
- <strong role="status">${esc(session.questions.at(-1).role)} is replying…</strong>
+ <strong role="status">${esc(session.questions.at(-1).role)} is ${op==='clarify'?'replying':'considering your answer'}…</strong>
  <small>Clock paused. A sent request may still count toward usage.</small>
  <div class="actions"><button class="btn" id="cancelInquiry">Cancel and pause</button></div></div>`);
  $('#pendingInquiry').scrollIntoView({block:'nearest'});
@@ -208,7 +218,7 @@ async function turn(op){
  try{
   await ivSave();
   const payload={op:op==='skip'?'answer':op,id:session.id,rev:session.rev,skip:op==='skip',stdin:customInput};
-  if(['answer','skip','finish','resume','clarify'].includes(op)&&session.provider!=='test'){
+  if(['answer','skip','move','finish','resume','clarify'].includes(op)&&session.provider!=='test'){
    const cancel=waitForProvider(op);
    cancel.onclick=async()=>{
     cancel.disabled=true;
@@ -226,6 +236,8 @@ async function turn(op){
    scrollTo(0,savedScroll);$('#output').scrollIntoView({block:'nearest'});
   }else if(op==='clarify'&&s.state==='active'){
    $('#askBox').scrollIntoView({block:'nearest'});
+  }else if(op==='answer'&&s.state==='active'&&s.questions.at(-1).followups?.length){
+   $('#answerBox').scrollIntoView({block:'nearest'});
   }else scrollTo(0,0);
  }catch(e){
   if(ticket===flight)throw e;
@@ -243,13 +255,14 @@ function replayEvent(e,n){
 function reportPage(s){
  const r=s.report;
  return `<section class="narrow report"><div class="pageHead"><div>${group('Interview report · '+s.started.slice(0,10))}<h1>${esc(s.level)} · ${duration(s.spent)}</h1>
- <small>${s.questions.length} questions · ${esc(providerLabel(s))}</small></div>
+ <small>${s.questions.length} questions · ${s.questions.reduce((n,q)=>n+(q.followups?.length||0),0)} follow-ups · ${esc(providerLabel(s))}</small></div>
  <div class="actions">${button('replay','Replay','primary')}${button('again/retry','Retry')}${button('again/rematch','Rematch')}${button('ivexport','Export')}</div></div>
  <div class="panel reader"><h2>Technical assessment</h2>${md(r.assessment.technical)}
  <small>${esc(r.evidence)}</small>
  ${r.verifiedStrengths.map(x=>'<p class="good">'+esc(x)+'</p>').join('')}
  ${r.verifiedMistakes.map(x=>'<p class="bad">'+esc(x)+'</p>').join('')}
  ${r.unanswered.length?'<p>Open questions · '+r.unanswered.join(', ')+'</p>':''}
+ ${r.openFollowups?.length?'<p>Open follow-ups · '+r.openFollowups.join(', ')+'</p>':''}
  ${Object.entries(r.assessment).filter(([k])=>k!=='technical').map(([k,v])=>`<details><summary>${esc(k[0].toUpperCase()+k.slice(1))}</summary>${s.rubric[k]?'<small>'+esc(s.rubric[k])+'</small>':''}${md(v)}</details>`).join('')}
  <div class="actions">${r.skills.map(k=>link('map/'+k,esc(k),'skillLink')).join('')}</div>
  <h3>Revisit</h3>${r.recommend.map(t=>link('studio/'+t.id,esc(t.title),'item')).join('')}</div>

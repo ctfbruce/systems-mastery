@@ -36,12 +36,128 @@ class InterviewTests(unittest.TestCase):
         return self.s
 
     def answer(self,text='A boundary case.',source=''):
+        """Advance past one prompt in tests focused on the next task."""
         self.send('save',draft=text,source=source)
         self.send('answer')
+        if self.s['state']=='active' and self.s['questions'][-1].get('followups'):
+            self.send('move')
 
     def ask(self,text):
         self.send('save',clarificationDraft=text)
         return self.send('clarify')
+
+    def respond(self,text):
+        self.send('save',draft=text)
+        return self.send('answer')
+
+    def test_live_panel_pursues_weak_claim_then_accepts_a_correction(self):
+        self.new(provider='openai',consent=True)
+        calls=[]
+        replies=iter([
+            ('probe',dict(text='How many rows does that give for eight?')),
+            ('clarify',dict(text='Exactly eight items.')),
+            ('probe',dict(text='Why does the extra row have to be nonempty?')),
+            ('conclude',dict(text='The correction accounts for unused capacity.')),
+            ('evaluate',{k:'Synthetic assessment' for k in providers.REPORT_FIELDS})])
+        def invoke(s,instruction,context,tools):
+            calls.append((json.loads(json.dumps(context)),[t[0] for t in tools]))
+            return next(replies)
+        with patch.object(providers,'invoke',side_effect=invoke):
+            self.respond('I always add one.')
+            self.assertEqual(calls[0][1],['probe'])
+            self.assertEqual(calls[0][0]['questions'][0]['answer'],'I always add one.')
+            self.ask('Do you mean exactly eight?')
+            self.assertEqual(calls[1][0]['target']['text'],'How many rows does that give for eight?')
+            self.assertEqual(calls[1][0]['previous']['answer'],'I always add one.')
+            self.send('pause')
+            self.c=Course()
+            self.send('resume')
+            self.respond('I think it just works.')
+            self.assertEqual(calls[2][1],['probe','conclude'])
+            self.assertEqual(calls[2][0]['questions'][-1]['answer'],'I think it just works.')
+            self.assertEqual(calls[2][0]['questions'][-1]['clarifications'][0]['interviewer'],'Exactly eight items.')
+            self.assertEqual(len(self.s['questions']),1)
+            self.assertEqual(self.s['questions'][0]['answer'],'I always add one.')
+            self.respond('I retract that. Only add one when there are leftover items.')
+            self.assertEqual(self.s['questions'][1]['role'],'Lin')
+            self.assertEqual(self.s['questions'][1]['code'],'repair-round')
+            self.assertEqual(self.s['events'][-2]['kind'],'feedback')
+            done=self.send('finish')
+        evidence=calls[-1][0]['questions'][0]
+        self.assertEqual(evidence['answer'],'I always add one.')
+        self.assertEqual(len(evidence['followups']),2)
+        self.assertIn('I retract',evidence['followups'][-1]['answer'])
+        self.assertNotIn('unused capacity',json.dumps(calls[-1]))
+        self.assertFalse(done['report']['openFollowups'])
+        self.assertEqual(done['report']['unanswered'],[2])
+
+    def test_followup_pressure_by_level_and_exact_retry(self):
+        for level,count in [('Technical',2),('Advanced',3),('Elite',4)]:
+            with self.subTest(level=level):
+                self.new(level=level)
+                self.respond('The rule always works.')
+                for n in range(count):
+                    self.assertEqual(len(self.s['questions']),1)
+                    turn=self.s['questions'][0]['followups'][n]
+                    self.assertEqual(turn['role'],'Ada')
+                    self.assertEqual(turn['round'],n+1)
+                    self.respond('Here is my proof for this case.')
+                self.assertEqual(self.s['questions'][1]['role'],'Lin')
+                old=self.send('finish')
+                self.new(mode='retry',parent=old['id'],provider='openai',consent=True)
+                for previous in old['questions'][0]['followups']:
+                    self.respond('A different answer.')
+                    retry=self.s['questions'][0]['followups'][-1]
+                    self.assertEqual(retry['text'],previous['text'])
+                    self.assertNotIn('answer',retry)
+                self.respond('Done.')
+                self.assertEqual(len(self.s['questions']),2)
+                self.assertEqual(self.s['calls'],0)
+        self.http.assert_not_called()
+
+    def test_coding_defence_uses_observed_failure_and_preserves_benchmark(self):
+        self.new()
+        with self.assertRaises(Problem):
+            self.send('move')
+        self.answer()
+        start=self.s['since']
+        self.send('save',source='int solve(int n){return n;}',draft='This always works.')
+        sub=self.send('submit')['questions'][1]['submission']
+        with patch('interviews.time.time',return_value=start+15):
+            self.send('answer')
+            q=self.s['questions'][1]
+            self.assertEqual(q['seconds'],15)
+            self.assertIn(sub['result']['counterexample']['input'].strip(),q['followups'][0]['text'])
+            self.assertEqual(q['followups'][0]['role'],'Lin')
+        self.send('save',source=CATALOGUE['repair-round']['solution'])
+        self.assertTrue(self.send('test')['events'][-1]['result']['ok'])
+        for op in ('submit','hint'):
+            with self.assertRaises(Problem):
+                self.send(op)
+        with patch('interviews.time.time',return_value=start+52):
+            self.respond('I counted bottles instead of cartons.')
+            self.assertEqual(self.s['questions'][1]['followups'][0]['seconds'],37)
+            done=self.send('finish')
+        self.assertEqual(done['questions'][1]['submission'],sub)
+        self.assertEqual(done['benchmark']['seconds'],15)
+        self.assertEqual(len(done['report']['signals']),1)
+        self.assertEqual(done['report']['openFollowups'],['Q1.1','Q2.2'])
+        self.assertFalse(done['benchmark']['ok'])
+
+    def test_probe_respects_reserved_evaluation_and_expiry(self):
+        self.new(provider='openai',consent=True,calls=2)
+        with patch.object(providers,'invoke',return_value=('probe',dict(text='What about zero?'))) as run:
+            self.respond('Add one.')
+            self.respond('Zero should stay zero.')
+            self.assertEqual(self.s['questions'][-1]['role'],'Lin')
+            self.assertEqual(run.call_count,1)
+        self.assertEqual(self.s['calls'],1)
+        self.new(minutes=5)
+        self.respond('First answer.')
+        with patch('interviews.time.time',return_value=self.s['since']+300):
+            self.send('finish')
+        self.assertEqual(self.s['report']['openFollowups'],['Q1.1'])
+        self.assertEqual(self.s['questions'][0]['followups'][0]['seconds'],300)
 
     def test_clarifications_preserve_the_question_answer_code_and_submission(self):
         s=self.new()
@@ -60,6 +176,7 @@ class InterviewTests(unittest.TestCase):
         self.assertIn('including zero',a['events'][-1]['text'])
         self.assertEqual(a['events'][-1]['role'],'Ada')
         self.send('answer')
+        self.send('move')
         self.send('save',source=CATALOGUE['repair-round']['solution'],draft='Exact multiples.')
         a=self.ask('Can the input be negative?')
         self.assertIn('0 ≤ n ≤ 600',a['events'][-1]['text'])
@@ -218,6 +335,8 @@ class InterviewTests(unittest.TestCase):
                     return r
                 connection.getresponse.side_effect=[
                     response('clarify',dict(text='Use nonnegative inputs.')),
+                    response('probe',dict(text='Which boundary would falsify your rule?')),
+                    response('probe',dict(text='How does your function handle an exact multiple?')),
                     response('approved_tests',{}),
                     response('present',dict(text='Defend the boundary.',feedback='Independent judgment will follow.',hint='',depth='increase')),
                     response('evaluate',{k:'Insufficient evidence' for k in providers.REPORT_FIELDS})]
@@ -228,16 +347,20 @@ class InterviewTests(unittest.TestCase):
                 self.send('save',draft='Explanation.',source=CATALOGUE['repair-round']['solution'])
                 self.send('submit')
                 self.send('answer')
+                self.assertEqual(self.s['questions'][-1]['followups'][0]['role'],'Lin')
+                self.send('save',draft='Six bottles fit in one carton.')
+                self.send('move')
                 self.assertEqual(self.s['depth'],1)
-                self.assertEqual(self.s['calls'],3)
+                self.assertEqual(self.s['calls'],5)
                 self.assertEqual(self.s['questions'][-1]['text'],'Defend the boundary.')
                 self.assertIn('Use nonnegative inputs.',connection.request.call_args.args[2].decode())
                 s=self.send('finish')
-                self.assertEqual(s['calls'],4)
+                self.assertEqual(s['calls'],6)
                 self.assertTrue(s['report']['independentPass'])
                 payload=connection.request.call_args.args[2].decode()
                 self.assertIn('Which inputs?',payload)
                 self.assertIn('Use nonnegative inputs.',payload)
+                self.assertIn('Six bottles fit in one carton.',payload)
                 self.assertNotIn('Independent judgment will follow.',payload)
                 self.assertNotIn('synthetic-key',payload)
                 self.assertNotIn(str(self.c.home),payload)
@@ -245,8 +368,9 @@ class InterviewTests(unittest.TestCase):
                 self.assertNotIn('approved_tests',payload)
 
     def test_failure_recovery_budget_and_cancellation(self):
-        self.new(provider='openai',consent=True,calls=3)
-        self.answer()
+        self.new(provider='openai',consent=True,calls=4)
+        with patch.object(providers,'invoke',return_value=('probe',dict(text='Why is that true?'))):
+            self.answer()
         self.send('save',draft='Boundary.',source=CATALOGUE['repair-round']['solution'])
         self.send('submit')
         with patch.object(providers,'invoke',side_effect=providers.Unavailable('Offline')):
@@ -255,7 +379,7 @@ class InterviewTests(unittest.TestCase):
         self.assertEqual(self.s['questions'][-1]['answer'],'Boundary.')
         def cancel(s,*_):
             iv.change(self.c,dict(op='pause',id=s['id']))
-            return 'present',dict(text='Too late',hint='',feedback='',depth='hold')
+            return 'probe',dict(text='Too late')
         with patch.object(providers,'invoke',side_effect=cancel),self.assertRaises(Conflict):
             self.send('resume')
         self.s=iv.get(self.c,self.s['id'])
@@ -263,7 +387,7 @@ class InterviewTests(unittest.TestCase):
         self.assertNotIn('Too late',json.dumps(self.s))
         self.send('resume')
         self.assertIn('budget',self.s['error'])
-        self.assertEqual(self.s['calls'],2)
+        self.assertEqual(self.s['calls'],3)
         self.send('local')
         self.assertEqual(self.s['state'],'complete')
         self.assertFalse(self.s['report']['independentPass'])
@@ -284,14 +408,17 @@ class InterviewTests(unittest.TestCase):
 
     def test_tool_request_does_not_change_the_next_contract(self):
         self.new(provider='openai',consent=True,level='Elite')
-        self.answer()
+        with patch.object(providers,'invoke',return_value=('probe',dict(text='Why is that true?'))):
+            self.answer()
         key=self.s['questions'][-1]['code']
         self.send('save',source=CATALOGUE[key]['solution'],draft='An independent implementation.')
         self.send('submit')
         follow=dict(text='Explain the next boundary.',feedback='',hint='Unsolicited',depth='increase')
         with patch.object(providers,'invoke',side_effect=[
-                 ('present',dict(follow)), ('approved_tests',{}), ('present',dict(follow))]):
+                 ('probe',dict(text='Defend the tie rule.')), ('present',dict(follow)),
+                 ('probe',dict(text='Where does the offset live?')), ('approved_tests',{}), ('present',dict(follow))]):
             self.send('answer')
+            self.send('move')
             self.assertFalse(self.s['questions'][-1]['hint'])
             self.answer()
         q=self.s['questions'][-1]

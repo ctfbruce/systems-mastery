@@ -146,27 +146,36 @@ print(json.dumps(dict(action=dict(name='present',arguments="""+repr(QUESTION)+""
             return interviews.get(self.course,s['id'])
         code = CATALOGUE['repair-round']['solution']
         report = {k:'Insufficient evidence' for k in providers.REPORT_FIELDS}
-        answers = [('inspect_code',{}),('present',dict(QUESTION,feedback='Questioner feedback')),
+        answers = [('probe',dict(text='What forces an extra row?')),
+                   ('probe',dict(text='What about an exact multiple?')),
+                   ('inspect_code',{}),('present',dict(QUESTION,feedback='Questioner feedback')),
                    ('evaluate',report)]
         with patch('codex_cli.invoke',side_effect=answers) as run:
-            s = interviews.new(self.course,dict(self.start,consent=True))
-            s = send(s,'save',draft='I rounded up.')
+            s = interviews.new(self.course,dict(self.start,consent=True,calls=6))
+            s = send(s,'save',draft='I rounded up.',source='// private scratch')
             s = send(s,'answer')
-            self.assertEqual(s['calls'],0)
-            run.assert_not_called()
+            self.assertEqual(s['calls'],1)
+            self.assertEqual(len(s['questions']),1)
+            s = send(s,'move')
             s = send(s,'save',draft='I checked zero.',source=code)
             s = send(s,'submit')
+            s = send(s,'save',source='// private edit')
             s = send(s,'answer')
+            s = send(s,'move')
             self.assertEqual(s['questions'][-1]['text'],QUESTION['text'])
             s = send(s,'finish')
             self.assertTrue(s['report']['independentPass'])
-            self.assertEqual(s['calls'],3)
+            self.assertEqual(s['calls'],5)
             payloads = [json.loads(call.args[1]) for call in run.call_args_list]
-            self.assertEqual(set(payloads[0]['actions']),{'inspect_code','approved_tests','present'})
-            self.assertEqual(payloads[1]['evidence']['tool']['result'],code)
-            self.assertEqual(set(payloads[1]['actions']),{'present'})
-            self.assertEqual(set(payloads[2]['actions']),{'evaluate'})
-            self.assertNotIn('Questioner feedback',json.dumps(payloads[2]))
+            self.assertEqual(set(payloads[0]['actions']),{'probe'})
+            self.assertEqual(payloads[0]['evidence']['questions'][0]['answer'],'I rounded up.')
+            self.assertEqual(payloads[1]['evidence']['questions'][0]['code'],code)
+            self.assertNotIn('// private',json.dumps(payloads))
+            self.assertEqual(set(payloads[2]['actions']),{'inspect_code','approved_tests','present'})
+            self.assertEqual(payloads[3]['evidence']['tool']['result'],code)
+            self.assertEqual(set(payloads[3]['actions']),{'present'})
+            self.assertEqual(set(payloads[4]['actions']),{'evaluate'})
+            self.assertNotIn('Questioner feedback',json.dumps(payloads[4]))
             self.assertNotIn(str(self.course.home),json.dumps(payloads))
             self.assertNotIn('secret-test-only',json.dumps(payloads))
 
