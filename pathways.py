@@ -163,13 +163,17 @@ def study_progress(rows,catalogue):
     for r in rows:
         key=r['exercise']
         task=catalogue.get(key)
-        if not task or r['version']!=task['version']:
+        if not task:
             continue
         if key.startswith('challenge-') and r['mode']=='practice':
             topic=key.removeprefix('challenge-').upper()
-            if topic not in contracts:
+            # Preserve study unlocked by a project before its first graded lab.
+            # It still grants no verified skill or practical credit.
+            if (r['version']==task.get('legacyStudyVersion') or
+                    (topic not in contracts and r['version']==task['version'])):
                 studied.add(topic)
-        elif r['counted'] and r['ok'] and task['kind'] in ('code','shell'):
+        elif (r['version']==task['version'] and r['counted'] and r['ok']
+              and task['kind'] in ('code','shell')):
             for skill,dim in r['facets']:
                 if dim not in ('implementation','diagnosis'):
                     continue

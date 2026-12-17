@@ -138,6 +138,11 @@ def build(exercises, days, cards):
         add(task,'studio')
     for task in algorithm_tasks():
         add(task,'studio')
+    from practice_labs import tasks as lecture_labs
+    upgraded = set()
+    for task in lecture_labs():
+        add(task, 'studio')
+        upgraded.add(task['lecture'])
     # Only reviewed bench contracts are enabled. Author scripts never run.
     benches={
         'C121':(['1'],'Implement records and columns from C121. Sum units for a selected channel using either layout. Only workload correctness is assessed.'),
@@ -223,7 +228,11 @@ def build(exercises, days, cards):
                      theory=node['goal'],difficulty=LEVELS[min(2,(int(topic[1:])-101)//6)],
                      evidence={skill:['communication','understanding']}),'syllabus')
         for label in ('challenge','return'):
+            # Version 1 project submissions on these topics opened the next
+            # lecture before an executable exercise was available.
+            upgrade = label == 'challenge' and topic in upgraded
             add(dict(id=label+'-'+topic.lower(),title=node['title']+' · '+label,kind='journal',
+                     **({'version': 2, 'legacyStudyVersion': 1} if upgrade else {}),
                      skill=topic+'.1',type='Project' if label=='challenge' else 'Variation',
                      minutes=55 if label=='challenge' else 22,prompt=node[label],theory=node['goal'],
                      difficulty=LEVELS[2],evidence={topic+'.1':['transfer']},
