@@ -54,6 +54,18 @@ Run `node tests/pathways.cjs` with the same Playwright and Chromium setup as the
 
 ## Authoring
 
+### Individual skill checks
+
+The [skill bank](../skill_checks/) contains one exercise for each of the 632 skills that previously had only open practice. `python3 -B -m skill_checks` reports counts by track, format and assessment scope. Run `python3 -B -m unittest tests.test_skill_checks` to exercise draft storage, wrong answers, reference solutions, private cases, assistance, evidence and progression.
+
+Every exercise uses the skill registry’s stable slug with a `skill-` prefix. The corresponding `notebook-` entry preserves the full syllabus task. The reader links these activities from a separate list so the main lecture editor, old drafts and earlier study requirements keep their meaning. The practice filter groups the new activities together. After week one, the coach can add a short check from a studied topic when there is time.
+
+Use scope `D` when the central result has a checkable answer under the stated assumptions. Use `P` when the exercise checks only a component, such as a model of an experiment, one step of a proof or the output of an algorithm whose specific implementation still needs review. These are editorial classifications. Neither promises general mastery. A direct check may be a calculation or a decision. A programming check may be partial.
+
+In the subject text files, write one exercise per line. Separate fields with a vertical bar. The first field contains a skill ID and scope. Follow it with the prompt, the answer, optionally two distractors, then the explanation. The loader deterministically shuffles the three choices. For typed answers, use ordered tokens and add `literal` after the scope when case matters, for example for compiler flags or paths. Spaces, commas, semicolons and line breaks separate tokens. The comparator accepts a typographic minus and never evaluates the submitted text.
+
+For executable exercises, use [the function helper](../skill_checks/programs.py) with a C17 solution and a Python reference calculation or [the Bash helper](../skill_checks/linux.py) with disposable file fixtures. Only the first example appears before submission. Tests exercise the existing sandbox and reject programs that repeat the public example. A passing result establishes behavior on the tested cases. Check asymptotic complexity, method, hardware timing and experimental validity separately.
+
 ### C functions with numeric fixtures
 
 The [lecture labs](../practice_labs/) use the existing isolated C17 runner. The modules cover [algorithms](../practice_labs/algorithms.py), [Linux](../practice_labs/linux.py) and [hardware](../practice_labs/hardware.py). These 73 exercises require no guest, host probes or language model. Their contracts cover observable results, including explicit models of systems behaviour. A pass alone cannot establish asymptotic complexity, race freedom, real-world throughput or experience operating a kernel.

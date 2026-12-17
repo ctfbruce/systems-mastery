@@ -80,6 +80,7 @@ pageHandlers.lecture=async k=>{
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
      book.intro.build?link('studio/'+book.intro.build,'Graded exercise'):''}</div>
+ ${book.skillChecks?.length?button('jumpSkills','Skill checks · '+book.skillChecks.length,'subtle'):''}
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>
  <details id="bookNotes"><summary>Personal notes</summary><textarea class="notes" id="readingNotes" maxlength="24000" rows="6" placeholder="What changed your mind?">${esc(book.notes)}</textarea>
@@ -90,6 +91,10 @@ pageHandlers.lecture=async k=>{
  ${bridgeIntro(book.bridges)}
  <div id="articleBody">${lectureBody(book.body)}</div>
  <div id="labs">${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
+ ${book.skillChecks?.length?`<section id="skillChecks"><h2>Skill checks</h2>
+ <p>Practise one skill at a time. The lecture exercise above advances the study plan.</p>
+ ${book.skillChecks.map(t=>link('studio/'+t.id,`<span class="skillLink">${esc(t.skill)}</span>
+ <span class="grow">${esc(t.title)}<small>${esc(t.type)} · ${t.minutes} min · ${t.scope==='P'?'Partial check':'Direct check'}${t.status?' · '+esc(t.status):''}</small></span>${icon('right',16)}`,'item')).join('')}</section>`:''}
  <div class="actions">${book.related.length?'Continue with '+book.related.map(lectureLink).join(''):''}</div>
  <div class="actions">${button('finishSection','Finish reading','primary')}${link('practice/'+k,'Practise this topic')}</div><div id="endOffer"></div>
  </article></div>`;
@@ -193,6 +198,7 @@ window.addEventListener('beforeunload',e=>{if(readingDirty||readPending||$$('.in
 Object.assign(actionHandlers,{
  section:id=>chapter[+id].scrollIntoView(),traceJump:()=>$('.trace').scrollIntoView(),
  jumpLab:id=>$('.inlineCheck[data-id="'+id+'"]').scrollIntoView(),
+ jumpSkills:()=>$('#skillChecks h2').scrollIntoView(),
  bookmark:id=>{
   const k=chapter[+id].dataset.key;
   article.marks=article.marks.includes(k)?article.marks.filter(x=>x!==k):[...article.marks,k];

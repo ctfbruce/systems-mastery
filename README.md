@@ -12,7 +12,7 @@ Run this in the project folder and open [Today](http://127.0.0.1:8731/).
 
 Choose **Try a challenge** to start with a program, or open the **Warm-up** for guided practice. You can close the browser between tasks. Stop the server with Ctrl+C and run the same command next time. Use `./mastery serve --port 8732` if the default address is busy.
 
-The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubblewrap with user namespaces, and `prlimit` from util-linux. The [grader](grader.py) expects a merged `/usr` layout. It compiles C17 with warnings treated as errors and launches each test in a new isolated process. If isolation is unavailable it stops and reports the problem. Keep the server on loopback for one learner's own code.
+The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubblewrap with user namespaces, Bash, GNU coreutils and `prlimit` from util-linux. The [grader](grader.py) expects a merged `/usr` layout. It compiles C17 with warnings treated as errors and launches each test in a new isolated process. If isolation is unavailable it stops and reports the problem. Keep the server on loopback for one learner's own code.
 
 ![Today, with the first C exercise and the week overview](web/preview.png)
 
@@ -26,12 +26,29 @@ All **117 lectures** have a **Graded exercise** button or link. Try [assigning a
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
+### Practise one skill
+
+Open [Skill checks in Practice](http://127.0.0.1:8731/#practice/skills) or choose **Skill checks** in a lecture. The Practice mode menu also lets you filter by **Direct checks** or **Partial checks**. Try [packing two fields in C](http://127.0.0.1:8731/#studio/skill-c104-masks-and-shifts), [identifying hard links in Bash](http://127.0.0.1:8731/#studio/skill-l102-identify-an-object) or [tracing overflow](http://127.0.0.1:8731/#studio/skill-h101-overflow). You can save a draft, retry, and open the worked answer after an attempt.
+
+All **808 skills** have at least one automatically scored activity. The [632 individual checks](skill_checks/) fill the gaps left by earlier exercises. Of those, **153** grade a bounded result directly. The other **479** carry a **Partial check** label. For example, reconstructing a sequence of dropped packets tests the accounting step. Finding where packets disappeared on a live system still needs an experiment. After passing, choose **Try the full syllabus task** for the original practical work.
+
+| Subject | C programs | Bash scripts | Typed answers | Case questions | Direct | Partial | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| C | 15 | 0 | 44 | 61 | 27 | 93 | 120 |
+| Algorithms | 52 | 0 | 75 | 15 | 51 | 91 | 142 |
+| Linux | 18 | 6 | 89 | 102 | 22 | 193 | 215 |
+| Hardware | 22 | 0 | 86 | 47 | 53 | 102 | 155 |
+| **Total** | **107** | **6** | **294** | **225** | **153** | **479** | **632** |
+
+The four formats and the two assessment scopes describe the same checks. The 153 direct checks comprise 60 programs or scripts, 80 typed answers and 13 case questions. Run `python3 -B -m skill_checks` to reproduce the counts without opening a learner profile. All grading is local. The new checks use the existing Python, C and Bash runners and require no LLM, API key or guest VM.
+
 ## What a pass means
 
 - **Guided build passed** means your implementation met the checks for a problem with a worked solution in the lecture. It moves the study plan forward.
 - **Passed without hints** means you passed this copy without requesting help in the editor. Repeating a familiar program is useful practice.
 - **Independent transfer** requires a different problem, first opened blind at least seven days after the original pass and solved without hints. You can run, test and debug your own code in that copy. Opening a reserved problem early uses it for practice instead. The app cannot see outside help, so try these with your notes closed.
 - **Self-checks** save your project reasoning separately. Pass the graded exercise to advance the study plan. Earlier self-checks keep any lecture unlocks they earned before a graded exercise was added.
+- **Skill checks** record one kind of evidence. Programs and scripts count toward implementation, typed answers toward tracing and case questions toward understanding. The lecture’s main graded exercise still controls progression.
 
 Each pass covers the declared skills for that exercise. For example, replaying a trace can show that you accounted for delayed I/O. A real kernel investigation still needs a reproducer, measurements and an explanation of competing causes.
 

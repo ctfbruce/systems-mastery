@@ -8,7 +8,7 @@ from training import CATALOGUE
 import json,os
 http=make_server(0)
 assert str(http.course.home)==os.environ["MASTERY_HOME"]
-print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words','lab-a104','lab-l128','lab-h126']}]),flush=True)
+print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words','lab-a104','lab-l128','lab-h126','skill-h101-finite-state-machines','skill-l102-identify-an-object']}]),flush=True)
 http.serve_forever()`;
 const server=cp.spawn('python3',['-B','-u','-c',script],{cwd,env,stdio:['ignore','pipe','inherit']});
 let browser,page;
@@ -103,6 +103,41 @@ let browser,page;
  }
  await go('lecture/H101','.graded a');
  await p.click('.graded a');await wait('[data-action="fresh/sum-wire"]');
+ await go('lecture/C104','#skillChecks');
+ await act('jumpSkills');await shot('skill-checks');
+ const openCheck=async id=>{
+  await p.locator('#skillChecks a[href="#studio/'+id+'"]').click();
+  await act('fresh/'+id);
+ };
+ await openCheck('skill-c104-field-layout');
+ await wait('#code');assert.match(await p.innerText('.paper'),/Partial check/);
+ await p.fill('#code','7 12');await act('dsubmit');await wait('#output .bad');
+ await p.reload();await wait('#code');assert.equal(await p.inputValue('#code'),'7 12');
+ await p.fill('#code','8, 12');await act('dsubmit');await wait('.passnote');
+ await p.getByText('Still to demonstrate').waitFor();
+ await wait('a[href="#studio/notebook-c104-field-layout"]');
+ await p.getByText('Return to lecture').click();await wait('#skillChecks');
+ await p.locator('#skillChecks a').filter({hasText:'Passed without hints'}).first().click();
+ await wait('a[href^="#draft/"]');await p.getByText('Review last pass').click();
+ await wait('.passnote');await p.getByText('Return to lecture').click();await wait('#skillChecks');
+ await openCheck('skill-c104-named-alternatives');
+ await p.locator('.answer').filter({hasText:'.kind = 7'}).click();
+ await act('dsubmit');await wait('#output .bad');await act('dreveal');
+ await p.locator('.worked strong').filter({hasText:'.kind = REMOVE'}).waitFor();
+ await p.locator('.answer').filter({hasText:'.kind = REMOVE'}).click();
+ await act('dsubmit');await wait('.passnote');assert.match(await p.innerText('.passnote'),/with support/);
+ for(const [topic,id] of [['H101','skill-h101-finite-state-machines'],['L102','skill-l102-identify-an-object']]){
+  await go('lecture/'+topic,'#skillChecks');
+  await openCheck(id);await wait('#code');await act('check');await wait('#output .bad');
+  await p.fill('#code',sol[id]);await act('submit');await wait('.passnote');
+ }
+ await go('practice/skills','#matches');
+ assert.equal(await p.innerText('#count'),'632 exercises');
+ for(const [label,count] of [['Direct checks',153],['Partial checks',479],['Skill checks',632]]){
+  await p.selectOption('#mode',{label});
+  assert.equal(await p.innerText('#count'),count+' exercises');
+ }
+ await act('clearFilter');
  if(process.env.SM_ALL_LECTURES){
   const library=await (await p.request.get(base+'api/library')).json();
   for(const k of Object.keys(library.items)){
@@ -156,6 +191,9 @@ let browser,page;
  assert.match(await p.locator('[data-action="record/'+note.id+'"]').innerText(),/Ungraded record/);
  await act('record/'+note.id);await wait('dialog pre');await act('dismiss');
  await p.setViewportSize({width:390,height:844});
+ await go('lecture/H101','#skillChecks');await act('jumpSkills');await shot('mobile-skill-checks');
+ await openCheck('skill-h101-overflow');await wait('#code');await shot('mobile-trace-answer');
+ await p.fill('#code','1 0 0 1');await act('dsubmit');await wait('.passnote');
  await go('lecture/H114','[data-id="lab-h114"] textarea');
  await act('jumpLab/lab-h114');await shot('mobile-matrix-lab');
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
