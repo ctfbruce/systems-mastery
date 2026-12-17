@@ -8,7 +8,7 @@ from training import CATALOGUE
 import json,os
 http=make_server(0)
 assert str(http.course.home)==os.environ["MASTERY_HOME"]
-print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words']}]),flush=True)
+print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words','lab-a104','lab-l128','lab-h126']}]),flush=True)
 http.serve_forever()`;
 const server=cp.spawn('python3',['-B','-u','-c',script],{cwd,env,stdio:['ignore','pipe','inherit']});
 let browser,page;
@@ -88,11 +88,27 @@ let browser,page;
  await wait('#code');assert.equal(await p.inputValue('#code'),'echo draft');
  await go('lecture/L106','[data-action="example/README.md"]');
  await act('example/README.md');await wait('dialog h1');await act('dismiss');
+ for(const topic of ['A104','L128','H126']){
+  const id='lab-'+topic.toLowerCase(), box='[data-id="'+id+'"]';
+  await go('lecture/'+topic,box+' textarea');
+  await act('jumpLab/'+id);
+  await p.locator(box+' summary').filter({hasText:'Example'}).click();
+  assert.match(await p.innerText(box),/Expected output/);
+  if(topic==='L128')await shot('directory-lab');
+  await act('inlineTest/'+id);
+  await wait(box+' [role=status] a');
+  assert.match(await p.innerText(box),/mismatch/i);
+  await p.fill(box+' textarea',sol[id]);
+  await act('inlineTest/'+id);await wait(box+' .good');
+ }
+ await go('lecture/H101','.graded a');
+ await p.click('.graded a');await wait('[data-action="fresh/sum-wire"]');
  if(process.env.SM_ALL_LECTURES){
   const library=await (await p.request.get(base+'api/library')).json();
   for(const k of Object.keys(library.items)){
    await p.goto(base+'#lecture/'+k);
    await p.locator('#articleBody h1').filter({hasText:k}).first().waitFor();
+   assert.equal(await p.locator('.graded :is(button,a)').count(),1,k);
    const mismatches=await p.evaluate(()=>{
     const article=document.querySelector('#articleBody');
     const links=[...article.querySelectorAll('a')].filter(a=>!a.hash&&!a.href.startsWith('https://')&&!a.href.startsWith('http://'));
@@ -140,6 +156,8 @@ let browser,page;
  assert.match(await p.locator('[data-action="record/'+note.id+'"]').innerText(),/Ungraded record/);
  await act('record/'+note.id);await wait('dialog pre');await act('dismiss');
  await p.setViewportSize({width:390,height:844});
+ await go('lecture/H114','[data-id="lab-h114"] textarea');
+ await act('jumpLab/lab-h114');await shot('mobile-matrix-lab');
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
   await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
  }

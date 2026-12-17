@@ -61,6 +61,8 @@ function checkBox(q){
  const code=['code','shell'].includes(q.kind);
  return `<section class="inlineCheck" data-id="${q.id}" data-key="${q.key}" data-copy="${q.copy||''}" data-revision="${q.revision||0}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
  ${md(q.prompt)}
+ ${(q.examples||[]).map(([label,input,output])=>`<details><summary>Example · ${esc(label)}</summary>
+ <strong>Input</strong><pre>${esc(input)}</pre><strong>Expected output</strong><pre>${esc(output)}</pre></details>`).join('')}
  ${q.guided?'<small>Guided build · Compare with the lecture after your attempt. This check earns practice credit.</small>':''}
  ${q.prelude?'<details open><summary>Provided interface</summary><pre>'+esc(q.prelude)+'</pre></details>':''}
  ${q.harness?'<details><summary>Test driver</summary><pre>'+esc(q.harness)+'</pre></details>':''}${code?`<textarea class="notes" spellcheck="false" aria-label="Embedded code" rows="7">${esc(q.starter)}</textarea>
@@ -72,9 +74,12 @@ pageHandlers.lecture=async k=>{
  [library,article]=await Promise.all([api('library'),api('lecture/'+k)]);
  const book=article;
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
+ const exercise=code.find(t=>t.id===book.intro.build)||code[0];
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
+ <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
+     book.intro.build?link('studio/'+book.intro.build,'Graded exercise'):''}</div>
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>
  <details id="bookNotes"><summary>Personal notes</summary><textarea class="notes" id="readingNotes" maxlength="24000" rows="6" placeholder="What changed your mind?">${esc(book.notes)}</textarea>
@@ -187,6 +192,7 @@ async function syncInline(box){
 window.addEventListener('beforeunload',e=>{if(readingDirty||readPending||$$('.inlineCheck').some(b=>b.pending||b.unsaved)){e.preventDefault();e.returnValue=true}});
 Object.assign(actionHandlers,{
  section:id=>chapter[+id].scrollIntoView(),traceJump:()=>$('.trace').scrollIntoView(),
+ jumpLab:id=>$('.inlineCheck[data-id="'+id+'"]').scrollIntoView(),
  bookmark:id=>{
   const k=chapter[+id].dataset.key;
   article.marks=article.marks.includes(k)?article.marks.filter(x=>x!==k):[...article.marks,k];

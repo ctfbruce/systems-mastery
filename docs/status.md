@@ -1,10 +1,10 @@
 # Systems Mastery · implementation status
 
-16 December 2026 · Local checkout in `/home/theodor/learn_fpga/systems-mastery`
+17 December 2026
 
 [Open the temporary preview](http://127.0.0.1:8732/) · [Practice](http://127.0.0.1:8732/#practice) · [Lecture shelf](http://127.0.0.1:8732/#library) · [Interview rehearsal](http://127.0.0.1:8732/#interview)
 
-The preview uses an empty, temporary profile with live model calls disabled. Its work clears when the preview stops. Run `./mastery preview` to reopen it later. I did not restart the regular service. It restarted independently after the code changes. I confirmed the launch command and listener without accessing the learner profile.
+The preview uses an empty, temporary profile with live model calls disabled. Its work clears when the preview stops. Run `./mastery preview` to open it.
 
 ## Using your existing progress
 
@@ -21,15 +21,16 @@ The additive migration preserves old records. Legacy attempts retain their recor
 | State | Scope |
 |---|---|
 | Implemented | Six tabs, eight evidence dimensions, adaptive scheduling, independent practice and timed challenges, Markdown reader, three interactive models, grading, two interview roles, replay, retry, rematch and longitudinal reports. |
-| Integrated | Browser and CLI share course files and SQLite. Practice drafts and interview records are separate. Evolution links evidence back to attempts. Reading can continue through open projects without granting verified competence. |
-| Verified | 69 Python tests, five Chromium journeys, a clean export of the platform code, CLI backup and restore, and validation of the combined catalogue. All automated checks used disposable profiles. |
+| Integrated | Browser and CLI share course files and SQLite. Each of the 117 lectures links to a graded exercise. Evolution links evidence back to attempts. Projects keep their own self-checks. |
+| Verified | 95 Python tests, 202 executable exercises including the optional guest, all 117 lectures in Chromium, and desktop and mobile practice journeys. All automated checks used disposable profiles. |
 | Requires real learner calibration | Duration estimates, review gaps, surprise frequency, progression thresholds and interview benchmarks. No hiring predictions or inferred mastery percentages. |
 | Blocked by external dependency | Live model behaviour, latency and cost await a configured provider, model and explicit consent. The optional guest needs QEMU, static BusyBox, cpio and a readable kernel selected with `MASTERY_VM_KERNEL`. A temporary test kernel was used successfully. |
 | Planned | Expand automatic assessment beyond the currently covered skills, add visual models beyond the three pilots and build more guest fixtures for specialist kernel labs. Human review remains necessary for open reasoning, experimental conclusions and research. |
 
 ## Verification boundaries
 
-- The combined checkout had **117 lectures and 1,218 catalogue entries**. These include 112 C exercises, four shell exercises, one guest lab, 52 quizzes, one methodology record and 1,048 self-checks, including six timed blind rounds. Automatically assessed entries declare evidence for 86 of 808 skill IDs. The other skills remain visible and practisable.
+- The combined checkout has **117 lectures and 1,303 catalogue entries**. These include 197 C exercises, four shell exercises, one guest lab, 52 quizzes, one methodology record and 1,048 self-checks, including six timed blind rounds. Automatically assessed entries declare evidence for 176 of 808 skill IDs. The other skills remain visible and practisable.
+- The [73 additional lecture exercises](../practice_labs/) cover 22 algorithms, 31 Linux and 20 hardware topics with 756 cases. The [regression suite](../tests/test_lecture_labs.py) submits a starter, a deliberately flawed implementation and a worked solution for each exercise. The Linux and hardware fixtures test observable results under the stated assumptions. Live kernel work and experimental conclusions still require independent review.
 - Regression tests covered 36 guided tasks, 280 cases, 35 workshops and 28 recall cards. Tests also covered an old schema, versioned drafts, conflicting edits, five years of synthetic scheduling, long absences and separate assisted and independent evidence.
 - Chromium opened all 117 lectures. Visual review covered desktop and phone widths. Independent checks exercised 16,382 route problems, descriptor sharing and 23,328 coherence sequences. The matrix probe passed 12 repeat runs and a forced coarse-clock test after an intermittent missing measurement. The three interactive pilots are [A119](http://127.0.0.1:8732/#lecture/A119), [L106](http://127.0.0.1:8732/#lecture/L106) and [H116](http://127.0.0.1:8732/#lecture/H116).
 - Both provider adapters were tested with mocked HTTPS responses. Scripted interviews exercised real isolated tests, cancellation, assessment disputes and comparisons. No learner data went to a model. The original learner profile and CPU64 projects were left alone.

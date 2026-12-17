@@ -38,7 +38,7 @@ A changed task with `transferFrom` is reserved until seven days after a successf
 
 Routine review gets up to one third of remaining minutes or 40 minutes. A longer blind return can use the main practice block. Estimates adapt by kind, difficulty and familiarity. The selected priority biases the rotation. The weights still need calibration with learner data.
 
-Lecture and practice recommendations share prerequisite study history. A passed code or shell build opens further study. C101 and C102 require two different practical skills, including applied work with decisions or fields respectively. Where there is no executable contract, saving the project opens the next topics but provides no evidence of skill. Manual browsing stays available. A guided solution can advance study without counting as independent work.
+Lecture and practice recommendations share prerequisite study history. A passed code or shell build opens further study. C101 and C102 require two different practical skills, including applied work with decisions or fields respectively. All 117 topics have a graded exercise. For the 73 topics that previously had only a project, version 1 project submissions retain their earlier study unlocks. Version 2 project submissions save a self-check and require the linked graded pass to advance. Neither project version awards verified skill credit. Manual browsing stays available. A guided solution can advance study without counting as independent work.
 
 Inspect the expandable domain rows in Evolution. Each dimension links to its source attempts. Review answers, implementation speed, active time and assisted work are separate. Monthly summaries are deterministic and archived when Evolution first reads a closed month. They report only dated observations. JSON export includes evidence IDs. Complete answer bodies are retained locally in the profile. Reading positions, durations and notes are separate from graded evidence. No interaction logs are sent to an external service.
 
@@ -46,13 +46,23 @@ Inspect the expandable domain rows in Evolution. Each dimension links to its sou
 
 - A week-one diagnostic is a versioned Practice copy. Only the active day can grant a shortcut. Requesting a lesson or a worked answer makes that copy assisted. A successful independent submission makes only its named drills optional, preserves their workspaces and keeps their pass counts unchanged. A successful diagnostic schedules a changed problem after seven days. It stays due until solved independently.
 - A failed check can offer **Help me investigate**. Nine authored output patterns can prompt a question. Some exercises also try smaller legal inputs inside the sandbox. A smaller case appears only after the submission fails on it. Repeats count across different tasks or dates. The prompt is a hypothesis, and the learner chooses when to see it.
-- The two opening predictions for each lecture live in `content/openers-*.json`. Scratch answers stay in the current browser tab. To advance lecture recommendations, submit the associated build. Where there is no such task, save the topic’s project self-check. The journal carries no implementation credit. Due reviews never erase prior study.
+- The two opening predictions for each lecture live in `content/openers-*.json`. Scratch answers stay in the current browser tab. **Graded exercise** leads to the embedded exercise or its Practice page. You can also choose **Start graded exercise** in the Build stage of Try first. Due reviews never erase prior study.
 - Cross-subject examples live in `content/bridges.json`. The coach links back to the learner’s actual submission when a relevant verified attempt exists. Guided work is labelled. Each comparison includes a prediction and a limit.
 - Recognition uses `content/recognition.json`. Start with familiar topics or explicitly mix subjects. The timer keeps going across reloads. A locked prediction reveals shuffled choices. Only the selected choice is checked. The first correct answer schedules a check tomorrow. Correct answers on or after due dates then advance to 3, 7, 21 and 60 days. A miss resets the schedule to tomorrow. Extra correct drills never move an existing date. Recognition stays separate from code grades.
 
 Run `node tests/pathways.cjs` with the same Playwright and Chromium setup as the other browser tests. It uses a disposable profile and advances the date for the return problem.
 
 ## Authoring
+
+### C functions with numeric fixtures
+
+The [lecture labs](../practice_labs/) use the existing isolated C17 runner. The modules cover [algorithms](../practice_labs/algorithms.py), [Linux](../practice_labs/linux.py) and [hardware](../practice_labs/hardware.py). These 73 exercises require no guest, host probes or language model. Their contracts cover observable results, including explicit models of systems behaviour. A pass alone cannot establish asymptotic complexity, race freedom, real-world throughput or experience operating a kernel.
+
+The `lab` helper takes a skill, task text, hints, an explanation, a worked C function body and test cases. Supply each case as `(label, rows, expected, *parameters)`. The first case is public. The C driver reads the row count and integer parameters, then passes each numeric column as a separate read-only array. Return a single `long long`, or use `vector=True` and fill one output per row. The driver contains no expected answers. The optional `differential` helper freezes seeded comparisons with a small Python oracle at catalogue construction.
+
+Run `python3 -B -m unittest tests.test_lecture_labs tests.test_discovery` to check the study routes, the visibility of private cases and the actual sandbox results. Each lab has a deliberately incorrect implementation in the test suite. A valid negative control must compile and fail on a result mismatch.
+
+### Declarative exercises
 
 Put an array of objects in `content/<collection>.exercise.json`. Inspect [the core examples](../content/core.exercise.json), [bounded search](../content/bound.exercise.json), [laboratories](../content/labs.exercise.json) and [prerequisite exercises](../content/foundations.exercise.json). For example, a new quiz can be defined entirely as data.
 

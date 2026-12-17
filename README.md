@@ -20,7 +20,9 @@ The app works offline. It needs Linux with Python 3.10+, GCC and C headers, Bubb
 
 Each day of week one has a short diagnostic. **Run** lets you experiment. **Run checks** gives feedback. **Submit** a passing program without requesting hints or the solution to make the listed exercises optional. You can still do them later. Look for a different problem in Review seven days after you pass.
 
-Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. Attempt a puzzle, read the explanation, change one assumption, compare again and tackle a project. Try [a growing array](http://127.0.0.1:8731/#discover/A102) or [two cores writing counters](http://127.0.0.1:8731/#discover/H116). A project is a self-check. Where a graded exercise is available, it has its own button and tests.
+Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. Attempt a puzzle, read the explanation, change one assumption, compare again and tackle a project. Try [a growing array](http://127.0.0.1:8731/#discover/A102) or [two cores writing counters](http://127.0.0.1:8731/#discover/H116).
+
+All **117 lectures** have a **Graded exercise** button or link. Try [assigning a crew to posts](http://127.0.0.1:8731/#lecture/A115), [reading an ext4 directory fragment](http://127.0.0.1:8731/#lecture/L128) or [measuring a latency percentile](http://127.0.0.1:8731/#lecture/H126). Open **Full editor** from an embedded exercise to try your own inputs, request hints or inspect the worked solution after an attempt. Grading runs locally with no model or API key.
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
@@ -29,7 +31,9 @@ Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. 
 - **Guided build passed** means your implementation met the checks for a problem with a worked solution in the lecture. It moves the study plan forward.
 - **Passed without hints** means you passed this copy without requesting help in the editor. Repeating a familiar program is useful practice.
 - **Independent transfer** requires a different problem, first opened blind at least seven days after the original pass and solved without hints. You can run, test and debug your own code in that copy. Opening a reserved problem early uses it for practice instead. The app cannot see outside help, so try these with your notes closed.
-- **Self-checks** save your reasoning. They can advance study where there is no executable assessment. They never award implementation credit.
+- **Self-checks** save your project reasoning separately. Pass the graded exercise to advance the study plan. Earlier self-checks keep any lecture unlocks they earned before a graded exercise was added.
+
+Each pass covers the declared skills for that exercise. For example, replaying a trace can show that you accounted for delayed I/O. A real kernel investigation still needs a reproducer, measurements and an explanation of competing causes.
 
 Rapid recognition schedules the first revisit for tomorrow. Extra correct answers before a scheduled revisit leave the date alone. A miss brings that card back tomorrow.
 

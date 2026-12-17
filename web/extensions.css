@@ -79,7 +79,7 @@ select,input[type=search],input[type=number],input[type=text]{font:inherit;font-
 .outlineRow [aria-pressed]{font-size:20px;color:#aa641d;padding:3px}
 .chapter.panel{padding:clamp(24px,4vw,58px);margin:0;min-width:0;font-size:17px;overflow-wrap:anywhere}
 .chapter h1{margin:19px 0 26px}.chapter h2{font-size:25px;margin:38px 0 18px}.chapter h3{margin-top:24px}
-.chapter h1,.chapter h2,.trace{scroll-margin-top:124px}
+.chapter h1,.chapter h2,.trace,.inlineCheck{scroll-margin-top:124px}
 .chapter p,.chapter li{line-height:1.78;color:#294349}.chapter li+li{margin-top:9px}
 #articleBody a:not(.subtle){color:var(--teal);text-decoration:underline;text-underline-offset:3px}
 .chapter .hljs{background:#102930;padding:19px;font-size:14px;line-height:1.65}
