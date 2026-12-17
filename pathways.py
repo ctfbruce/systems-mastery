@@ -142,7 +142,7 @@ def builds(catalogue):
     """Executable contracts by topic, including ordinary exercises without a lecture link."""
     choices={}
     for task in catalogue.values():
-        if task['kind'] not in ('code','shell') or task['origin'] in ('diagnostic','return'):
+        if task['kind'] not in ('code','shell') or task['origin'] in ('diagnostic','return','skill'):
             continue
         for topic in {s[:4] for s,dims in task['evidence'].items()
                       if set(dims).intersection(('implementation','diagnosis'))}:
@@ -163,7 +163,7 @@ def study_progress(rows,catalogue):
     for r in rows:
         key=r['exercise']
         task=catalogue.get(key)
-        if not task:
+        if not task or task['origin']=='skill':
             continue
         if key.startswith('challenge-') and r['mode']=='practice':
             topic=key.removeprefix('challenge-').upper()

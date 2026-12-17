@@ -31,7 +31,7 @@ def offer(course,forced=False):
         p=coach.profile(course,db,CATALOGUE)
         groups={k:[] for k in TIMERS}
         for t in p['deck']:
-            if t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','code','shell') or t['minutes']>30:
+            if t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
                 continue
             group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
                    else 'Investigation' if t['minutes']<=15 else 'Wildcard')
@@ -101,12 +101,18 @@ def view(course,num):
     with course.db() as db:
         d,t=load(db,num)
         obj={k:t[k] for k in ('id','title','version','kind','type','skill','prompt','theory','choices','harness',
-                              'examples','minutes','lecture','rubric','requires','environment','files','clocked','prelude') if k in t}
+                              'examples','minutes','lecture','rubric','requires','environment','files','clocked','prelude',
+                              'scope','notebook','literal') if k in t}
+        if t['origin']=='skill':
+            obj['lecture']=t['skill'][:4]
+            if d['closed'] and t['scope']=='P' and t['notebook'] in CATALOGUE:
+                obj['fullTask']=CATALOGUE[t['notebook']]['prompt']
         obj['guided']=bool(t.get('guided') or t['id'].startswith('bench-c'))
         if t.get('privateChecks') or t.get('transferFrom'):
             obj.pop('harness',None)
         if d['blind'] and not d['closed']:
             obj.update(title='Mystery problem',skill='',theory='',lecture='',requires=[],type='Blind challenge')
+            obj.pop('notebook',None)
         obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
                    timer=d['timer'],blind=d['blind'],done=bool(d['closed']),hints=t['hints'][:d['hints']],
                    maxHints=len(t['hints']),outcome=json.loads(d['outcome'] or 'null'))
@@ -160,6 +166,8 @@ def update(course,p):
         if not isinstance(inp,str) or len(inp.encode())>8192:
             raise Problem('Input must fit in 8 KiB.')
         return assess({'kind':'code'},answer,inp)
+    if t['kind']=='response' and (not answer.strip() or op=='run'):
+        raise Problem('Enter your answer and choose Check answer.')
     if t['kind']=='quiz':
         answer=p.get('choice')
         if type(answer) is not int or not 0<=answer<len(t['choices']):

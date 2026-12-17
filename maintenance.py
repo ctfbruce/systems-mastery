@@ -46,7 +46,13 @@ def validate(grade=False):
     import runner
     issues=reading.validate()
     checked=0
+    responses=0
     for k,t in CATALOGUE.items():
+        if grade and t['kind']=='response':
+            key=t['solution']
+            if not runner.assess(t,key)['ok'] or runner.assess(t,key+' extra')['ok']:
+                issues.append(f'{k} · incorrect short-answer comparison')
+            responses+=1
         if not grade or t['kind'] not in ('code','shell','guest'):
             continue
         if t['kind']=='guest':
@@ -63,4 +69,6 @@ def validate(grade=False):
     if issues:
         raise Problem('\n'.join(issues))
     print(len(CATALOGUE),'entries validated,',checked,'executable exercises checked.')
+    if responses:
+        print(responses,'short answers checked.')
 

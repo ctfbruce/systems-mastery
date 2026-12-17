@@ -259,6 +259,8 @@ def profile(course,db,catalogue):
             score-=2
         if active and lane=='C':
             score+=16
+        if t['origin']=='skill':
+            score-=2
         if t['origin']=='syllabus':
             score-=5
         if last.get('day')==str(now):
@@ -271,7 +273,7 @@ def profile(course,db,catalogue):
             assisted=any(r['assisted'] for r in past),due=k in due_cards if t['origin']=='card' else bool(due),rusty=aged,independent=independent,
             guided=bool(t.get('guided')),reserved=reserved,cold=cold,resume=resuming.get(k),
             fresh=new,ready=allowed,score=round(score,2),last=last.get('day'),origin=t['origin'],
-            needed=requested,requires=t['requires']))
+            scope=t.get('scope'),needed=requested,requires=t['requires']))
     deck.sort(key=lambda x:-x['score'])
     return dict(deck=deck,rows=rows,state=state,settings=prefs_now,spent=spent,done=done,active=active,
                 discover=[k for k in ready if k not in studied],ready=ready,studied=studied)
@@ -393,10 +395,15 @@ def programme(course,db,catalogue,session):
                (not early and ((t['type']=='Project' and
                 (t['skill'][:4] in p['studied'] or t['skill'][:4] in p['discover'])) or
                 (t['type']=='Variation' and t['skill'][:4] in p['studied'])))]
+    if not early and len(picks)<10:
+        check=next((t for t in available if t['origin']=='skill' and t['kind'] in ('response','quiz')
+                    and t['fresh'] and t['skill'][:4] in p['studied'] and t['minutes']<=remaining),None)
+        if check and choose(check,'Skill check'):
+            covered.add(check['skill'])
     for t in sorted(available,key=lambda t:(project_day and t['type']!='Project',-t['score'])):
         if len(picks)>=10 or remaining<=0:
             break
-        if not t['fresh'] or t['origin']=='week' or t['kind']=='quiz' or t['skill'] in covered:
+        if not t['fresh'] or t['origin']=='week' or t['kind'] in ('quiz','response') or t['skill'] in covered:
             continue
         if choose(t,'Open investigation' if t['kind']=='journal' else 'New variation'):
             covered.add(t['skill'])

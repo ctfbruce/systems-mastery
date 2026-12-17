@@ -32,8 +32,21 @@ def article(course,k):
         r=db.execute("SELECT * FROM reading WHERE topic=?",(k,)).fetchone()
         drafts={x['definition']:x for x in db.execute(
             "SELECT definition,id,revision,source FROM drafts WHERE kind='inline' AND closed=0")}
+        previous={x['definition']:x for x in db.execute(
+            """SELECT definition,id,hints,revealed,closed FROM drafts
+               WHERE exercise LIKE ? AND (closed OR NOT blind) ORDER BY id""",
+            ('skill-'+k.lower()+'-%',))}
     checks=[]
+    skills=[]
     for t in CATALOGUE.values():
+        if t['origin']=='skill' and t['skill'].startswith(k+'.'):
+            item={a:t[a] for a in ('id','skill','title','type','minutes','scope')}
+            copy=previous.get(freeze(t)[0])
+            if copy:
+                item['status']=('In progress' if not copy['closed'] else
+                                'Passed with support' if copy['hints'] or copy['revealed']
+                                else 'Passed without hints')
+            skills.append(item)
         if t.get('lecture')!=k or t.get('transferFrom'):
             continue
         check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes','prelude','guided','examples') if a in t}
@@ -47,7 +60,8 @@ def article(course,k):
         checks.append(check)
     return dict(intro=intro,bridges=bridges,topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
                 requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
-                checks=checks,section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],
+                checks=checks,skillChecks=sorted(skills,key=lambda t:int(t['skill'].split('.')[1])),
+                section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],
                 notes=r['notes'] if r else '',revision=r['revision'] if r else 0)
 
 

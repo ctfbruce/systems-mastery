@@ -18,7 +18,7 @@ SKILLS = {k: v['name'] for k, v in REGISTRY.items()}
 CARDS = json.loads((ROOT / 'content/recall-skills.json').read_text())
 PILOTS = {'A119': 'steps', 'L106': 'handles', 'H116': 'lines'}
 LEVELS = ('Foundation', 'Intermediate', 'Advanced')
-MODES = {'code': 'gcc', 'quiz': 'choice', 'shell': 'shell', 'journal': 'reflection',
+MODES = {'code': 'gcc', 'quiz': 'choice', 'response': 'tokens', 'shell': 'shell', 'journal': 'reflection',
          'experiment': 'method', 'guest': 'vm'}
 REPAIRS = {'first-diagnostic','broken-tally','retire-the-constant','lab-1-clock',
            'lab-5-streak','lab-6-log'}
@@ -85,6 +85,13 @@ def validate(entries):
         if t['kind']=='quiz':
             check(type(t['answer']) is int and 0<=t['answer']<len(t['choices']) and
                   len(set(t['choices']))==len(t['choices'])>=2, 'choices')
+        if t['kind']=='response':
+            from skill_checks import tokens
+            check(tokens(t['solution']) and t['evidence']=={t['skill']:['tracing']},
+                  'missing response or inappropriate evidence')
+        if t['origin']=='skill':
+            check(t['scope'] in ('D','P') and t['notebook'] in entries and
+                  entries[t['notebook']]['skill']==t['skill'], 'skill scope or notebook')
         if t['kind'] in ('code','shell','guest'):
             check(t.get('solution') and 'starter' in t and t.get('cases'), 'missing source or tests')
             seen = {}
@@ -238,6 +245,9 @@ def build(exercises, days, cards):
                      difficulty=LEVELS[2],evidence={topic+'.1':['transfer']},
                      explain='Compare against the goal and the checks on the skill map. Record one counterexample.'),'syllabus')
     from week.challenges import entries
+    from skill_checks import tasks as skill_tasks
+    for t in skill_tasks():
+        add(t,'skill')
     for t in entries(exercises):
         add(t,'diagnostic')
     from week.returns import RETURNS

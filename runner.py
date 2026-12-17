@@ -60,6 +60,10 @@ def reduced(name,case):
 
 def assess(task,source,stdin=None):
     kind=task['kind']
+    if kind=='response':
+        from skill_checks import tokens
+        literal=task.get('literal',False)
+        return dict(ok=tokens(source,literal)==tokens(task['solution'],literal), error='')
     if task.get('prelude'):
         source=task['prelude']+'\n#line 1 "solution.c"\n'+source
     if kind=='experiment':
