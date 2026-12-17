@@ -118,6 +118,7 @@ select,input[type=search],input[type=number],input[type=text]{font:inherit;font-
 .interviewers>div+div b{background:#ffe6cb;color:#8f401c}
 .interviewers p{font-size:14px;color:var(--grey);margin:4px 0 10px}
 .setupGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:16px}
+.setupGrid.providerGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .setupGrid label{display:grid;gap:6px;font-size:14px;color:var(--grey);font-weight:600;min-width:0}
 .setupGrid input,.setupGrid select{width:100%}.confirm input[type=checkbox]{width:auto;accent-color:var(--teal)}
 .setup .testNote,#consentPanel{padding:14px 16px;border-radius:10px;background:var(--soft);font-size:14px}

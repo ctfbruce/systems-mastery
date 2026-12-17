@@ -117,17 +117,35 @@ The matrix probe runs fixed, checksum-verified code in the C sandbox. It returns
 
 ## Optional model providers
 
-Local rehearsal is the default and is explicitly scripted. The [OpenAI Responses reference](https://developers.openai.com/api/reference/resources/responses/methods/create) and [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) describe one adapter. The second uses [Claude Messages](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) and [client tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview). Set these variables in the server environment before starting. Never put keys in source or browser storage.
+Local rehearsal is selected by default. In normal server mode the app also offers **Codex CLI** when it finds a native Linux executable and a readable login file. Discovery only checks local files. A live session requires an explicit selection and consent. The preview command disables live providers.
+
+### Codex CLI setup
+
+Use [Codex authentication](https://developers.openai.com/codex/auth) to sign in on the server machine. Run `codex login status` as the user who starts Systems Mastery. The adapter uses the file login at `$CODEX_HOME/auth.json`, normally `~/.codex/auth.json`. Keyring-only sign-ins are unsupported. The application never parses this file or returns it to the browser.
+
+Start with `./mastery`. If another provider is configured, use `MASTERY_INTERVIEW_PROVIDER=codex ./mastery`. To hide live options, use `MASTERY_INTERVIEW_PROVIDER=test ./mastery`. The adapter checks the native executable on PATH, common native payloads of the npm launcher and the Linux desktop installation. Set `MASTERY_CODEX_BIN` to an absolute native executable path if discovery fails.
+
+Each invocation uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive) with a structured response schema, an ephemeral session, read-only sandboxing and user configuration disabled. The CLI selects its default model unless `MASTERY_INTERVIEW_MODEL` is set. Pin a supported model ID for comparable runs across CLI updates. The model configured in your personal Codex settings is ignored.
+
+The [adapter](../codex_cli.py) supplies the interview request over standard input. Bubblewrap gives the CLI a private home and working directory, a read-only mount of the login file, network access for inference, DNS and certificate files, and any system Codex policy. The repository, learner profile and host shell stay outside. The CLI runs with shell tools, apps, plugins, web search and hooks disabled. Its diagnostics are discarded. Only validated interview actions are accepted. Code inspection and tests run through the local controller.
+
+The limit counts CLI invocations. A run can make multiple model requests. Each run gets at most 48,000 bytes of application input and 90 seconds. The adapter accepts a final response up to 64 KiB. Codex controls token usage. A request to inspect a submission or run tests consumes a run, and one run remains reserved for assessment. The controller can cancel a running process when you pause. If authentication expires, check the login outside the app, renew it if needed and choose **Resume**. If the CLI lacks the required flags, update it. There is no fallback to an unrestricted process.
+
+### Direct APIs
+
+The [OpenAI Responses reference](https://developers.openai.com/api/reference/resources/responses/methods/create) and [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) describe the OpenAI API adapter. The other direct adapter uses [Claude Messages](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) and [client tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview). Set the variables in the server environment before starting. Never put keys in source or browser storage.
 
 | Server setting | Meaning |
 |---|---|
-| `MASTERY_INTERVIEW_PROVIDER` | `openai` or `anthropic` |
-| `MASTERY_INTERVIEW_MODEL` | Account-accessible model supporting the adapter's tool schema |
+| `MASTERY_INTERVIEW_PROVIDER` | `openai`, `anthropic`, `codex` or `test` |
+| `MASTERY_INTERVIEW_MODEL` | Account-accessible model supporting the adapter's tool schema. Optional with Codex CLI |
 | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | Corresponding provider credential from the server's secret store |
 | `MASTERY_ANTHROPIC_VERSION` | Optional Messages API version override |
-| `MASTERY_INTERVIEW_CALLS` | Maximum requests per session, default 18 and configurable from 2 to 100 |
+| `MASTERY_INTERVIEW_CALLS` | Maximum API requests or CLI runs per session, default 18 and configurable from 2 to 100 |
 
-Every new live session, retry and rematch needs explicit consent. Outbound messages contain assigned interview material, bounded transcripts, relevant submitted code and test evidence. No profile path, ordinary notes or weeks of submissions are sent. Provider retention and charges apply. A request is capped at 48,000 encoded body bytes and 1,600 output tokens. A reserved call funds an independent assessment. This is a request and output budget. Set account-level spending limits for a monetary cap.
+### Interview privacy and limits
+
+Every new live session, retry and rematch needs explicit consent. Outbound messages contain assigned interview material, bounded transcripts, relevant submitted code and test evidence. No profile path, ordinary notes or weeks of submissions are sent. Provider retention and charges apply. Direct API requests are capped at 48,000 encoded body bytes and 1,600 output tokens. A reserved call funds an independent assessment. Use account-level controls for monetary limits.
 
 The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries an unfinished turn, and Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
 
@@ -135,4 +153,4 @@ Use Alt+A for the answer and Alt+E for the editor. Ctrl+Enter sends an answer or
 
 ## Verification
 
-Run `python3 -B -m unittest discover -s tests -v`. Use `node tests/traces.cjs` to check every closed-step combination through step 12, descriptor aliases and every sequence of five supported MESI operations under all three layouts. The original three Chromium journeys are documented in the README. Run `SM_ALL_LECTURES=1 node tests/platform.cjs` with Playwright and Chromium available for the new browser journey. All harnesses use temporary learner directories. The HTTP contract tests mock both remote providers and reject unsupported tool calls. They do not spend API credit.
+Run `python3 -B -m unittest discover -s tests -v`. Use `node tests/traces.cjs` to check every closed-step combination through step 12, descriptor aliases and every sequence of five supported MESI operations under all three layouts. The original three Chromium journeys are documented in the README. Run `SM_ALL_LECTURES=1 node tests/platform.cjs` with Playwright and Chromium available for the new browser journey. All harnesses use temporary learner directories. The HTTP tests mock both API providers. The Codex tests use synthetic processes and check isolation options, cancellation, input limits and allowed actions. Automated tests use no live model credit.

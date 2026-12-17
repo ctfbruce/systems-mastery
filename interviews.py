@@ -374,7 +374,19 @@ def advance(course,s,local=False):
                 s['nonce']=secrets.token_hex(12)
                 with course.db() as db:
                     save(db,s)
-                tool,answer=providers.invoke(s,prompt(s,stage,evaluation),context,providers.functions(evaluation,allowed))
+                # A tool request needs another turn to present the question,
+                # in addition to the reserved evaluation.
+                actions=providers.functions(evaluation,allowed and s['budget']-s['calls']>=2)
+                if s['provider']=='codex':
+                    # A pause or local finish in a different HTTP request must
+                    # terminate the CLI process as well as discard its answer.
+                    def cancelled():
+                        with course.db() as db:
+                            row=db.execute('SELECT rev FROM interviews WHERE id=?',(s['id'],)).fetchone()
+                            return not row or row[0]!=s['rev']
+                    tool,answer=providers.invoke(s,prompt(s,stage,evaluation),context,actions,cancelled=cancelled)
+                else:
+                    tool,answer=providers.invoke(s,prompt(s,stage,evaluation),context,actions)
                 if tool in ('present','evaluate'):
                     break
                 if not allowed or tool not in ('inspect_code','approved_tests'):

@@ -61,10 +61,18 @@ Rapid recognition schedules the first revisit for tomorrow. Extra correct answer
 - **Skill map** opens the four curricula and the searchable lecture reader. Try [rolling state](http://127.0.0.1:8731/#lecture/A119), [open descriptions](http://127.0.0.1:8731/#lecture/L106) or [cache coherence](http://127.0.0.1:8731/#lecture/H116).
 - **Practice** makes independent copies of exercises for clean starts, blind challenges and timed attempts. Course files stay in place.
 - **Review** combines short recall with practical returns. Missed dates never require clearing a whole backlog.
-- **Interview** defaults to a clearly labelled scripted rehearsal. A live two-person panel requires a configured model, server credentials and explicit consent before sending material. Ordinary training stays local.
+- **Interview** opens in scripted rehearsal mode. Choose **Codex CLI** to use your saved Codex sign-in, or configure a supported API provider. Each live session requires consent. Ordinary training stays local.
 - **Evolution** shows evidence by subject, skill and dimension. Open your previous submissions, notes and monthly reports there. Self-checks and map marks stay separate from verified results.
 
 The [platform guide](docs/platform.md) covers content authoring, assessment, local backups, disposable Linux guests and optional interview providers. To upgrade, close editors, stop the old server, run `./mastery backup /path/to/new-backup` and restart with `./mastery`. The backup command copies the existing profile before opening the course. A restore always uses a new directory.
+
+### Interview with Codex
+
+1. On the machine running the app, check `codex login status`. Sign in with `codex login` if needed. A saved ChatGPT sign-in works without a separate API key.
+2. Start `./mastery` and open [Interview](http://127.0.0.1:8731/#interview). Select **Codex CLI** under **Interviewers**. The separate `./mastery preview` command always disables live interviews.
+3. Set the run limit, review what will be sent to OpenAI, and confirm consent. The two opening questions are fixed. Codex handles subsequent questions and the independent assessment. The application still compiles and tests code locally.
+
+This adapter uses a native Linux Codex binary and a file-based login. Codex account usage limits and charges may apply. See [provider setup and troubleshooting](docs/platform.md#optional-model-providers) for model selection, executable discovery and privacy controls.
 
 ## The daily routine
 

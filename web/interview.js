@@ -1,19 +1,27 @@
 'use strict';
 let panelMenu,session,writer,saveDelay,dirtyInterview=false,interviewPending=false,flight=0;
 const people={Ada:'Ada · Theoretician',Lin:'Lin · Engineer'};
-const providerLabel=i=>i.provider==='test'?'Deterministic test · No AI':i.provider+' · '+(i.model||'live');
+const providerName=id=>id==='codex'?'Codex CLI':id;
+const providerLabel=i=>i.provider==='test'?'Deterministic test · No AI':providerName(i.provider)+' · '+(i.model||'live');
 function setupPanel(old=null,mode='new'){
  const c=panelMenu.config;
+ const codex=c.live==='codex';
+ const recipient=codex?'OpenAI through your signed-in Codex CLI':c.live;
+ const limits=codex?
+  'One run is reserved for evaluation. A run can make multiple model requests. Your Codex usage limits and any charges apply.':
+  'Each request is limited to '+c.maxOutput+' output tokens. One request is reserved for evaluation. Provider fees and data policies apply.';
  return `<div class="panel reader setup">
  ${old?'<p>'+esc(old.level+' · '+old.minutes+' minutes · '+old.scope)+'</p>':`<div class="setupGrid">
  ${picker('level','Difficulty',asMap(panelMenu.levels),'Technical')}
  <label class="field">Duration in minutes<input id="minutes" type="number" min="5" max="180" value="45" required></label>
  ${picker('scope','Question pool',{all:'Entire curriculum',studied:'Studied material'})}</div>`}
- <div class="setupGrid">${picker('provider','Interviewers',c.live?{test:'Deterministic test', [c.live]:c.live+' · '+c.model}:{test:'Deterministic test'})}
- <label class="field" id="budgetCalls" hidden>Request limit<input type="number" id="requests" required min="2" max="${c.calls}" value="${c.calls}"></label></div>
- <p class="testNote">This local rehearsal uses scripted questions and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a model and API credentials on the server.':''}</p>
- <div id="consentPanel" hidden><p>${esc(c.live)} will receive the assigned questions, your answers, relevant submitted code and test evidence. The provider’s fees and data policy apply. Every request is capped at ${c.maxBytes} bytes and ${c.maxOutput} output tokens. One call is reserved for the assessment.</p>
- <label class="confirm"><input type="checkbox" id="consent">I agree to send this interview material to ${esc(c.live)}.</label></div>
+ <div class="setupGrid providerGrid">${picker('provider','Interviewers',c.live?{test:'Deterministic test', [c.live]:providerName(c.live)+' · '+c.model}:{test:'Deterministic test'})}
+ <label class="field" id="budgetCalls" hidden>${codex?'Codex run limit':'Request limit'}<input type="number" id="requests" required min="2" max="${c.calls}" value="${c.calls}"></label></div>
+ <p class="testNote">This local rehearsal uses scripted questions and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a signed-in Codex CLI or configured API credentials. Preview mode always stays local.':''}</p>
+ <div id="consentPanel" hidden><p>${mode==='retry'?'The questions repeat your original interview.':'The first two questions are fixed.'}
+ ${mode==='retry'?'The assessment uses':'Follow-ups and the assessment use'} your interview questions, answers, relevant submitted code and test results.</p>
+ <p>The app sends up to ${c.maxBytes.toLocaleString('en-US')} bytes per ${codex?'run':'request'}. ${limits}</p>
+ <label class="confirm"><input type="checkbox" id="consent">I agree to send this interview material to ${esc(recipient)}.</label></div>
  <div class="actions">${button('launch/'+mode,(mode==='new'?'Begin interview':mode==='retry'?'Retry questions':'Start rematch')+' '+icon('arrow'),'primary')}</div>
  </div>`;
 }
@@ -29,6 +37,7 @@ pageHandlers.interview=async()=>{
 document.addEventListener('change',e=>{
  if(e.target.id==='provider'){
   const live=e.target.value!=='test';
+  $('#consent').checked=false;
   $('#consentPanel').hidden=$('#budgetCalls').hidden=!live;$('.testNote').hidden=live;
  }
 });
@@ -40,7 +49,7 @@ function talk(e){
 function sessionBar(s){
  return `<div class="studybar">
  ${link('interview',icon('back')+' Interviews','subtle')}${group(s.level+' · '+providerLabel(s))}
- <span class="line"></span>${s.provider!=='test'?'<small>'+s.calls+' / '+s.budget+' requests</small>':''}
+ <span class="line"></span>${s.provider!=='test'?'<small>'+s.calls+' / '+s.budget+(s.provider==='codex'?' Codex runs':' requests')+'</small>':''}
  ${s.state==='active'?'<strong id="timer"></strong>'+button('iv/pause','Pause')+button('iv/finish','Finish','primary'):group(s.state)}</div>`;
 }
 function sessionBody(s){
@@ -155,6 +164,8 @@ async function turn(op){
   if(['run','test','submit'].includes(op)){
    scrollTo(0,savedScroll);$('#output').scrollIntoView({block:'nearest'});
   }else scrollTo(0,0);
+ }catch(e){
+  if(ticket===flight)throw e;
  }finally{
   if(ticket===flight){
    dismiss();interviewPending=false;

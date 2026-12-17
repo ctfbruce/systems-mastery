@@ -53,7 +53,7 @@ def main():
         from server import serve
         with TemporaryDirectory(prefix='mastery-preview-') as home:
             os.environ['MASTERY_HOME']=home
-            os.environ.pop('MASTERY_INTERVIEW_PROVIDER',None)
+            os.environ['MASTERY_INTERVIEW_PROVIDER']=''
             print('Preview only. This profile is discarded when you stop the server.',flush=True)
             serve(args.port,preview=True)
         return

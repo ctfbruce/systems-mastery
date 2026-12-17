@@ -5,7 +5,15 @@ const cwd=path.resolve(__dirname,'..'), home=fs.mkdtempSync(path.join(os.tmpdir(
 const env={...process.env,MASTERY_HOME:home,MASTERY_INTERVIEW_PROVIDER:'',PYTHONDONTWRITEBYTECODE:'1'};
 const script=`from server import make_server
 from training import CATALOGUE
-import json,os
+import json,os,codex_cli,providers
+# Exercise the CLI consent and session UI without ever running a live model.
+def fake_codex(model,encoded,tools,cancelled):
+    if tools[0][0]=='evaluate':
+        return 'evaluate',{k:'Synthetic CLI assessment' for k in providers.REPORT_FIELDS}
+    return 'present',dict(text='Synthetic CLI follow-up',hint='',feedback='',depth='hold')
+codex_cli.installation=lambda: ('fixture','fixture')
+codex_cli.invoke=fake_codex
+os.environ.update(MASTERY_INTERVIEW_PROVIDER='codex',MASTERY_INTERVIEW_MODEL='',MASTERY_INTERVIEW_CALLS='4')
 http=make_server(0)
 assert str(http.course.home)==os.environ["MASTERY_HOME"]
 print(json.dumps([http.server_port,{k:v.get('solution') for k,v in CATALOGUE.items() if k in ['repair-round','repair-packs','step-count','two-words','lab-a104','lab-l128','lab-h126','skill-h101-finite-state-machines','skill-l102-identify-an-object']}]),flush=True)
@@ -199,6 +207,23 @@ let browser,page;
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
   await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
  }
+ await go('interview','#provider');
+ assert.equal(await p.inputValue('#provider'),'test');
+ await p.selectOption('#provider','codex');await wait('#consent');
+ assert.match(await p.innerText('#consentPanel'),/signed-in Codex CLI/);
+ assert.doesNotMatch(await p.innerText('#consentPanel'),/null|1600 output/);
+ await p.locator('#consentPanel').scrollIntoViewIfNeeded();await shot('mobile-codex-consent');
+ await act('launch/new');assert.ok(await p.locator('#consent').evaluate(e=>e===document.activeElement));
+ await p.check('#consent');await p.selectOption('#provider','test');await p.selectOption('#provider','codex');
+ assert.equal(await p.isChecked('#consent'),false);
+ await p.setViewportSize({width:1366,height:880});await p.locator('#toast').waitFor({state:'hidden'});await shot('codex-choice');
+ await p.check('#consent');await act('launch/new');await wait('#reply');
+ await p.fill('#reply','Use quotient and remainder.');await act('iv/answer');await wait('[data-action="iv/submit"]');
+ await p.fill('#code',sol['repair-round']);await act('iv/submit');await wait('#output .good');
+ await p.fill('#reply','I tested nine.');await act('iv/answer');await p.getByText('Synthetic CLI follow-up').waitFor();
+ await act('iv/finish');await wait('#replay');
+ assert.match(await p.innerText('.report'),/Synthetic CLI assessment/);
+ assert.match(await p.innerText('.report'),/Codex CLI/);
  assert.deepEqual(errors,[]);console.log('PASS desktop, mobile, drafts, filters, grading, surprises, notes, traces, interviews and reports');
 })().catch(async e=>{
  console.error(e);if(page){console.error(page.url(),(await page.innerText('body')).slice(-1600))}
