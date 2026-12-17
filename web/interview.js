@@ -1,5 +1,5 @@
 'use strict';
-let panelMenu,session,writer,saveDelay,dirtyInterview=false,interviewPending=false,flight=0;
+let panelMenu,session,writer,saveDelay,interviewEnd,dirtyInterview=false,interviewPending=false,flight=0,asking=false;
 const people={Ada:'Ada · Theoretician',Lin:'Lin · Engineer'};
 const providerName=id=>id==='codex'?'Codex CLI':id;
 const providerLabel=i=>i.provider==='test'?'Deterministic test · No AI':providerName(i.provider)+' · '+(i.model||'live');
@@ -17,9 +17,9 @@ function setupPanel(old=null,mode='new'){
  ${picker('scope','Question pool',{all:'Entire curriculum',studied:'Studied material'})}</div>`}
  <div class="setupGrid providerGrid">${picker('provider','Interviewers',c.live?{test:'Deterministic test', [c.live]:providerName(c.live)+' · '+c.model}:{test:'Deterministic test'})}
  <label class="field" id="budgetCalls" hidden>${codex?'Codex run limit':'Request limit'}<input type="number" id="requests" required min="2" max="${c.calls}" value="${c.calls}"></label></div>
- <p class="testNote">This local rehearsal uses scripted questions and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a signed-in Codex CLI or configured API credentials. Preview mode always stays local.':''}</p>
+ <p class="testNote">This local rehearsal uses scripted questions, scripted clarifications and real code checks. It cannot assess your reasoning. ${!c.live?'Live interviews need a signed-in Codex CLI or configured API credentials. Preview mode always stays local.':''}</p>
  <div id="consentPanel" hidden><p>${mode==='retry'?'The questions repeat your original interview.':'The first two questions are fixed.'}
- ${mode==='retry'?'The assessment uses':'Follow-ups and the assessment use'} your interview questions, answers, relevant submitted code and test results.</p>
+ The provider receives your interview questions, clarification exchanges, answers, relevant submitted code and test results. Each clarification uses one ${codex?'Codex run':'request'}.</p>
  <p>The app sends up to ${c.maxBytes.toLocaleString('en-US')} bytes per ${codex?'run':'request'}. ${limits}</p>
  <label class="confirm"><input type="checkbox" id="consent">I agree to send this interview material to ${esc(recipient)}.</label></div>
  <div class="actions">${button('launch/'+mode,(mode==='new'?'Begin interview':mode==='retry'?'Retry questions':'Start rematch')+' '+icon('arrow'),'primary')}</div>
@@ -42,8 +42,9 @@ document.addEventListener('change',e=>{
  }
 });
 function talk(e){
- const name=e.role?people[e.role]:e.kind==='answer'?'You':e.kind;
- return `<div class="turn ${e.kind==='answer'?'yourTurn':''}"><small>${esc(name)} · ${duration(e.elapsed)}</small>
+ const mine=['answer','inquiry'].includes(e.kind);
+ const name=mine?(e.kind==='inquiry'?'You · Question':'You'):e.kind==='clarification'?e.role+' · Clarification':people[e.role]||e.kind;
+ return `<div class="turn ${mine?'yourTurn':''}"><small>${esc(name)} · ${duration(e.elapsed)}</small>
  ${md(e.text)}${e.hint?'<p class="hint">'+inline(e.hint)+'</p>':''}</div>`;
 }
 function sessionBar(s){
@@ -51,6 +52,24 @@ function sessionBar(s){
  ${link('interview',icon('back')+' Interviews','subtle')}${group(s.level+' · '+providerLabel(s))}
  <span class="line"></span>${s.provider!=='test'?'<small>'+s.calls+' / '+s.budget+(s.provider==='codex'?' Codex runs':' requests')+'</small>':''}
  ${s.state==='active'?'<strong id="timer"></strong>'+button('iv/pause','Pause')+button('iv/finish','Finish','primary'):group(s.state)}</div>`;
+}
+function composer(s,q){
+ const reserved=s.provider!=='test'&&s.budget-s.calls<=1;
+ const cost=s.provider==='test'?'Scripted reply':s.provider==='codex'?'1 Codex run':'1 request';
+ return `<div class="reply">
+ <div class="composeMode" role="group" aria-label="Message type">
+ <button data-action="compose/answer" aria-controls="answerBox">Your answer</button>
+ <button data-action="compose/ask" aria-controls="askBox">${icon('interview',16)} Ask ${esc(q.role)}</button>
+ </div>
+ <div id="answerBox">
+ <textarea class="notes" rows="4" id="reply" aria-label="Your answer" placeholder="Explain your reasoning…" spellcheck="false" maxlength="8000">${esc(s.draft)}</textarea>
+ <div class="actions">${button('iv/answer','Send answer '+icon('arrow'),'primary')}
+ ${q.code&&!q.submission?button('iv/skip','Skip code','subtle'):''}${q.code&&!q.hint?button('iv/hint','Request hint','subtle'):''}</div></div>
+ <div id="askBox" hidden>
+ <textarea class="notes" rows="3" id="inquiry" aria-label="Question for ${esc(q.role)}" aria-describedby="askNote" placeholder="Ask about the wording, constraints or assumptions…" maxlength="1200">${esc(s.clarificationDraft)}</textarea>
+ <small id="askNote">${reserved?'The last request is reserved for assessment. You can still send your answer.':cost+' · Stay on this question and keep your answer draft.'}</small>
+ <div class="actions"><button class="primary" data-action="iv/clarify" ${reserved?'disabled':''}>Send question ${icon('arrow')}</button>
+ ${button('compose/answer','Back to answer','subtle')}</div></div></div>`;
 }
 function sessionBody(s){
  if(s.state==='complete')return reportPage(s);
@@ -61,12 +80,9 @@ function sessionBody(s){
  const q=s.questions.at(-1);
  const ran=[...s.events].reverse().find(e=>['test','run','submit'].includes(e.kind)&&e.elapsed>=q.elapsed);
  return `<div class="split interviewRoom"><section>
- <div class="panel conversation"><div id="messages">${s.events.filter(e=>['question','answer','hint','feedback'].includes(e.kind)).map(talk).join('')}</div>
- <div class="reply"><label class="field" for="reply">Your response · Ctrl + Enter to send</label>
- <textarea class="notes" rows="4" id="reply" spellcheck="false" maxlength="8000">${esc(s.draft)}</textarea>
- <div class="actions">${button('iv/answer','Send answer '+icon('arrow'),'primary')}
- ${q.code&&!q.submission?button('iv/skip','Skip code','subtle'):''}${q.code&&!q.hint?button('iv/hint','Request hint','subtle'):''}</div></div></div>
- <small>Alt + E focuses code. Alt + A returns to your answer. Your draft saves locally.</small>
+ <div class="panel conversation"><div id="messages" role="log" aria-label="Interview conversation">${s.events.filter(e=>['question','answer','inquiry','clarification','hint','feedback'].includes(e.kind)).map(talk).join('')}</div>
+ ${composer(s,q)}</div>
+ <small>Ctrl + Enter sends your message. Alt + A returns to your answer. Alt + E focuses code.</small>
  </section>
  <section><div class="panel mini problem">${group('Question '+s.questions.length+' · '+(q.anchor?'Benchmark':'Follow-up depth '+q.depth))}
  ${q.contract?md(q.contract):'<p>Scratch program · C17. Use Run to explore an idea.</p>'}
@@ -82,6 +98,7 @@ function sessionBody(s){
 let customInput='';
 pageHandlers.session=async id=>{
  session=await api('interview/'+id);customInput='';
+ asking=!!session.clarificationDraft;
  return `<div class="study" id="session">${sessionBar(session)}${sessionBody(session)}</div>`;
 };
 function ivDirty(){
@@ -93,13 +110,13 @@ async function ivSave(){
  clearTimeout(saveDelay);
  if(writer)await writer;
  if(!dirtyInterview)return;
- const source=$('#code').value,draft=$('#reply').value;
+ const source=$('#code').value,draft=$('#reply').value,clarificationDraft=$('#inquiry').value;
  $('#saved').textContent='Saving…';
- writer=api('interview',{op:'save',id:session.id,rev:session.rev,source,draft});
+ writer=api('interview',{op:'save',id:session.id,rev:session.rev,source,draft,clarificationDraft});
  try{
   const r=await writer;
-  Object.assign(session,{rev:r.rev,code:source,draft});
-  dirtyInterview=$('#code').value!==source||$('#reply').value!==draft;
+  Object.assign(session,{rev:r.rev,code:source,draft,clarificationDraft});
+  dirtyInterview=$('#code').value!==source||$('#reply').value!==draft||$('#inquiry').value!==clarificationDraft;
   $('#saved').textContent=dirtyInterview?'Unsaved':'Saved locally';
  }catch(e){
   $('#saved').textContent='Conflict · save copy';
@@ -108,53 +125,97 @@ async function ivSave(){
  if(dirtyInterview)return ivSave();
 }
 window.addEventListener('beforeunload',e=>{if(dirtyInterview){e.preventDefault();e.returnValue=true}});
+function compose(mode,preventScroll=false){
+ asking=mode==='ask';
+ $('#answerBox').hidden=asking;$('#askBox').hidden=!asking;
+ $$('.composeMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.action==='compose/'+mode));
+ $(asking?'#inquiry':'#reply').focus({preventScroll});
+}
 document.addEventListener('keydown',e=>{
- if(!$('#session')||dialog.open||interviewPending)return;
+ if(!$('#session #reply')||dialog.open||interviewPending)return;
  if(e.altKey&&['a','e'].includes(e.key.toLowerCase())){
-  e.preventDefault();$(e.key.toLowerCase()==='a'?'#reply':'#code')?.focus();
+  e.preventDefault();
+  if(e.key.toLowerCase()==='a')compose('answer');else $('#code').focus();
+ }else if(e.key==='Escape'&&e.target.id==='inquiry'){
+  e.preventDefault();compose('answer');
  }
 });
 mounts.session=()=>{
  dirtyInterview=false;
  if(session.state!=='active')return;
- countdown(Date.now()+(session.minutes*60-session.spent)*1000);
+ interviewEnd=Date.now()+(session.minutes*60-session.spent)*1000;
+ countdown(interviewEnd);
  leaveView=ivSave;
- const box=$('#code'),reply=$('#reply');
+ const box=$('#code'),reply=$('#reply'),inquiry=$('#inquiry');
  box.value=session.code;paint();box.onscroll=syncScroll;
- box.oninput=()=>{paint();ivDirty()};reply.oninput=ivDirty;
+ box.oninput=()=>{paint();ivDirty()};reply.oninput=inquiry.oninput=ivDirty;
  const shortcut=e=>{
+  if(interviewPending||e.target.readOnly)return;
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
    e.preventDefault();
-   const name=e.target===reply?'answer':e.shiftKey||!session.questions.at(-1).code?'run':'test';
+   const name=e.target===inquiry?'clarify':e.target===reply?'answer':e.shiftKey||!session.questions.at(-1).code?'run':'test';
    $('[data-action="iv/'+name+'"]').click();
   }else if(e.target===box&&e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){
    e.preventDefault();box.setRangeText('    ',box.selectionStart,box.selectionEnd,'end');box.oninput();
   }
  };
- box.onkeydown=reply.onkeydown=shortcut;
+ box.onkeydown=reply.onkeydown=inquiry.onkeydown=shortcut;
  $('#messages').scrollTop=$('#messages').scrollHeight;
- reply.focus({preventScroll:true});
+ compose(asking?'ask':'answer',true);
 };
 function redrawSession(s){
+ if(s.questions.length!==session.questions.length)asking=false;
  clearInterval(activeTimer);session=s;leaveView=null;
  $('#session').innerHTML=sessionBar(s)+sessionBody(s);
  mounts.session();
 }
+function waitForProvider(op){
+ const cancel='<button class="btn" id="cancelTurn">Cancel and pause</button>';
+ if(op!=='clarify'){
+  show('Interview in progress','<p>The provider is responding. Cancelling stops this turn. A request already sent may incur a charge.</p>'+cancel);
+  return $('#dialog #cancelTurn');
+ }
+ clearInterval(activeTimer);
+ const elapsed=session.minutes*60-Math.ceil((interviewEnd-Date.now())/1000);
+ const inquiry=talk({kind:'inquiry',text:session.clarificationDraft,elapsed});
+ $('#messages').insertAdjacentHTML('beforeend',inquiry);
+ $('#messages').scrollTop=$('#messages').scrollHeight;
+ $('.conversation .reply').hidden=true;
+ $('.conversation').insertAdjacentHTML('beforeend',`<div class="reply" id="pendingInquiry">
+ <strong role="status">${esc(session.questions.at(-1).role)} is replying…</strong>
+ <small>Clock paused. A sent request may still count toward usage.</small>
+ <div class="actions"><button class="btn" id="cancelInquiry">Cancel and pause</button></div></div>`);
+ $('#pendingInquiry').scrollIntoView({block:'nearest'});
+ return $('#cancelInquiry');
+}
+function unlockInterview(){
+ dismiss();interviewPending=false;
+ // A transport error can leave the temporary message on screen.
+ if($('#pendingInquiry')){
+  session.spent=session.minutes*60-Math.ceil((interviewEnd-Date.now())/1000);
+  redrawSession(session);
+ }
+ $$('#session textarea').forEach(t=>t.readOnly=false);
+}
 async function turn(op){
  if(interviewPending)return;
+ if(op==='clarify'&&!$('#inquiry').value.trim()){
+  $('#inquiry').focus();return toast('Type a question for the interviewer first.');
+ }
  const ticket=++flight;
  const savedScroll=scrollY;
  interviewPending=true;
  try{
   await ivSave();
   const payload={op:op==='skip'?'answer':op,id:session.id,rev:session.rev,skip:op==='skip',stdin:customInput};
-  if(['answer','skip','finish','resume'].includes(op)&&session.provider!=='test'){
-   show('Interview in progress','<p>The provider is responding. Cancelling stops this turn. A request already sent may incur a charge.</p><button id="cancelTurn" class="btn">Cancel and pause</button>');
-   $('#cancelTurn').onclick=async()=>{
+  if(['answer','skip','finish','resume','clarify'].includes(op)&&session.provider!=='test'){
+   const cancel=waitForProvider(op);
+   cancel.onclick=async()=>{
+    cancel.disabled=true;
     ++flight;
     try{const paused=await api('interview',{id:session.id,op:'pause'});dismiss();redrawSession(paused)}
     catch(e){dismiss();toast(e.message)}
-    finally{working=false;interviewPending=false}
+    finally{working=false;unlockInterview()}
    };
   }
   $$('#session textarea').forEach(t=>t.readOnly=true);
@@ -163,14 +224,13 @@ async function turn(op){
   dismiss();redrawSession(s);
   if(['run','test','submit'].includes(op)){
    scrollTo(0,savedScroll);$('#output').scrollIntoView({block:'nearest'});
+  }else if(op==='clarify'&&s.state==='active'){
+   $('#askBox').scrollIntoView({block:'nearest'});
   }else scrollTo(0,0);
  }catch(e){
   if(ticket===flight)throw e;
  }finally{
-  if(ticket===flight){
-   dismiss();interviewPending=false;
-   $$('#session textarea').forEach(t=>t.readOnly=false);
-  }
+  if(ticket===flight)unlockInterview();
  }
 }
 function replayEvent(e,n){
@@ -218,9 +278,10 @@ Object.assign(actionHandlers,{
   const s=await api('interview',p);dismiss();location.hash='session/'+s.id;
  },
  iv:turn,
+ compose:mode=>compose(mode),
  ivinput:()=>show('Standard input',`<textarea class="notes" rows="5" id="ivstdin">${esc(customInput)}</textarea>${button('ivrun','Run example','primary')}`),
  ivrun:()=>{customInput=$('#ivstdin').value;dismiss();return turn('run')},
- ivcopy:()=>saveBlob('interview-draft.txt',$('#reply').value+'\n\n'+$('#code').value),
+ ivcopy:()=>saveBlob('interview-draft.txt',[$('#reply').value,$('#inquiry').value,$('#code').value].filter(Boolean).join('\n\n')),
  replay:()=>{$('#replay').open=true;$('#replay').scrollIntoView()},
  again:async mode=>{panelMenu=await api('interviews');show(mode==='retry'?'Repeat the original questions':'New prompts, equivalent skills',setupPanel(session,mode))},
  dispute:async()=>{redrawSession(await api('interview',{op:'dispute',id:session.id,text:$('#dispute').value}));toast('Dispute saved.')},

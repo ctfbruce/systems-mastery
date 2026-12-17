@@ -147,9 +147,19 @@ The [OpenAI Responses reference](https://developers.openai.com/api/reference/res
 
 Every new live session, retry and rematch needs explicit consent. Outbound messages contain assigned interview material, bounded transcripts, relevant submitted code and test evidence. No profile path, ordinary notes or weeks of submissions are sent. Provider retention and charges apply. Direct API requests are capped at 48,000 encoded body bytes and 1,600 output tokens. A reserved call funds an independent assessment. Use account-level controls for monetary limits.
 
-The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries an unfinished turn, and Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
+The two roles share one record. After a fixed opening pair, the live model presents questions within the assigned scope and can inspect a submitted snapshot or ask to rerun its approved tests. No tool accepts arbitrary commands, filenames, model-written source or extra tests. Pausing invalidates late responses. A sent request can still be charged. Resume retries a pending interview prompt or evaluation. Finish locally preserves the record when a service is unavailable. If the server restarts during a request, cancel the pending turn before resuming.
 
-Use Alt+A for the answer and Alt+E for the editor. Ctrl+Enter sends an answer or checks code, Ctrl+Shift+Enter runs a custom example. Shift+Tab leaves the editor. Use Submit code before handing a contract back to the panel. The evaluator sees a separate evidence view and a fixed rubric. A disputed assessment suppresses its scheduling signal. Passing the same coding task independently later retires the revision suggestion. If a large interview requires excerpts to fit a request, the report discloses the shortened assessment view and preserves the full local transcript. The test provider labels language judgments unassessed. No result predicts a particular employer's hiring decision.
+### Asking the interviewer
+
+Choose **Ask Ada** or **Ask Lin** and **Send question** to check an assumption, ask for a rephrasing or follow up on the last reply. This works on the opening benchmarks, coding tasks and retries. Each exchange stays on the same problem. **Back to answer**, Escape or Alt+A returns to your saved answer. The question, answer and code have separate local drafts. **Send answer** moves the interview forward.
+
+Each live clarification uses one Codex run or API request. The last request stays available for assessment. While you wait, the interview clock pauses. The interviewer receives your question, the problem, earlier exchanges and relevant context from the previous answer. Your unfinished answer and unsubmitted code stay local. The only action available on this turn is a text reply. If a request fails or you cancel it, **Resume** restores your question draft so you can decide whether to send it again. Local rehearsal uses scripted notes and excerpts from the problem statement.
+
+Clarifications appear in replay and export. They establish shared assumptions for subsequent questions and evaluation. Asking leaves the answer, submitted code, hint status and benchmark intact. Use **Request hint** for solution guidance where available.
+
+Ctrl+Enter sends the message in the active box. Alt+E focuses the editor, where Ctrl+Enter checks code and Ctrl+Shift+Enter runs a custom example. Shift+Tab leaves the editor. Use **Submit code** before handing a contract back to the panel.
+
+The evaluator sees a separate evidence view and a fixed rubric. A disputed assessment suppresses its scheduling signal. Passing the same coding task independently later retires the revision suggestion. If a large interview requires excerpts to fit a request, the report discloses the shortened assessment view and preserves the full local transcript. The test provider labels language judgments unassessed. No result predicts a particular employer's hiring decision.
 
 ## Verification
 

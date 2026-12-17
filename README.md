@@ -71,6 +71,7 @@ The [platform guide](docs/platform.md) covers content authoring, assessment, loc
 1. On the machine running the app, check `codex login status`. Sign in with `codex login` if needed. A saved ChatGPT sign-in works without a separate API key.
 2. Start `./mastery` and open [Interview](http://127.0.0.1:8731/#interview). Select **Codex CLI** under **Interviewers**. The separate `./mastery preview` command always disables live interviews.
 3. Set the run limit, review what will be sent to OpenAI, and confirm consent. The two opening questions are fixed. Codex handles subsequent questions and the independent assessment. The application still compiles and tests code locally.
+4. Choose **Ask Ada** or **Ask Lin** to clarify the current problem, even before submitting code. You can ask follow-ups. Each reply uses one Codex run. Choose **Back to answer** to continue your saved draft, then **Send answer** when ready to move on.
 
 This adapter uses a native Linux Codex binary and a file-based login. Codex account usage limits and charges may apply. See [provider setup and troubleshooting](docs/platform.md#optional-model-providers) for model selection, executable discovery and privacy controls.
 

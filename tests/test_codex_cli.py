@@ -12,7 +12,7 @@ from unittest.mock import patch
 import codex_cli
 import interviews
 import providers
-from training import CATALOGUE, Course, Problem
+from training import CATALOGUE, Conflict, Course, Problem
 
 
 QUESTION = dict(text='What changes for an empty input?', feedback='', hint='', depth='hold')
@@ -170,15 +170,61 @@ print(json.dumps(dict(action=dict(name='present',arguments="""+repr(QUESTION)+""
             self.assertNotIn(str(self.course.home),json.dumps(payloads))
             self.assertNotIn('secret-test-only',json.dumps(payloads))
 
+    def test_clarification_context_latency_and_cancel(self):
+        s=interviews.new(self.course,dict(self.start,consent=True))
+        def send(op,**data):
+            nonlocal s
+            interviews.change(self.course,dict(id=s['id'],rev=s['rev'],op=op,**data))
+            s=interviews.get(self.course,s['id'])
+        send('save',draft='unsent draft',source='// unsent source',clarificationDraft='Is zero valid?')
+        start=s['since']
+        def reply(model,encoded,tools,cancelled):
+            self.assertEqual([a[0] for a in tools],['clarify'])
+            self.assertNotIn(b'unsent',encoded)
+            self.assertFalse(cancelled())
+            self.assertEqual(interviews.get(self.course,s['id'])['state'],'waiting')
+            clock.return_value=start+49
+            return 'clarify',dict(text='Yes, include zero.')
+        with patch('interviews.time.time',return_value=start+9) as clock,patch('codex_cli.invoke',side_effect=reply):
+            send('clarify')
+            self.assertEqual(s['spent'],9)
+            self.assertEqual(s['since'],start+49)
+        send('save',clarificationDraft='What about a negative value?')
+        def cancel(model,encoded,tools,cancelled):
+            evidence=json.loads(encoded)['evidence']
+            self.assertEqual(evidence['questions'],[dict(candidate='Is zero valid?',interviewer='Yes, include zero.')])
+            self.assertEqual(evidence['candidateQuestion'],'What about a negative value?')
+            interviews.change(self.course,dict(op='pause',id=s['id']))
+            self.assertTrue(cancelled())
+            return 'clarify',dict(text='Late reply.')
+        with patch('codex_cli.invoke',side_effect=cancel),self.assertRaises(Conflict):
+            send('clarify')
+        s=interviews.get(self.course,s['id'])
+        self.assertEqual(s['state'],'paused')
+        self.assertEqual(s['clarificationDraft'],'What about a negative value?')
+        self.assertNotIn('Late reply.',json.dumps(s))
+        with patch('codex_cli.invoke') as run:
+            send('resume')
+            run.assert_not_called()
+        self.assertEqual(s['calls'],2)
+        self.assertEqual(s['draft'],'unsent draft')
+        self.assertEqual(s['code'],'// unsent source')
+
     def test_clipping_and_available_budget(self):
         context = dict(questions=[dict(number=i,answer='é'*1600) for i in range(500)])
+        thread=[dict(candidate='Which limit?',interviewer='x'*5000) for _ in range(12)]
+        thread.append(dict(candidate='Including zero?',interviewer='Yes.'))
+        context['questions'][-1]['clarifications']=thread
         with patch('codex_cli.invoke',return_value=('evaluate',{k:'unknown' for k in providers.REPORT_FIELDS})) as run:
             _,answer = providers.invoke(self.session,'Assess.',context,providers.functions(True,False))
             encoded = run.call_args.args[1]
             self.assertLessEqual(len(encoded),48000)
             self.assertIn('excerpts',answer['uncertainty'])
             self.assertEqual(len(context['questions']),500)
-            self.assertTrue(json.loads(encoded)['evidence']['partial'])
+            view=json.loads(encoded)['evidence']
+            self.assertTrue(view['partial'])
+            self.assertEqual(view['questions'][-1]['clarifications'],[thread[-1]])
+            self.assertEqual(len(context['questions'][-1]['clarifications']),13)
         with patch('codex_cli.invoke') as run:
             with self.assertRaises(providers.Unavailable):
                 providers.invoke(self.session,'Ask.',dict(target='x'*48001),providers.functions(False,False))

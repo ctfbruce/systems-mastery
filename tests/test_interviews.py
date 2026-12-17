@@ -39,6 +39,88 @@ class InterviewTests(unittest.TestCase):
         self.send('save',draft=text,source=source)
         self.send('answer')
 
+    def ask(self,text):
+        self.send('save',clarificationDraft=text)
+        return self.send('clarify')
+
+    def test_clarifications_preserve_the_question_answer_code_and_submission(self):
+        s=self.new()
+        # A session saved before the question composer was added can continue.
+        with self.c.db() as db:
+            old=iv.read(db,s['id'])
+            old.pop('clarificationDraft')
+            iv.save(db,old)
+        self.s=iv.get(self.c,s['id'])
+        self.send('save',draft='The remainder matters.',source='// exploring')
+        a=self.ask('Can there be zero items?')
+        self.assertEqual(a['questions'][0]['text'],s['questions'][0]['text'])
+        self.assertEqual(a['draft'],'The remainder matters.')
+        self.assertEqual(a['code'],'// exploring')
+        self.assertNotIn('answer',a['questions'][0])
+        self.assertIn('including zero',a['events'][-1]['text'])
+        self.assertEqual(a['events'][-1]['role'],'Ada')
+        self.send('answer')
+        self.send('save',source=CATALOGUE['repair-round']['solution'],draft='Exact multiples.')
+        a=self.ask('Can the input be negative?')
+        self.assertIn('0 ≤ n ≤ 600',a['events'][-1]['text'])
+        self.assertEqual(a['events'][-1]['role'],'Lin')
+        sub=self.send('submit')['questions'][-1]['submission']
+        self.ask('What should I return?')
+        self.send('pause')
+        self.c=Course()
+        a=self.send('resume')
+        self.assertEqual(a['calls'],0)
+        self.assertEqual(a['depth'],0)
+        self.assertEqual(len(a['questions']),2)
+        self.assertFalse(a['questions'][-1]['hint'])
+        self.assertEqual(a['questions'][-1]['submission'],sub)
+        self.assertEqual(len(a['questions'][-1]['clarifications']),2)
+        self.assertEqual(a['clarificationDraft'],'')
+        self.assertEqual([e['kind'] for e in a['events'] if e['kind'] in ('inquiry','clarification')],
+                         ['inquiry','clarification']*3)
+        self.send('answer')
+        done=self.send('finish')
+        self.assertFalse(done['benchmark']['assisted'])
+        self.assertEqual(done['questions'][1]['answer'],'Exact multiples.')
+        self.assertNotIn('clarifications',self.new(mode='retry',parent=s['id'])['questions'][0])
+        self.http.assert_not_called()
+
+    def test_clarification_limits_and_unanswered_report(self):
+        s=self.new()
+        with self.assertRaises(Problem):
+            self.ask('   ')
+        for invalid in (42,'x'*1201):
+            with self.assertRaises(Problem):
+                self.ask(invalid)
+        self.send('save',clarificationDraft='Can the input be empty?')
+        with patch('interviews.time.time',return_value=s['since']+1300),self.assertRaises(Problem):
+            self.send('clarify')
+        self.send('clarify')
+        result=self.send('finish')['report']
+        self.assertEqual(result['unanswered'],[1])
+        self.assertFalse(result['signals'])
+
+    def test_clarification_failure_keeps_both_drafts_and_the_evaluation_reserve(self):
+        self.new(provider='openai',consent=True,calls=3)
+        self.send('save',draft='My own answer.')
+        with patch.object(providers,'invoke',side_effect=[providers.Unavailable('Offline'),('clarify',dict(text='Yes.'))]) as run:
+            self.ask('May I assume positive sizes?')
+            self.assertEqual(self.s['state'],'paused')
+            self.assertEqual(self.s['clarificationDraft'],'May I assume positive sizes?')
+            self.send('resume')
+            self.assertEqual(run.call_count,1)
+            self.send('clarify')
+            self.assertEqual(self.s['calls'],2)
+            self.assertEqual([e['kind'] for e in self.s['events']].count('inquiry'),1)
+            with self.assertRaisesRegex(Problem,'reserved'):
+                self.ask('And widths?')
+            self.assertEqual(run.call_count,2)
+            self.send('answer')
+            self.assertEqual(self.s['questions'][0]['answer'],'My own answer.')
+            self.assertEqual(self.s['clarificationDraft'],'')
+        with patch.object(providers,'invoke',return_value=('evaluate',{k:'Open' for k in providers.REPORT_FIELDS})):
+            self.assertEqual(self.send('finish')['calls'],3)
+
     def test_consent_and_scope(self):
         with self.assertRaises(Problem):
             self.new(provider='openai')
@@ -135,21 +217,27 @@ class InterviewTests(unittest.TestCase):
                         content=[dict(type='tool_use',name=tool,input=payload)])).encode()
                     return r
                 connection.getresponse.side_effect=[
+                    response('clarify',dict(text='Use nonnegative inputs.')),
                     response('approved_tests',{}),
                     response('present',dict(text='Defend the boundary.',feedback='Independent judgment will follow.',hint='',depth='increase')),
                     response('evaluate',{k:'Insufficient evidence' for k in providers.REPORT_FIELDS})]
                 self.new(provider=provider,consent=True)
+                self.ask('Which inputs?')
+                self.assertEqual(self.s['events'][-1]['text'],'Use nonnegative inputs.')
                 self.answer()
                 self.send('save',draft='Explanation.',source=CATALOGUE['repair-round']['solution'])
                 self.send('submit')
                 self.send('answer')
                 self.assertEqual(self.s['depth'],1)
-                self.assertEqual(self.s['calls'],2)
+                self.assertEqual(self.s['calls'],3)
                 self.assertEqual(self.s['questions'][-1]['text'],'Defend the boundary.')
+                self.assertIn('Use nonnegative inputs.',connection.request.call_args.args[2].decode())
                 s=self.send('finish')
-                self.assertEqual(s['calls'],3)
+                self.assertEqual(s['calls'],4)
                 self.assertTrue(s['report']['independentPass'])
                 payload=connection.request.call_args.args[2].decode()
+                self.assertIn('Which inputs?',payload)
+                self.assertIn('Use nonnegative inputs.',payload)
                 self.assertNotIn('Independent judgment will follow.',payload)
                 self.assertNotIn('synthetic-key',payload)
                 self.assertNotIn(str(self.c.home),payload)

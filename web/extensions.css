@@ -127,7 +127,13 @@ select,input[type=search],input[type=number],input[type=text]{font:inherit;font-
 .turn{padding:15px;border-radius:10px;background:var(--mint);margin:6px 28px 13px 0;overflow-wrap:anywhere}
 .turn small{font-weight:600;color:var(--teal)}.turn p{margin:6px 0;white-space:pre-wrap}
 .turn.yourTurn{margin:6px 0 13px 28px;background:#f4f6f6}.turn.yourTurn small{color:var(--grey)}
-.reply{border-top:1px solid var(--line);padding:18px}.reply label{margin-bottom:8px}
+.reply{border-top:1px solid var(--line);padding:18px}
+.composeMode{display:inline-flex;background:var(--soft);padding:4px;border-radius:10px;margin-bottom:12px;gap:3px}
+.composeMode button{display:flex;align-items:center;gap:6px;color:var(--grey);border-radius:7px;padding:8px 13px;font-size:14px;font-weight:600}
+.composeMode button:hover{color:var(--teal)}
+.composeMode button[aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 1px 4px #153c3520}
+.reply .notes{display:block}.reply .actions{margin-top:12px}
+#askNote,#pendingInquiry small{display:block;margin-top:8px}
 .interviewRoom>section{min-width:0}.interviewRoom .work{position:static;max-height:none}.interviewRoom .editor{height:45dvh;min-height:330px}
 .interviewRoom .feedback{max-height:260px}.interviewRoom .problem{max-height:260px;overflow:auto}
 .interviewRoom .problem p{color:var(--ink);margin-top:7px}

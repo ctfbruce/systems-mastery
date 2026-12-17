@@ -8,6 +8,16 @@ from training import CATALOGUE
 import json,os,codex_cli,providers
 # Exercise the CLI consent and session UI without ever running a live model.
 def fake_codex(model,encoded,tools,cancelled):
+    if tools[0][0]=='clarify':
+        data=json.loads(encoded)['evidence']
+        assert len(tools)==1 and data['target']['role']=='Lin'
+        assert b'private draft' not in encoded and b'private source' not in encoded
+        if data['candidateQuestion']=='Can n be zero?':
+            import time
+            time.sleep(0.6)
+            return 'clarify',dict(text='Yes, zero is in range.')
+        assert data['questions'][-1]['interviewer']=='Yes, zero is in range.'
+        return 'clarify',dict(text='The upper limit is 600 bottles.')
     if tools[0][0]=='evaluate':
         return 'evaluate',{k:'Synthetic CLI assessment' for k in providers.REPORT_FIELDS}
     return 'present',dict(text='Synthetic CLI follow-up',hint='',feedback='',depth='hold')
@@ -172,13 +182,21 @@ let browser,page;
  await go('interview','#level');await shot('interview');
  await act('launch/new');await wait('#reply');await shot('room');
  await p.fill('#reply','Count complete rows and add one for a nonzero remainder.');
+ await act('compose/ask');await p.fill('#inquiry','Can there be zero items?');
+ await p.getByText('Saved locally',{exact:true}).waitFor();await p.reload();await wait('#inquiry');
+ assert.equal(await p.inputValue('#inquiry'),'Can there be zero items?');
+ await p.press('#inquiry','Control+Enter');await p.getByText('Ada · Clarification',{exact:false}).waitFor();
+ assert.match(await p.innerText('#messages'),/nonnegative/);assert.equal(await p.inputValue('#inquiry'),'');
+ await p.press('#inquiry','Escape');await wait('#reply');
+ assert.match(await p.inputValue('#reply'),/complete rows/);
  await p.press('#reply','Control+Enter');await wait('[data-action="iv/submit"]');
  await p.fill('#code',sol['repair-round']);await act('iv/test');await wait('#output .good');
  await act('iv/submit');await wait('.problem small');await act('iv/pause');await wait('[data-action="iv/resume"]');
  await p.reload();await act('iv/resume');await wait('#reply');assert.equal(await p.inputValue('#code'),sol['repair-round']);
  await p.fill('#reply','Zero and exact multiples need no extra carton.');await act('iv/answer');
- await p.locator('#messages .turn').nth(4).waitFor();await act('iv/finish');await wait('#replay');await shot('report');
- await act('replay');await wait('#replay li');await p.fill('#dispute','Can we verify this assumption?');await act('dispute');
+ await p.locator('#messages .turn').nth(6).waitFor();await act('iv/finish');await wait('#replay');await shot('report');
+ await act('replay');await wait('#replay li');assert.match(await p.innerText('#replay'),/Can there be zero items\?/);
+ await p.fill('#dispute','Can we verify this assumption?');await act('dispute');
  await p.getByText('Unresolved · Can we verify this assumption?').waitFor();
  await act('again/retry');await act('launch/retry');await wait('#reply');await act('iv/finish');await wait('#replay');
  await go('session/1','#replay');await act('again/rematch');await act('launch/rematch');await wait('#reply');
@@ -207,6 +225,8 @@ let browser,page;
  for(const [hash,q] of [['today','.hero'],['practice','#filters'],['lecture/H116','.trace'],['library','.pilots'],['review','.narrow'],['interview','#level'],['session/3','#reply'],['evolution','.evolution'],['map/A119','.mapFrame']]){
   await go(hash,q);if(hash.includes('H116'))await act('traceJump');await shot('mobile-'+hash.replace('/','-'));
  }
+ await go('session/3','#reply');await act('compose/ask');await p.fill('#inquiry','Can the size be zero?');await act('iv/clarify');
+ await p.getByText('Ada · Clarification',{exact:false}).waitFor();await shot('mobile-clarification');
  await go('interview','#provider');
  assert.equal(await p.inputValue('#provider'),'test');
  await p.selectOption('#provider','codex');await wait('#consent');
@@ -219,8 +239,19 @@ let browser,page;
  await p.setViewportSize({width:1366,height:880});await p.locator('#toast').waitFor({state:'hidden'});await shot('codex-choice');
  await p.check('#consent');await act('launch/new');await wait('#reply');
  await p.fill('#reply','Use quotient and remainder.');await act('iv/answer');await wait('[data-action="iv/submit"]');
+ await p.fill('#reply','private draft');await p.fill('#code','// private source');await act('compose/ask');
+ await p.fill('#inquiry','Can n be zero?');await act('iv/clarify');await wait('#cancelInquiry');
+ assert.match(await p.innerText('#pendingInquiry'),/Lin is replying/);await shot('pending-clarification');
+ await p.getByText('Yes, zero is in range.').waitFor();
+ assert.match(await p.innerText('#askNote'),/1 Codex run/);
+ await p.fill('#inquiry','And the upper limit?');await p.press('#inquiry','Control+Enter');
+ await p.getByText('The upper limit is 600 bottles.').waitFor();await shot('live-clarification');
+ assert.match(await p.innerText('.problem'),/Question 2/i);assert.match(await p.innerText('.studybar'),/2 \/ 4 Codex runs/);
+ await p.getByRole('button',{name:'Back to answer'}).click();
+ assert.equal(await p.inputValue('#reply'),'private draft');assert.equal(await p.inputValue('#code'),'// private source');
  await p.fill('#code',sol['repair-round']);await act('iv/submit');await wait('#output .good');
  await p.fill('#reply','I tested nine.');await act('iv/answer');await p.getByText('Synthetic CLI follow-up').waitFor();
+ await act('compose/ask');assert.ok(await p.isDisabled('[data-action="iv/clarify"]'));
  await act('iv/finish');await wait('#replay');
  assert.match(await p.innerText('.report'),/Synthetic CLI assessment/);
  assert.match(await p.innerText('.report'),/Codex CLI/);

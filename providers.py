@@ -62,6 +62,19 @@ def functions(evaluate,can_inspect):
     return allowed
 
 
+def clarification():
+    return [('clarify','Reply to the candidate without moving to another question.',
+             schema({'text':'A brief clarification of the current question. No solution, hint or assessment.'}))]
+
+
+def _excerpt(record,limit):
+    clipped={k:(v[:limit]+' [excerpt]' if isinstance(v,str) and len(v)>limit else v)
+             for k,v in record.items()}
+    if record.get('clarifications'):
+        clipped['clarifications']=[_excerpt(record['clarifications'][-1],limit)]
+    return clipped
+
+
 def invoke(session,instruction,context,tools,*,cancelled=lambda:False):
     cfg=config()
     provider=session['provider']
@@ -103,8 +116,7 @@ def invoke(session,instruction,context,tools,*,cancelled=lambda:False):
         view=dict(context,partial=True,limits='Only excerpts follow. Mark gaps and omitted evidence as uncertain.')
         turns=context['questions']
         for limit in (900,480,240,120):
-            view['questions']=[{k:(v[:limit]+' [excerpt]' if isinstance(v,str) and len(v)>limit else v)
-                                for k,v in q.items()} for q in turns]
+            view['questions']=[_excerpt(q,limit) for q in turns]
             encoded=pack(view)
             if len(encoded)<=cfg['maxBytes']:
                 break
