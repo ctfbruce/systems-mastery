@@ -98,5 +98,6 @@ int main(void) {{
 
 
 def tasks():
-    from . import algorithms
+    from . import algorithms, linux
     yield from algorithms.tasks()
+    yield from linux.tasks()

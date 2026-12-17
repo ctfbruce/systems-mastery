@@ -63,7 +63,7 @@ class Discovery(unittest.TestCase):
             self.assertEqual(later['ready'],start['ready'])
             self.assertFalse(later['state'])
 
-    def test_saved_project_opens_practice_without_granting_evidence(self):
+    def test_previous_project_unlock_survives_without_granting_evidence(self):
         with self.c.db() as db:
             for key in ['two-words','last-ticket']:
                 self.c.log(db,key,'practice',False,'synthetic',dict(ok=True),30,
@@ -71,7 +71,10 @@ class Discovery(unittest.TestCase):
             before=coach.profile(self.c,db,CATALOGUE)
         self.assertIn('L103',before['discover'])
         self.assertNotIn('L104',before['discover'])
-        num=studio.begin(self.c,dict(id='challenge-l103'))['id']
+        prior=dict(CATALOGUE['challenge-l103'],version=1)
+        prior.pop('legacyStudyVersion')
+        with patch.dict(CATALOGUE,{'challenge-l103':prior}):
+            num=studio.begin(self.c,dict(id='challenge-l103'))['id']
         studio.update(self.c,dict(draft=num,op='save',source='My own analysis',revision=0))
         with self.c.db() as db:
             self.assertEqual(before['discover'],coach.profile(self.c,db,CATALOGUE)['discover'])
@@ -88,6 +91,22 @@ class Discovery(unittest.TestCase):
         self.today+=dt.timedelta(days=180)
         with self.c.db() as db:
             self.assertIn('L104',coach.profile(self.c,db,CATALOGUE)['discover'])
+
+    def test_current_project_requires_graded_lab_to_advance(self):
+        with self.c.db() as db:
+            for key in ['two-words','last-ticket']:
+                self.c.log(db,key,'practice',False,'synthetic',dict(ok=True),30,
+                           task=CATALOGUE[key],run='practice:'+key)
+        for key,answer in [('challenge-l103','Project notes'),
+                           ('lab-l103',CATALOGUE['lab-l103']['solution'])]:
+            num=studio.begin(self.c,dict(id=key))['id']
+            studio.update(self.c,dict(draft=num,op='save',source=answer,revision=0))
+            result=studio.update(self.c,dict(draft=num,op='submit',revision=1))
+            self.assertTrue(result['done'])
+            with self.c.db() as db:
+                profile=coach.profile(self.c,db,CATALOGUE)
+            self.assertEqual('L104' in profile['discover'],key=='lab-l103')
+            self.assertEqual(('L103.2','implementation') in profile['state'],key=='lab-l103')
 
     def test_follow_only_recommended_choices_to_the_last_lecture(self):
         # Simulate accepted results in prerequisite order. These are reachability
