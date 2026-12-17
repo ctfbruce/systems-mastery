@@ -1,16 +1,26 @@
 """Self-contained C17 lecture exercises. Only reviewed modules are imported."""
 from random import Random
-from textwrap import dedent, indent
+from textwrap import dedent, fill, indent
 
 
 def differential(seed, oracle, examples, draw, count=8):
     """Freeze small, reproducible Python comparisons into ordinary test cases."""
     rng = Random(seed)
+    seen = set()
     for label, rows, *args in examples:
+        seen.add((tuple(rows), *args))
         yield label, rows, oracle(rows, *args), *args
-    for i in range(count):
+    for _ in range(10 * count):
         rows, *args = draw(rng)
-        yield f'Cross-check {i + 1}', rows, oracle(rows, *args), *args
+        key = (tuple(rows), *args)
+        if key in seen:
+            continue
+        seen.add(key)
+        number = len(seen) - len(examples)
+        yield f'Cross-check {number}', rows, oracle(rows, *args), *args
+        if number == count:
+            return
+    raise ValueError(f'Insufficient distinct inputs for seed {seed}')
 
 
 def lab(skill, title, minutes, params, columns, prompt, hint, next_hint,
@@ -40,6 +50,10 @@ def lab(skill, title, minutes, params, columns, prompt, hint, next_hint,
         if len(outputs) != (n if vector else 1) or any(
                 type(x) is not int or not -2**63 <= x < 2**63 for x in outputs):
             raise ValueError(f'{topic} · bad result in {label}')
+        if len(fields) == 1:
+            # Single-column streams use whitespace, so long byte examples
+            # can fit on screen without hiding the editor below them.
+            lines = [lines[0]] + [rows[i:i+8] for i in range(0, n, 8)]
         stdin = '\n'.join(' '.join(map(str, row)) for row in lines)
         tests.append((label, stdin, '\n'.join(map(str, outputs))))
 
@@ -51,10 +65,14 @@ def lab(skill, title, minutes, params, columns, prompt, hint, next_hint,
         names.append('out')
         decl.append('long long out[]')
         result = 'void'
-    signature = f"{result} solve(" + ', '.join(decl) + ')'
+    signature = f"{result} solve(" + decl[0]
+    for parameter in decl[1:]:
+        length = len(signature.rsplit('\n', 1)[-1]) + len(parameter) + 2
+        signature += (',\n    ' if length > 72 else ', ') + parameter
+    signature += ')'
     prelude = ('#include <limits.h>\n#include <stdint.h>\n#include <stdlib.h>\n'
                '#include <string.h>\n' + signature + ';\n')
-    ignored = ' '.join(f'(void){k};' for k in names)
+    ignored = fill(' '.join(f'(void){k};' for k in names), width=68, subsequent_indent='    ')
     end = '' if vector else '    return 0;\n'
     starter = signature + ' {\n    ' + ignored + '\n    /* Your code here. */\n' + end + '}\n'
     solution = (dedent(helpers).strip() + '\n\n' if helpers else '') + signature + ' {\n'
@@ -85,9 +103,10 @@ int main(void) {{
     return 0;
 }}
 '''
-    run = (f"Run takes {' '.join(head)} followed by n rows of {' '.join(fields)}. "
-           f"Use {minimum} ≤ n ≤ {limit}. Each column is a zero-based array. ")
-    run += ('Fill out[0..n) with one result per row.' if vector else
+    records = f"n values for `{columns}`" if len(fields) == 1 else f"n rows of `{columns}`"
+    run = (f"Run takes `{' '.join(head)}` followed by {records}. "
+           f"Use {minimum} ≤ n ≤ {limit}. Array indices start at zero. ")
+    run += ('Fill `out[0..n)` with one result per row.' if vector else
             'Return one integer. The driver prints it.')
     return dict(id='lab-' + topic.lower(), lecture=topic, skill=skill, evidence={skill: [dimension]},
                 title=title, minutes=minutes, kind='code', type='Function',
@@ -98,6 +117,7 @@ int main(void) {{
 
 
 def tasks():
-    from . import algorithms, linux
+    from . import algorithms, hardware, linux
     yield from algorithms.tasks()
     yield from linux.tasks()
+    yield from hardware.tasks()

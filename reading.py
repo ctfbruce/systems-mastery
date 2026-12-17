@@ -36,7 +36,7 @@ def article(course,k):
     for t in CATALOGUE.values():
         if t.get('lecture')!=k or t.get('transferFrom'):
             continue
-        check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes','prelude','guided') if a in t}
+        check={a:t[a] for a in ('id','kind','title','prompt','choices','starter','harness','minutes','prelude','guided','examples') if a in t}
         if t.get('privateChecks'):
             check.pop('harness',None)
         key,_=freeze(t)

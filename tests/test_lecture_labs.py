@@ -1,11 +1,14 @@
 """Exercise each lecture lab through the sandbox and the real study path."""
+from collections import Counter
 import tempfile
 import unittest
 from pathlib import Path
 
+import pathways
 import reading
 import runner
 import studio
+from catalogue import TOPICS
 from training import CATALOGUE, Course
 
 
@@ -19,6 +22,16 @@ class LectureLabs(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.course = Course(Path(tmp.name))
 
+    def test_one_graded_route_for_every_lecture(self):
+        self.assertEqual(Counter(k[0] for k in LABS), {'A':22, 'L':31, 'H':20})
+        self.assertEqual(set(pathways.builds(CATALOGUE)), set(TOPICS))
+        for k in TOPICS:
+            with self.subTest(topic=k):
+                key = reading.article(self.course, k)['intro']['build']
+                self.assertIn(CATALOGUE[key]['kind'], ('code', 'shell'))
+                self.assertFalse(CATALOGUE[key].get('transferFrom'))
+                self.assertTrue(any(s.startswith(k+'.') for s in CATALOGUE[key]['evidence']))
+
     def test_inline_grading_and_private_answers(self):
         for topic, task in LABS.items():
             with self.subTest(topic=topic):
@@ -26,6 +39,8 @@ class LectureLabs(unittest.TestCase):
                 self.assertEqual(article['intro']['build'], task['id'])
                 item, = [t for t in article['checks'] if t['id'] == task['id']]
                 self.assertFalse(set(item) & {'cases', 'solution', 'harness'})
+                self.assertEqual(item['examples'], task['cases'][:1])
+                self.assertEqual(len(set(t[1] for t in task['cases'])), len(task['cases']))
                 self.assertGreaterEqual(len(set(t[1] for t in task['cases'])), 5)
                 self.assertGreaterEqual(len(set(t[2] for t in task['cases'])), 2)
                 draft = studio.begin(self.course, dict(id=task['id'], inline=item['key']))['id']
@@ -98,6 +113,26 @@ class LectureLabs(unittest.TestCase):
             ('L135', 'offset < length[i]', 'offset <= length[i]'),
             ('L136', 'address % 4096', '0'),
             ('L137', 'total += next - at', 'total += active * (next - at)'),
+            ('H104', '* scale + displacement', '* scale - displacement'),
+            ('H106', '&& reg &&', '&&'),
+            ('H107', 'if (dst[i]) ready', 'ready'),
+            ('H108', 'counter >= 2', 'counter > 2'),
+            ('H110', 'bytes[i] - 1', 'bytes[i]'),
+            ('H111', 'retired * 1000 / ticks', 'retired / ticks * 1000'),
+            ('H112', 'for (; i < n; ++i)', 'for (; i + 1 < n; ++i)'),
+            ('H113', '(high[i] & 127) | low[i]', 'low[i]'),
+            ('H114', 'i*sa+k', 'i*inner+k'),
+            ('H115', 'if (!home[p])', 'if (!home[p] || home[p] == 1)'),
+            ('H117', 'memory[c] | pending[c]', 'memory[c]'),
+            ('H118', 'w < extra ? w : extra', 'w < extra ? extra : w'),
+            ('H119', 'if (i % width)', 'if (i)'),
+            ('H120', 'size == capacity', 'size == capacity - 1'),
+            ('H121', 'amount > limit', 'amount >= limit'),
+            ('H122', 'sent -= used;', 'sent = 0;'),
+            ('H123', 'high * 256 + x', 'x'),
+            ('H124', 'queued[i] > high', 'queued[i] >= high'),
+            ('H125', 'drops -= posted', 'drops = -posted'),
+            ('H126', '(n * percent + 99) / 100 - 1', '(n - 1) * percent / 100'),
         ):
             with self.subTest(topic=topic):
                 task = LABS[topic]

@@ -437,8 +437,6 @@ def tasks():
             ('Binary equality', [0, 5, 0, 5], 2)], lambda r: (r.choices(range(4), k=16), r.randrange(17))))
 
     def chains(a):
-        if len(a) > 12:
-            return 2**(len(a)//2)  # Two copies at every level.
         for size in reversed(range(len(a)+1)):
             count = sum(all(x < y for x, y in zip(s, s[1:])) for s in combinations(a, size))
             if count:
@@ -467,11 +465,11 @@ def tasks():
             if (length[i] == longest) answer += count[i];
         }
         return answer;
-        """, differential(123, chains, [
+        """, [*differential(123, chains, [
             ('Tied middle', [1, 2, 2, 3]), ('Empty', []), ('Decreasing', [5, 3, 1]),
-            ('One level', [1]*8), ('Extremes', [-2**31, 0, 2**31-1]),
-            ('Independent pairs', [i//2 for i in range(60)])],
-            lambda r: (r.choices(range(-3, 4), k=9),)), limit=60)
+            ('One level', [1]*8), ('Extremes', [-2**31, 0, 2**31-1])],
+            lambda r: (r.choices(range(-3, 4), k=9),)),
+            ('Independent pairs', [i//2 for i in range(60)], 2**30)], limit=60)
 
     def cuts(a, length):
         def price(order):
@@ -544,8 +542,6 @@ def tasks():
             ('Chain', [-1]+list(range(127)))], lambda r: (tree(r)[0],)), vector=True, minimum=1)
 
     def assignment(a, side):
-        if side == 10:
-            return -10  # Diagonal fixture.
         return min(sum(a[i*side+j] for i, j in enumerate(p)) for p in permutations(range(side)))
 
     yield lab('A126.2', 'Allocate one console per operator', 40, 'side', 'cost',
@@ -571,10 +567,10 @@ def tasks():
             }
         }
         return best[end];
-        """, differential(126, assignment, [
-            ('Greedy trap', [1, 2, 1, 100], 2), ('Negative', [-7], 1), ('Ties', [2]*9, 3),
-            ('Full mask', [-1 if i % 11 == 0 else 2 for i in range(100)], 10)],
-            lambda r: ([r.randint(-50, 50) for _ in range(25)], 5)), minimum=1, limit=100)
+        """, [*differential(126, assignment, [
+            ('Greedy trap', [1, 2, 1, 100], 2), ('Negative', [-7], 1), ('Ties', [2]*9, 3)],
+            lambda r: ([r.randint(-50, 50) for _ in range(25)], 5)),
+            ('Full mask', [-1 if i % 11 == 0 else 2 for i in range(100)], -10, 10)], minimum=1, limit=100)
 
     def count_codes(digits):
         if digits == [9]*9:

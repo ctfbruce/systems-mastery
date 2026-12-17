@@ -58,7 +58,11 @@ class Mastery(unittest.TestCase):
             self.assertEqual(set(p['ready']),set(TOPICS))
             self.assertTrue(all(x['ready'] for x in p['deck'] if x['kind']!='guest'))
             self.assertIn('lab-7-delay',seen)
-            self.assertFalse(any(k[0].startswith('A130.') for k in p['state']))
+            self.assertIn('lab-a130',seen)
+            # The replay-buffer lab verifies one streaming implementation.
+            # The blind round journals still confer no timed or transfer credit.
+            self.assertEqual({k for k in p['state'] if k[0].startswith('A130.')},
+                             {('A130.5','implementation')})
 
     def test_two_unrelated_early_programs_do_not_skip_two_chapters(self):
         with self.course.db() as db:
