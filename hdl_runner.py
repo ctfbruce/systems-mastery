@@ -136,10 +136,14 @@ endmodule
 '''
 
 
-def _stage(tools, work, top, compile_stage):
+def _stage(tools, work, top, compile_stage, *, blif=False):
     compiler, simulator, ivl = tools
     command = isolation.base() + ['--ro-bind', str(ivl), '/ivl']
-    if compile_stage:
+    if blif:
+        tool, files, output = compiler, ('solution.sv',), 'circuit'
+        args = ['-B', '/ivl', '-g2012', '-S', '-t', 'blif', '-s', top,
+                '-o', '/circuit', '/solution.sv']
+    elif compile_stage:
         tool, files, output = compiler, ('solution.sv', 'bench.sv'), 'circuit'
         args = ['-B', '/ivl', '-g2012', '-Wall', '-s', top, '-o', '/circuit',
                 '/solution.sv', '/bench.sv']
@@ -342,12 +346,18 @@ def assess(task, source, stdin=None):
     if not grader._SLOT.acquire(timeout=.25):
         return dict(report, error='Another check is running. Try again when it finishes.', unavailable=True)
     try:
+        if compare and task.get('fixture') == 'counter-v1':
+            from sv_counter_lab import assess as counter_lab
+            return counter_lab(tools, source, task, report)
         with tempfile.TemporaryDirectory(prefix='mastery-sv-') as tmp:
             samples = _simulate(tools, Path(tmp), source, inputs, outputs, seq, hold, rows, report)
             if samples:
                 _summarize(inputs, outputs, seq, hold, rows, samples, report, compare)
         if not report.get('ok'):
             return report
+        if task.get('synthesis') == 'xor-blif-v1':
+            from sv_xor_lab import measure
+            return measure(tools, source, report)
         for check in checks:
             failure = _check_helper(tools, source, *check)
             if failure:
