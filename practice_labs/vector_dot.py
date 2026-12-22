@@ -33,9 +33,10 @@ long long solve(int n, int width, const int x[], const int y[]) {
 
 DRIVER = r"""
 #include <stdio.h>
+enum { DOT_LIMIT = 128, DOT_PADDING = 8 };
 static struct {
-    int n, width, x[128], y[128];
-    int seen[128], probe;
+    int n, width, x[DOT_LIMIT + DOT_PADDING], y[DOT_LIMIT + DOT_PADDING];
+    int seen[DOT_LIMIT], probe;
     const char *problem;
 } dot_check;
 
@@ -64,22 +65,29 @@ Group products(int first, int width) {
 int main(void) {
     if (scanf("%d%d", &dot_check.n, &dot_check.width) != 2) return 2;
     int n = dot_check.n, width = dot_check.width;
-    if (n < 0 || n > 128 || (width != 2 && width != 4 && width != 8)) return 2;
+    if (n < 0 || n > DOT_LIMIT || (width != 2 && width != 4 && width != 8)) return 2;
     for (int i = 0; i < n; ++i) {
         if (scanf("%d%d", &dot_check.x[i], &dot_check.y[i]) != 2) return 2;
         if (dot_check.x[i] < -100000 || dot_check.x[i] > 100000 ||
             dot_check.y[i] < -100000 || dot_check.y[i] > 100000) return 2;
     }
 
-    /* Run normally, then change one packed result at a time, leaving both
-       scalar arrays untouched. Unused calls cannot earn vector credit. */
+    /* Keep one extra group's storage even at the limit so common off-by-one
+       errors can be diagnosed without reading outside the driver arrays.
+       Probe -2 uses nonzero padding, -1 clears it. Then vary each lane. */
     int stop = n - n % width;
     long long baseline = 0;
-    for (int probe = -1; probe < stop; ++probe) {
+    for (int probe = -2; probe < stop; ++probe) {
+        if (probe < 0) {
+            for (int i = n; i < DOT_LIMIT + DOT_PADDING; ++i) {
+                dot_check.x[i] = probe == -2 ? 2 : 0;
+                dot_check.y[i] = probe == -2 ? 3 : 0;
+            }
+        }
         dot_check.probe = probe;
         memset(dot_check.seen, 0, sizeof dot_check.seen);
         long long value = solve(n, width, dot_check.x, dot_check.y);
-        if (probe == -1) {
+        if (probe == -2) {
             baseline = value;
             printf("%lld\n", baseline);
         }
@@ -93,6 +101,11 @@ int main(void) {
                        i, width, i, i+width-1);
                 return 0;
             }
+        }
+        if (probe == -1 && value != baseline) {
+            printf("Check the scalar tail. Changing data outside the input changed "
+                   "the sum. Stop before index %d.\n", n);
+            return 0;
         }
         /* Unsigned subtraction also handles a wrong answer near LLONG_MAX. */
         if (probe >= 0 && (unsigned long long)value - (unsigned long long)baseline != 1) {

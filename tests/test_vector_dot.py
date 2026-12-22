@@ -34,8 +34,8 @@ long long solve(int n, int width, const int x[], const int y[]) {
 
 
 class VectorDot(unittest.TestCase):
-    def rejected(self, source, message):
-        report = runner.assess(TASK, source)
+    def rejected(self, source, message, task=TASK):
+        report = runner.assess(task, source)
         self.assertFalse(report['error'], report)
         self.assertFalse(report['ok'])
         last = report['results'][-1]
@@ -44,7 +44,7 @@ class VectorDot(unittest.TestCase):
         return last
 
     def test_scalar_and_unused_vector_results(self):
-        self.assertEqual(TASK['version'], 2)
+        self.assertEqual(TASK['version'], 3)
         last = self.rejected(SCALAR, 'Missing vector group')
         self.assertEqual(last['actual'].splitlines()[0], last['expected'])
         dummy = SCALAR.replace('(void)width;',
@@ -67,6 +67,18 @@ class VectorDot(unittest.TestCase):
                 ('(void)products(INT_MAX, width);', 'group boundary')]:
             with self.subTest(bad=bad):
                 self.rejected(REVERSE.replace('int stop =', bad + ' int stop ='), message)
+
+    def test_scalar_tail_ignores_storage_beyond_n(self):
+        # Version 2 happened to leave zero products through the next boundary.
+        rounded = REVERSE.replace('int i = n; i > stop',
+                                  'int i = ((n + width - 1) / width) * width; i > stop')
+        self.rejected(rounded, 'Stop before index 5')
+        extra = TASK['solution'].replace('for (; i < n;', 'for (; i <= n;')
+        for n in (0, 1, 128):
+            with self.subTest(n=n):
+                text = f'{n} 8\n' + '1 1\n' * n
+                task = dict(TASK, cases=[('Off by one', text, str(n))])
+                self.rejected(extra, f'Stop before index {n}', task)
 
     def test_independent_traversals_and_wide_tails(self):
         # Include every remainder with at least two full groups and large products.
@@ -100,6 +112,6 @@ int main(void) {
             self.assertEqual(passed['version'], 1)
             new = studio.begin(course, {'id': TASK['id']})['id']
             view = studio.view(course, new)
-            self.assertEqual(view['version'], 2)
+            self.assertEqual(view['version'], 3)
             self.assertIn('Group products', view['prelude'])
             self.assertNotIn('harness', view)

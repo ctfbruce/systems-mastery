@@ -145,12 +145,13 @@ def tasks():
         'For every full group call `products(i, width)` once, starting at indices 0, width, '
         '2 × width and so on. The supplied operation multiplies packed pairs from x and y. '
         'A group of width 2, 4 or 8 has 1, 2 or 4 active pairs. Add those pairs lane by lane, '
-        'combine the two totals and finish any leftover entries with wide scalar arithmetic.\n\n'
+        'combine the two totals and finish any leftover entries with wide scalar arithmetic. '
+        'Read only indices 0 through n−1. For n = 0, read nothing.\n\n'
         'Try the first example. Width 4 gives pairs `{3, 8}` and `{-3, 1}`. Adding them gives '
         '`{0, 9}`. The last entry adds 8, so return 17.\n\n'
-        'Checks replay your function and change one packed product at a time to see whether '
-        'each contributes exactly once. Use fresh sums on every call. This checks use of the '
-        'supplied vector operation and the numeric result. Machine instructions and speed need separate inspection.',
+        'The driver repeats the call with different data beyond the input. The sum must stay the same. '
+        'It then changes one packed product at a time to check that each contributes exactly once. '
+        'Start with fresh sums on every call. Machine instructions and speed need separate inspection.',
         'A Pair holds two products. How many pairs did the starter skip when width was 8?',
         'Add g.pair[j] to sums for every j below width / 2. After the group loop, '
         'i is the first unused index. Cast x[i] to long long before multiplying.',
@@ -178,7 +179,7 @@ def tasks():
             ('Three left', [(i, i-4) for i in range(11)], 4)],
             lambda r: ([(r.randint(-200, 200), r.randint(-200, 200)) for _ in range(r.randrange(16, 40))],
                        r.choice([2, 4, 8])), count=3))
-    dot.update(version=2, prelude=dot['prelude'] + vector_dot.INTERFACE,
+    dot.update(version=3, prelude=dot['prelude'] + vector_dot.INTERFACE,
                starter=vector_dot.STARTER, harness=vector_dot.DRIVER)
     yield dot
 
