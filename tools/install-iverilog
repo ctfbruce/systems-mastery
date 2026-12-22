@@ -1,0 +1,23 @@
+#!/bin/sh
+# Use apt's configured package indexes and integrity checks. No sudo or PATH changes.
+set -eu
+base="$HOME/.local/opt/systems-mastery"
+target="$base/iverilog"
+if [ -d "$target" ]; then
+    echo "Keeping the existing toolchain at $target."
+    exit 0
+fi
+if ! command -v apt-get >/dev/null || ! command -v dpkg-deb >/dev/null; then
+    echo "Install Icarus Verilog (iverilog and vvp) using your Linux package manager." >&2
+    exit 1
+fi
+mkdir -p "$base"
+work=$(mktemp -d "$base/.install.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+apt-get download iverilog
+dpkg-deb -x iverilog_*.deb package
+test -x package/usr/bin/iverilog
+test -x package/usr/bin/vvp
+mv -T package "$target"
+echo "Installed Icarus Verilog in $target. No PATH change needed."
