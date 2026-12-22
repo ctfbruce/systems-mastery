@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OS Visualized</title>
+  <link rel="stylesheet" href="assets/stage.css">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="assets/stage.js"></script>
+  <script defer src="player.js"></script>
+</head>
+<body>
+  <main hidden>
+    <div class="stage"></div>
+    <section aria-labelledby="title" tabindex="0">
+      <header aria-live="polite" aria-atomic="true">
+        <div id="count"></div>
+        <h1 id="title"></h1>
+      </header>
+      <div class="step-card__body"></div>
+      <div class="notes"></div>
+    </section>
+    <nav aria-label="Animation controls">
+      <button id="replay" title="Replay this step (R)" aria-label="Replay this step">
+        <svg viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+      </button>
+      <button id="pause" title="Pause motion (Space)" aria-label="Pause motion">
+        <svg viewBox="0 0 24 24">
+          <path class="pause" d="M8 5v14m8 0V5" stroke-width="4"/>
+          <path class="play" d="M7 4v16l13-8z" fill="currentColor"/>
+        </svg>
+      </button>
+      <button id="previous" title="Previous step (←)" aria-label="Previous step">
+        <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <div id="steps"></div>
+      <button id="next" title="Next step (→)" aria-label="Next step">
+        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </nav>
+  </main>
+  <p id="error" role="alert" hidden></p>
+</body>
+</html>
