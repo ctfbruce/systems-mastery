@@ -1,7 +1,8 @@
 *{box-sizing:border-box}
 .hosted{--ink:#142f33;--dim:#566e71;--edge:#dae5e3;background-color:#f6f8f7}
 .hosted .bar{min-height:57px}
-.hosted .brand{font-size:15px;color:var(--dim)}
+.hosted .brand{font-size:14px;color:#136452;text-decoration:none;letter-spacing:0;font-weight:600}
+.hosted .brand:hover,.nextName:hover{text-decoration:underline}
 .hosted nav button[aria-current=true]{color:#096e60;background:#e6f6ef}
 .hosted .courseList{display:grid;gap:4px;margin:15px 0;padding:14px;background:#f6f8f7;border-radius:9px}
 .hosted .courseList a{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding:6px 0;text-decoration:none;font-size:14px;color:#136452;font-weight:600}
@@ -83,7 +84,15 @@ main{--lane-gap:18px}
 .mini{gap:6px;margin-top:7px;flex-wrap:wrap}
 .dot{border-radius:100%;height:21px;width:21px;position:relative;color:#576b81;background:#f3f6f9;border:1.5px solid #cbd7e4;display:inline-grid;place-content:center;flex:none;font-size:12px;font-weight:650;line-height:1}
 .dot.available{background:var(--tint);border-color:var(--accent);color:var(--accent)}
-.dot.next{background:var(--hot);border-color:var(--hot);color:white}
+.nextStar{fill:#fff1c9;stroke:#bc5c08;stroke-width:2;stroke-linejoin:round;flex:none}
+.nextName{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:14px;font-weight:550;margin:10px 0 16px}
+.nextName .nextStar{width:18px;height:18px}
+.hub a.primary{text-decoration:none}
+.dot.next{background:none;border-color:transparent;color:var(--ink)}
+.dot.next .nextStar{width:25px;height:25px}
+.dot.next b{position:absolute;bottom:-4px;right:-5px;border-radius:50%;background:var(--ok);color:white;border:1px solid white;width:14px;height:14px;display:grid;place-items:center;font-size:10px}
+.dot.next.wait b{background:#934a00}
+.skill.recommended{font-weight:650}
 .dot.done{background:var(--ok);color:white;border-color:var(--ok)}
 .dot.wait{background:#fff3dc;color:#934a00;border-color:#de9c4e}
 button.dot:hover{box-shadow:0 0 0 3px var(--tint);border-color:var(--accent);transform:translateY(-1px)}

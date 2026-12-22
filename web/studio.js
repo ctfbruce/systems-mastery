@@ -122,7 +122,7 @@ pageHandlers.studio=async id=>{
 function drillFeedback(t){
  const r=t.outcome;
  if(!r)return '';
- if(t.lesson&&t.done)return feedback(r)+`<div class="actions">${courseTree.treeLink('','Next on the skill tree')}
+ if(t.lesson&&t.done)return feedback(r)+`<div class="actions">${link('map','Skill map','subtle')}
    ${button('retryLesson','Try again','subtle')}</div>`;
  if(t.scope&&!r.ok&&!r.results&&!r.error){
   const help=t.kind==='response'?'Check the values and their order.':'Reconsider the alternatives.';
@@ -136,7 +136,7 @@ function drillFeedback(t){
  return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
- ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${courseTree.treeLink('','Next on the skill tree')}${link('practice','Back to practice','subtle')}</div>`:''}`;
+ ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('map','Skill map','subtle')}${link('practice','Back to practice','subtle')}</div>`:''}`;
 }
 function drillHelp(){
  if(ex.placement)return placementHelp(ex);
@@ -165,7 +165,7 @@ function lessonOpening(book){
   </section>`;
 }
 pageHandlers.lesson=async k=>{
- if(!/^[HLA]\d{3}$/.test(k))throw Error('Choose a lesson from the skill tree.');
+ if(!/^[HLA]\d{3}$/.test(k))throw Error('Choose a lesson from the skill map.');
  const [shelf,book]=await Promise.all([api('library'),api('lecture/'+k)]);
  if(path()!=='lesson/'+k)return '';
  const draft=await api('begin',{id:book.pairedCheck,lesson:k});
@@ -194,7 +194,7 @@ function renderDraft(){
  ${trace?'<small>Enter just the requested values in order, separated by spaces or commas. '+(ex.literal?'Match case exactly.':'Case is ignored.')+'</small>':''}
  <textarea class="notes" id="code" rows="${trace?3:13}" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
  ${ex.done?'':button('dsubmit',journal?'Save & compare':'Check answer','primary')}<div id="output" role="status"></div></div>`;
- return `<div class="study ${ex.lesson?'pairedLesson':''}"><div class="studybar">${ex.lesson?courseTree.position(ex.lesson.topic):link('practice',icon('back')+' Practice','subtle')}
+ return `<div class="study ${ex.lesson?'pairedLesson':''}"><div class="studybar">${ex.lesson?link('map',icon('map',16)+' Skill map','subtle'):link('practice',icon('back')+' Practice','subtle')}
  ${ex.lesson?link('lecture/'+ex.lesson.topic,'Chapter & notes','subtle'):ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
  ${ex.skill?link('map/'+ex.skill,ex.skill,'skillLink'):''}
  ${ex.timer&&!ex.done?'<strong id="timer"></strong>':group(ex.done?'Saved copy':'~'+ex.minutes+' min')}</div>

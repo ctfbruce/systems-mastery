@@ -6,7 +6,7 @@ pageHandlers.library=async()=>{
  const keys=Object.keys(library.items);
  const last=keys.filter(k=>library.items[k].reading).sort((a,b)=>library.items[b].reading.updated.localeCompare(library.items[a].reading.updated));
  return `<div class="shell"><div class="pageHead"><div>${group('Skill map · '+keys.length+' lectures')}<h1>Lecture shelf</h1>
- <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div><div class="actions">${courseTree.treeLink()}${link('map','Skill map '+icon('map'))}</div></div>
+ <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div><div class="actions">${link('map','Skill map '+icon('map'))}</div></div>
  <div class="pilots">${['A119','L106','H116'].filter(k=>library.items[k]).map(k=>`<a class="panel" href="#discover/${k}">${group(k+' · Interactive')}<h3>${esc(library.items[k].title)}</h3><span class="subtle">Try first ${icon('arrow')}</span></a>`).join('')}</div>
  ${last.length?`<div class="rowHeading"><h2>Continue reading</h2></div>${last.slice(0,3).map(k=>libraryRow(k)).join('')}`:''}
  <div class="rowHeading"><h2>All lectures</h2><input type="search" id="findLectures" placeholder="Find a lecture" aria-label="Search lectures"></div>
@@ -79,7 +79,6 @@ pageHandlers.lecture=async k=>{
  const entry=library.items[k].guided;
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
- <div>${courseTree.position(k)}</div>
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
      book.intro.build?link((k[0]==='S'?'steps/':'studio/')+book.intro.build,'Graded exercise'):''}</div>
@@ -242,7 +241,7 @@ Object.assign(actionHandlers,{
   target.innerHTML=feedback(r.outcome)+(r.done?md(r.explain):'')+link('draft/'+draft,'Open this copy '+icon('arrow'),'subtle');
   if(r.done){
    box.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
-   if(code)target.insertAdjacentHTML('beforeend','<div>'+courseTree.treeLink('','Next on the skill tree')+'</div>');
+   if(code)target.insertAdjacentHTML('beforeend','<div>'+link('map','Skill map','subtle')+'</div>');
   }
  }
 });

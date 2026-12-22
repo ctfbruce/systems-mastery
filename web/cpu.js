@@ -44,7 +44,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   const l=course.levels.find(l=>l.files.some(f=>f.id===course.resume))||course.levels[0];
   const total=course.levels.length,n=completed(course.levels);
   const start=course.resume===course.levels[0].first.target&&!course.passed.length;
-  return `<div class="shell cpuOutline"><div class="cpuBread"><div>${link('steps/sv',icon('back')+' SystemVerilog','subtle')}${link('path','Skill tree','subtle')}</div>${book()}</div>
+  return `<div class="shell cpuOutline"><div class="cpuBread"><div>${link('steps/sv',icon('back')+' SystemVerilog','subtle')}</div>${book()}</div>
    <section class="cpuIntro">
     <div><div class="meta">${icon('chip',21)}<span>CPU course</span><i></i>${total} levels</div>
     <h1>Build a <span>64-bit</span> <span>RISC-V</span> CPU</h1>
@@ -251,7 +251,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   const menu=button('cpuInspect','Testbench','edbutton')+button('cpuFiles','Files','edbutton');
   const feedback=history[0]&&(!view.requested||history[0].selected===view.requested)?outcome(history[0]):idle();
   return `<div class="cpuWorkspace" data-file="${esc(file.id)}">
-   <div class="cpuBread"><div>${link('cpu',icon('back')+' CPU course','subtle')}${link('path/P'+level.id.padStart(3,'0'),'Skill tree','subtle')}<span>${esc(level.group)}</span></div>
+   <div class="cpuBread"><div>${link('cpu',icon('back')+' CPU course','subtle')}<span>${esc(level.group)}</span></div>
     <div>${book()}${button('cpuGuide','How to run','subtle')}${button('cpuHistory',icon('history',16)+' History','subtle')}</div></div>
    <div class="cpuTitle"><span>${num(level.id)}</span><h1>${esc(level.title)}</h1>
     <div>${jump(prev,'Previous')}${jump(next,'Next')}</div></div>

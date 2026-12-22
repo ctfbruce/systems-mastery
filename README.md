@@ -22,15 +22,13 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 ![Systems Mastery on the Today page](web/preview.png)
 
-## Explore the skill tree
+## Find your next lesson
 
-Choose **[Skill tree](http://127.0.0.1:8731/#path)** on Today or Skill map. **One circle opens one lesson** with the idea, the exercise and the grader together. Select the number on a circle to see what the lesson builds on and where it leads. The numbers suggest an order. You can start on any branch, filter by subject or choose **Next lesson** to find the current recommendation.
+Open the [Skill map](http://127.0.0.1:8731/#map). An outlined star marks the skill for your next recommended lesson. Choose **Next lesson** to open its explanation, editor and grader. Select the starred skill to see the topic and related exercises. You can explore any discipline at any time.
 
-Start with a C variable that counts ready tasks. One branch changes the count as tasks wake up. Another checks whether a queue has room. Both come together when you [process a stream of scheduler events](http://127.0.0.1:8731/#steps/step-c101-6). You can also start with [one SystemVerilog signal](http://127.0.0.1:8731/#steps/step-s101-1). For a longer goal, search by title, number or topic and choose **Show route here** to trace its prerequisites, as in [the Linux performance investigation](http://127.0.0.1:8731/#path/to-L137).
+The **318 core lessons** include 224 guided C, kernel and SystemVerilog exercises and 94 Linux, hardware and algorithms labs. A project pass lets you move on. Earlier lessons you skipped stay unchecked. The [curriculum audits](docs/audits/README.md) explain what the tests establish and how to check yourself on unfamiliar work.
 
-The **318 core lessons** include 224 guided C, kernel and SystemVerilog exercises and 94 Linux, hardware and algorithms labs. A project pass lets you move on. Earlier lessons you skipped stay unchecked. The optional CPU course has its own 54 levels and a separate progress record. The [curriculum audits](docs/audits/README.md) explain what the tests establish and how to check yourself on unfamiliar work.
-
-![The C and SystemVerilog branches of the skill tree](web/skill-tree.png)
+![A star marks the next recommended skill](map/preview.png)
 
 ## Learn by doing
 
@@ -58,7 +56,7 @@ The [CPU workspace](http://127.0.0.1:8731/#cpu) reads a separate CPU64 checkout 
 
 Open [level 1](http://127.0.0.1:8731/#cpu/1) to read the theory, inspect the testbench and edit the circuit. Use **Run case** (Ctrl+Enter) to investigate, **Check part** for a helper or **Check level** (Ctrl+Shift+Enter) for the whole level. Only a whole-level quick pass using your own prerequisites advances the level. Changing a dependency preserves history and can make a previous result out of date.
 
-Install Poppler (`poppler-utils`) for page previews. The PDF and text remain accessible without it. Early labs use Icarus Verilog. Some later labs need Verilator, `g++`, Make, Perl or RISC-V binutils. On Debian or Ubuntu, `./tools/install-cpu-tools` installs Verilator and RISC-V binutils for your user. **Local tools** in the outline reports availability. The website runs the original quick checks in isolation. Some advanced checks depend on extra images or services. Full builds and long boots run separately. All 54 CPU levels are optional in the course tree.
+Install Poppler (`poppler-utils`) for page previews. The PDF and text remain accessible without it. Early labs use Icarus Verilog. Some later labs need Verilator, `g++`, Make, Perl or RISC-V binutils. On Debian or Ubuntu, `./tools/install-cpu-tools` installs Verilator and RISC-V binutils for your user. **Local tools** in the outline reports availability. The website runs the original quick checks in isolation. Some advanced checks depend on extra images or services. Full builds and long boots run separately. All 54 CPU levels are optional.
 
 ## Try first
 

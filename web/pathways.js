@@ -172,7 +172,6 @@ pageHandlers.discover=async k=>{
  discovery=book;
  const intro=book.intro;
  return `<section class="narrow"><div class="between">${link('library',icon('back')+' Lectures','subtle')}${link('lecture/'+k,'Read the chapter','subtle')}</div>
- ${courseTree.position(k)}
  <section class="panel reader"><div class="between">${group(k+' · Try before reading')}${icon('key',20)}</div>
  <h1>${esc(book.title)}</h1>
  ${intro.covered?`<p>You’ve passed checks without hints on ${intro.covered} practical ${intro.covered===1?'skill':'skills'} here. You can jump to the independent problem.</p>`:''}

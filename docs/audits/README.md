@@ -17,14 +17,14 @@ Six reviewers inspected the learner tasks, source and checks. A seventh compared
 
 ## How the route changed
 
-Open the [skill tree](http://127.0.0.1:8731/#path). It lays out 318 individual lessons across 128 lectures and seven early kernel models. Each circle opens theory and a graded exercise together. The numbers give a suggested order across disciplines. Select a number and choose **Show route here** to trace the prerequisites. For example, [L137](http://127.0.0.1:8731/#path/to-L137) brings together interval sorting from Algorithms and the C event processor.
+Open the [Skill map](http://127.0.0.1:8731/#map) and look for the outlined star. It identifies the skill used by the next recommended lesson across all five disciplines. **Next lesson** opens the theory and graded exercise together. Selecting a topic shows its prerequisites.
 
 - **Teach the syntax before the exercise needs it.** Use branches for a syscall dispatcher. Share a file offset after arrays. Try shell arguments before asking for a report on a real machine. Introduce pointers before writing the scan, and masks before coding Unix permission checks.
 - **Bring the same prediction back under harder conditions.** Trace a descriptor offset in K102, then check it on a real file in L106. Predict a schedule in K103 and compare it with actual runnable delay in L117. Reuse a C queue trace to test simultaneous input and output in S108.
 - **Separate coverage from mastery.** A mini-project can advance the core route. Review the corresponding chapter check, the independent goal and the questions at difficult transitions. The open-ended questions provide practice. They award no automatic evidence. Kernel models and CPU results stay separate from Linux credit.
 - **Keep a route open for specialists.** A student concentrating on RTL can open [S101](http://127.0.0.1:8731/#steps/step-s101-1) directly. The main order is a recommendation. A machine without the companion checkout can use the entire core route.
 
-The individual reviews document the state found during the audit. The tree now corrects the ordering issues, includes 43 targeted practice prompts, and links back to the earlier models. The CPU editor also exposes the companion material and interspersed level 40 checks flagged during review. The underlying assessment gaps above still matter.
+The individual reviews document the state found during the audit. The recommended order incorporates the earlier kernel models. The [43 additional practice questions](../../progression_advice.py) offer further checks at difficult transitions. The CPU editor also exposes the companion material and interspersed level 40 checks flagged during review. The underlying assessment gaps above still matter.
 
 ## What would establish independence?
 

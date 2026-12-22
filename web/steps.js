@@ -43,10 +43,10 @@ const steps=(()=>{
   if(!overview&&focus&&last&&!progress[last.id].open&&path.numbers[findUnit(last.id).id]<focus.number&&
      focus.route!=='steps/'+l.id){
    return `<section class="hero scene5 courseHero"><div class="heroCopy">
-    <div class="meta"><span>Skill tree · Lesson ${num(path.lessonNumbers[focus.route.split('/')[1]])}</span><i></i>${focus.id}</div>
+    <div class="meta"><span>Next lesson · ${num(path.lessonNumbers[focus.route.split('/')[1]])}</span><i></i>${focus.id}</div>
     <h1>${esc(focus.lesson||focus.title)}</h1><p>${esc(focus.why)}</p>
     <div class="courseActions">${link(focus.route,'Continue '+icon('arrow'),'cta')}
-    ${courseTree.position(focus.id)}</div></div></section>
+    ${link('map','Skill map','subtle')}</div></div></section>
     <div class="courseSwitch">${trackLinks('')}${go(l,'Stay on '+label[key]+' '+icon('right',15),'subtle')}</div>`;
   }
   const started=!!latest(list),done=count(list),complete=done===list.length;
@@ -62,12 +62,12 @@ const steps=(()=>{
       ${!complete?`<span>${icon('clock',16)} ${l.minutes} min</span>`:''}
       ${!overview?link('steps/'+key,'All steps','subtle'):''}</div>
    </div></section>
-   ${!overview?`<div class="courseSwitch">${trackLinks(key)}<div class="actions">${courseTree.today()}${link('steps/kernel','Jump to kernel labs '+icon('right',15),'subtle')}</div></div>`:''}`;
+   ${!overview?`<div class="courseSwitch">${trackLinks(key)}${link('steps/kernel','Jump to kernel labs '+icon('right',15),'subtle')}</div>`:''}`;
  }
  function strip(){
   const key=activeKey(),l=resume(part(key).flatMap(u=>u.lessons));
   return `<div class="panel courseStrip"><span class="tile">${icon('code')}</span><div class="grow">${label[key]} · ${esc(l.title)}
-    <small>${l.minutes} min · A guided coding step</small></div>${go(l,'Open step '+icon('arrow'))}${courseTree.today()}${link('steps','All paths','subtle')}</div>`;
+    <small>${l.minutes} min · A guided coding step</small></div>${go(l,'Open step '+icon('arrow'))}${link('steps','All paths','subtle')}</div>`;
  }
  function lessonRows(u,current){
   return u.lessons.map((l,i)=>go(l,`<span class="tile">${passed(l)?icon('check'):l.project?icon('flag'):num(i+1)}</span>
@@ -83,7 +83,7 @@ const steps=(()=>{
    <div class="between pathTitle"><div>${group('Guided practice')}<h1>Learn by doing</h1></div>${trackLinks(onlyKernel?'':key)}</div>
    ${onlyKernel?'':hero(key,true)}
    <div class="rowHeading"><h2>${onlyKernel?'Kernel labs':key==='c'?'C programming & kernel labs':'SystemVerilog'}</h2>
-    ${courseTree.treeLink()}${key==='c'?link('steps/'+(onlyKernel?'c':'kernel'),onlyKernel?'See the full C path':'Show only kernel labs','subtle'):''}</div>
+    ${key==='c'?link('steps/'+(onlyKernel?'c':'kernel'),onlyKernel?'See the full C path':'Show only kernel labs','subtle'):''}</div>
    ${onlyKernel?`<p class="muted">Each lab models one kernel decision in ordinary C. Start after the suggested C unit, or jump straight in.</p>
     <div class="panel courseStrip"><span class="tile">${icon('layers')}</span>
      <div class="grow">Linux &amp; kernel internals<small>37 lectures · Trace real system calls, investigate scheduling delays and debug a guest kernel.</small></div>
@@ -132,7 +132,7 @@ const steps=(()=>{
   document.title=ex.title+' · Systems Mastery';
   return `<div class="study stepsPage">
    <div class="stepTrail">
-     ${courseTree.position(ex.id)}
+     ${link('map',icon('map',16)+' Skill map','subtle')}
      ${button('stepList',icon('list',16)+' '+esc(u.title),'subtle')}
      <div class="stepPips">${pips}</div>
    </div>
@@ -235,7 +235,7 @@ const steps=(()=>{
    return `<div class="good">${icon('check')} ${completed?'Unit complete · ':''}${checks}</div>
     ${last&&!sv()?result(r.results[0].label+' · Your output',r.results[0].actual):''}
     <div class="stepTakeaway">${md(ex.explain)}</div>
-    <div class="actions nextAction">${actions(next)}${courseTree.treeLink(ex.id,'See on skill tree')}</div>
+    <div class="actions nextAction">${actions(next)}</div>
     ${ex.project?`${u.advice?`<details><summary>Test your understanding</summary>${md(u.advice)}</details>`:''}
      <div class="actions">
      ${u.id[0]==='C'?link('studio/'+u.check,'Chapter check','subtle'):''}

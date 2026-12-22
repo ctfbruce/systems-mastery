@@ -5,6 +5,7 @@ async function refresh(){
  data=await api('state');data.plan=await api('plan');nav(path().split('/')[0]);
  window.mapEvidence=data.marks;
  window.courseTasks=allTasks();
+ window.nextLesson=data.plan.path.next;
 }
 window.recordMark=async(k,mark)=>{
  try{await api('marks',{marks:{[k]:mark}});}catch(e){toast(e.message)}
@@ -84,7 +85,15 @@ function plan(){
  <p>Explore all five disciplines in the map. Try a few guided steps in C or SystemVerilog, then open the matching lecture for deeper reading.</p>`);
 }
 async function render(){
- const r=path(),[page,id]=r.split('/'),token=++loadNo;
+ let r=path();
+ if(r==='path'||r.startsWith('path/')){
+  // Old bookmarks still open the corresponding topic in the skill map.
+  const key=r.split('/')[1]?.replace(/^to-/,'')||'';
+  const topic=key.match(/^(?:step-)?([chals]\d{3})(?:-\d+)?$/i)?.[1];
+  r=topic?'map/'+topic.toUpperCase():/^P\d{3}$/.test(key)?'cpu':'map';
+  history.replaceState(null,'','#'+r);
+ }
+ const [page,id]=r.split('/'),token=++loadNo;
  if(working){history.replaceState(null,'','#'+currentRoute);return toast('Finish this check before leaving.');}
  try{await flush();if(leaveView)await leaveView();leaveView=null;clearInterval(activeTimer)}catch(e){history.replaceState(null,'','#'+currentRoute);toast(e.message);return}
  dismiss();$('#toast').hidden=true;
@@ -111,7 +120,7 @@ async function render(){
   }else if(page==='map'){
    window.lectureIndex=(await api('library')).items;
    const target=/^(?:review|overview|[CHLAS](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
-   html=`<div class="mapLinks">${courseTree.treeLink(/^[ACSHL]\d{3}/.test(target)?target.slice(0,4):'') }${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
+   html=`<iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
   }else if(page==='review')html=reviewPage();
   else if(page==='history'){
    data.reflections=await api('reflections');

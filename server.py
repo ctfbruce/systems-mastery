@@ -7,7 +7,6 @@ import coach, studio, evolution, reading, interviews
 import traceback
 import recognition, pathways, guided
 import cpu_course, cpu_materials
-import progression
 from urllib.parse import urlsplit
 from training import Course, ROOT, Problem, Conflict
 
@@ -29,7 +28,7 @@ FILES = {
 
 
 for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css',
-             'steps.js','steps.css','cpu.js','cpu.css','progression.js','progression.css'):
+             'steps.js','steps.css','cpu.js','cpu.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
 
 
@@ -86,8 +85,6 @@ class Handler(BaseHTTPRequestHandler):
                     body=body.replace(b'<body>',b'<body><div role="status" style="padding:.4rem 1rem;text-align:center;background:#fff0df;color:#123b3b">Temporary preview &middot; This work clears when the preview stops.</div>',1)
                 return self.out(200,body,mime)
             store=self.server.course
-            if route=='/api/path':
-                return self.out(200,progression.tree(store))
             if route=='/api/cpu':
                 return self.out(200,cpu_course.index(store))
             if route.startswith('/api/cpu/'):

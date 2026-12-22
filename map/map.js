@@ -16,11 +16,15 @@ try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{local=false;}
 const hosted=location.protocol==='http:' && window.parent!==window;
 if(hosted){
  document.body.classList.add('hosted');
- document.querySelector('.brand').textContent='Explore the map';
+ $('.brand').outerHTML='<a class="brand" href="/#library" target="_parent">Lecture shelf</a>';
  document.querySelector('#backup').hidden=true;
  saved=window.parent.mapEvidence || {};
 }
 const practice=hosted?window.parent.courseTasks||[]:[];
+// A lesson can revisit a practised skill. The course plan chooses the star,
+// while the learner's own marks continue to drive review.
+const recommendation=hosted?window.parent.nextLesson:null;
+const star='<svg class="nextStar" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.02 6.22L22 9.23l-5 4.92 1.2 6.85-6.2-3.26L5.8 21 7 14.15 2 9.23l6.98-1.01Z"/></svg>';
 document.querySelector('#export').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(saved)],{type:'application/json'}));
@@ -39,10 +43,16 @@ const shortNames={C:'C',L:'Linux',H:'Hardware'};
 const names={overview:'Overview',...Object.fromEntries(codes.map(k=>[k,shortNames[k]||lanes[k].title]))};
 let active='', dest='', lastFocus='', chosen='', next='';
 function dot(id,n,clickable=false) {
- const k=id+'.'+n, state=due(k)?'wait':saved[k]?.level?'done':k===next?'next':available(id)?'available':'';
- const label=itemByKey[k].title+(state==='done'?' · practised':state==='wait'?' · review due':'');
- const sign=state==='done'?'✓':state==='wait'?'↻':state==='next'?'›':clickable?'':n;
- return clickable?'<button class="dot '+state+'" aria-label="'+esc(label)+'" data-tip="'+esc(label)+'" data-nav="'+k+'">'+sign+'</button>':'<span class="dot '+state+'" aria-hidden="true">'+sign+'</span>';
+ const k=id+'.'+n, state=due(k)?'wait':saved[k]?.level?'done':available(id)?'available':'';
+ const recommended=k===next;
+ const label=(recommended?'Recommended next · ':'')+itemByKey[k].title+(state==='done'?' · practised':state==='wait'?' · review due':'');
+ const mark=state==='done'?'✓':state==='wait'?'↻':'';
+ const sign=recommended?star+(mark?'<b>'+mark+'</b>':''):mark||(clickable?'':n);
+ const cls='dot '+state+(recommended?' next':'');
+ return clickable?'<button class="'+cls+'" aria-label="'+esc(label)+'" data-tip="'+esc(label)+'" data-nav="'+k+'">'+sign+'</button>':'<span class="'+cls+'" aria-hidden="true">'+sign+'</span>';
+}
+function skillRow(key){
+ return key===next?'class="skill recommended" aria-current="step"':'class="skill"';
 }
 function chip(id,compact=false){
  const title=esc(nodes[id].title);
@@ -50,8 +60,11 @@ function chip(id,compact=false){
 }
 function overview(){
  const done=progress(ids);
- let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+codes.length+' paths</h1></div>'+(next?'<button class="primary" data-nav="'+next+'">'+(done?'Continue · '+next.split('.')[0]:'Start in C')+' &nbsp;→</button>':'<button class="primary" data-nav="review">Review</button>')+'</div>';
- html+='<p>Pick a path to see its topics. Open any skill to try it.</p><div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
+ const action=recommendation?'<a class="primary" target="_parent" href="/#'+esc(recommendation.route)+'">Next lesson →</a>':
+  next?'<button class="primary" data-nav="'+next+'">Next skill →</button>':'<button class="primary" data-nav="review">Review</button>';
+ let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+codes.length+' paths</h1></div>'+action+'</div>';
+ html+=next?'<button class="nextName" data-nav="'+next+'" title="Show the recommended skill">'+star+esc(next+' · '+(recommendation?.lesson||itemByKey[next].title))+'</button>':'<p>Pick a path to see its topics. Open any skill to try it.</p>';
+ html+='<div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
  const arrows=codes.map((_,i)=>{
   const x=1000*(i+.5)/codes.length;
   return '<path d="M500 0 C500 24 '+x+' 12 '+x+' 44"/><polygon points="'+(x-4)+',41 '+(x+4)+',41 '+x+',50" fill="#94a9c2"/>';
@@ -83,7 +96,7 @@ function laneView(k){
   for(const id of g.ids){
    const t=nodes[id];
    html+='<div class="card topic"><button data-nav="'+id+'"><div class="between"><span class="mono">'+id+'</span><small>'+progress([id])+' / '+t.skills.length+' &nbsp; ↗</small></div><h3>'+esc(t.title)+'</h3><p>'+rich(t.goal)+'</p></button>';
-   html+=t.skills.map((s,i)=>'<button class="skill" data-nav="'+id+'.'+(i+1)+'">'+dot(id,i+1)+esc(s[0])+'<span class="chev">›</span></button>').join('');
+   html+=t.skills.map((s,i)=>'<button '+skillRow(id+'.'+(i+1))+' data-nav="'+id+'.'+(i+1)+'">'+dot(id,i+1)+esc(s[0])+'<span class="chev">›</span></button>').join('');
    html+='<div class="chips"><small>'+(t.requires.length?'Needs':'Start here')+'</small>'+t.requires.map(x=>chip(x,true)).join('')+'</div></div>';
   }
   html+='</div></section>';
@@ -108,7 +121,7 @@ function render(page,keepPosition=false){
  const top=scrollY, target=page.split('-')[0];
  active=Object.hasOwn(lanes,target) || target==='review'?target:'overview';
  dest=page;
- next=practice.find(t=>t.ready&&!t.done)?.skill||flat.find(s=>available(s.id)&&!saved[s.key])?.key||flat.find(s=>!saved[s.key])?.key||'';
+ next=hosted?(recommendation?.skill||''):flat.find(s=>available(s.id)&&!saved[s.key])?.key||flat.find(s=>!saved[s.key])?.key||'';
  $('#nav').innerHTML=Object.entries(names).map(([k,n])=>'<button aria-current="'+(k===active)+'" data-nav="'+k+'">'+esc(n)+'</button>').join('');
  const n=pending().length;
  $('#due').textContent=(hosted?'Map review':'Review')+(n?' · '+n:'');
@@ -143,8 +156,12 @@ function topic(id,num=0,retain=false){
  let html=heading(t.title,id+' / '+lanes[k].title+' / '+group.title)+'<div class="mcontent"><p>'+rich(t.goal)+'</p>';
  const lecture=hosted&&window.parent.lectureIndex?.[id];
  if(lecture){
+  const here=recommendation&&next.split('.')[0]===id?recommendation:null;
+  const paired='HLA'.includes(k)?'lesson/'+id:null;
   html+='<div class="courseList topicLinks">'+
-   (lecture.guided?'<a href="/#steps/'+esc(lecture.guided)+'" target="_parent">Learn by doing <small>Guided steps →</small></a>':'')+
+   (here&&chosen!==next?'<a class="nextLesson" href="/#'+esc(here.route)+'" target="_parent">'+esc(here.lesson)+' <small>Next lesson →</small></a>':'')+
+   (paired&&paired!==here?.route?'<a href="/#'+paired+'" target="_parent">Theory and exercise <small>Open lesson →</small></a>':'')+
+   (lecture.guided&&'steps/'+lecture.guided!==here?.route?'<a href="/#steps/'+esc(lecture.guided)+'" target="_parent">Learn by doing <small>Guided steps →</small></a>':'')+
    '<a href="/#discover/'+id+'" target="_parent">Try first <small>Two puzzles →</small></a>'+
    '<a href="/#lecture/'+id+'" target="_parent">Read the lecture <small>Open →</small></a>'+
    '<a href="/#practice/'+id+'" target="_parent">Browse exercises <small>'+id+' →</small></a></div>';
@@ -156,7 +173,7 @@ function topic(id,num=0,retain=false){
  const contents=[...t.skills,['Integration challenge',t.challenge],['Return problem',t.return]];
  contents.forEach(([title,task,check],i)=>{
   const n=i+1, open=center===n, item=id+'.'+n;
-  html+='<div class="block'+(open?' open':'')+'"><button class="skill" data-toggle="'+(open?id:item)+'" aria-expanded="'+open+'">'+(check?dot(id,n):'<span class="dot">'+(i===t.skills.length?'★':'↻')+'</span>')+esc(title)+'<span class="chev">'+(open?'−':'+')+'</span></button>';
+  html+='<div class="block'+(open?' open':'')+'"><button '+skillRow(item)+' data-toggle="'+(open?id:item)+'" aria-expanded="'+open+'">'+(check?dot(id,n):'<span class="dot">'+(i===t.skills.length?'★':'↻')+'</span>')+esc(title)+'<span class="chev">'+(open?'−':'+')+'</span></button>';
   if(open){
    html+='<div class="ex"><p>'+rich(task)+'</p>';
    const lessons=practice.filter(t=>t.skill===item);
@@ -168,8 +185,10 @@ function topic(id,num=0,retain=false){
    }
    if(check&&hosted){
     const step=lecture?.guidedSkills?.[item];
+    const lesson=item===next&&recommendation;
     html+='<div class="courseList">'+
-     (step?'<a href="/#steps/'+esc(step)+'" target="_parent">Try this guided step →</a>':'')+
+     (lesson?'<a class="nextLesson" href="/#'+esc(lesson.route)+'" target="_parent">Next lesson · '+esc(lesson.lesson)+' →</a>':
+      step?'<a href="/#steps/'+esc(step)+'" target="_parent">Try this guided step →</a>':'')+
      '<a href="/#practice/'+item+'" target="_parent">Practise this skill →</a></div>';
    }
    if(check) html+='<details><summary>Check your work</summary><p>'+rich(check)+'</p></details>'+action(item);
