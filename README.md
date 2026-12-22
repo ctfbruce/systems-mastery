@@ -22,13 +22,15 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 ![Systems Mastery on the Today page](web/preview.png)
 
-## Follow the course tree
+## Explore the skill tree
 
-Choose **[Course tree](http://127.0.0.1:8731/#path)** on Today or Skill map. The 15 stages number **135 core levels** across the five disciplines, including seven kernel models. Each group explains why the topics go together. The next suggested level follows your saved progress. You can open any level and stay within one discipline if you prefer.
+Choose **[Skill tree](http://127.0.0.1:8731/#path)** on Today or Skill map. **One circle opens one lesson** with the idea, the exercise and the grader together. Select the number on a circle to see what the lesson builds on and where it leads. The numbers suggest an order. You can start on any branch, filter by subject or choose **Next lesson** to find the current recommendation.
 
-The first four levels alternate C with a syscall dispatcher and shared file offsets. Try shell arguments and CPU placement next, then pointers, scheduling and a one-pass algorithm. Search for a later goal and choose **Trace prerequisites** to see the recommended order for just that goal, for example [the Linux performance investigation](http://127.0.0.1:8731/#path/to-L137).
+Start with a C variable that counts ready tasks. One branch changes the count as tasks wake up. Another checks whether a queue has room. Both come together when you [process a stream of scheduler events](http://127.0.0.1:8731/#steps/step-c101-6). You can also start with [one SystemVerilog signal](http://127.0.0.1:8731/#steps/step-s101-1). For a longer goal, search by title, number or topic and choose **Show route here** to trace its prerequisites, as in [the Linux performance investigation](http://127.0.0.1:8731/#path/to-L137).
 
-Each mini-project advances its level. The optional chapter checks and independent work help you decide whether you can rebuild the design yourself. The [curriculum audits](docs/audits/README.md) explain what the tests establish, where the difficulty rises and how to test yourself on unfamiliar work.
+The **318 core lessons** include 224 guided C, kernel and SystemVerilog exercises and 94 Linux, hardware and algorithms labs. A project pass lets you move on. Earlier lessons you skipped stay unchecked. The optional CPU course has its own 54 levels and a separate progress record. The [curriculum audits](docs/audits/README.md) explain what the tests establish and how to check yourself on unfamiliar work.
+
+![The C and SystemVerilog branches of the skill tree](web/skill-tree.png)
 
 ## Learn by doing
 

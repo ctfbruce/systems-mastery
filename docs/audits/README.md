@@ -17,7 +17,7 @@ Six reviewers inspected the learner tasks, source and checks. A seventh compared
 
 ## How the route changed
 
-Open the [course tree](http://127.0.0.1:8731/#path). It numbers 128 lectures and seven early kernel models across 15 stages. Optional CPU branches show where to start each group of hardware levels. Search for any level and choose **Trace prerequisites** to see its preparation in order. For example, [L137](http://127.0.0.1:8731/#path/to-L137) pulls in interval sorting from Algorithms and the C event processor.
+Open the [skill tree](http://127.0.0.1:8731/#path). It lays out 318 individual lessons across 128 lectures and seven early kernel models. Each circle opens theory and a graded exercise together. The numbers give a suggested order across disciplines. Select a number and choose **Show route here** to trace the prerequisites. For example, [L137](http://127.0.0.1:8731/#path/to-L137) brings together interval sorting from Algorithms and the C event processor.
 
 - **Teach the syntax before the exercise needs it.** Use branches for a syscall dispatcher. Share a file offset after arrays. Try shell arguments before asking for a report on a real machine. Introduce pointers before writing the scan, and masks before coding Unix permission checks.
 - **Bring the same prediction back under harder conditions.** Trace a descriptor offset in K102, then check it on a real file in L106. Predict a schedule in K103 and compare it with actual runnable delay in L117. Reuse a C queue trace to test simultaneous input and output in S108.
