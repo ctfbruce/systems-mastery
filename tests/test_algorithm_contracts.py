@@ -20,6 +20,18 @@ class AlgorithmContracts(unittest.TestCase):
                 self.check_source(key, task['solution'])
                 self.check_source(key, task['starter'], False)
 
+    def test_search_and_route_starters_give_an_output_mismatch(self):
+        for key in ('first-slot', 'last-slot', 'boundary-probes', 'step-count', 'stride-count'):
+            with self.subTest(key=key):
+                task = CATALOGUE[key]
+                report = self.check_source(key, task['starter'], False)
+                self.assertIn('Output mismatch', report['results'][-1]['reason'])
+                _, data, expected = task['examples'][0]
+                sample = runner.assess(task, task['starter'], data)
+                self.assertFalse(sample['error'], sample)
+                self.assertNotEqual(sample['output'].strip(), expected)
+                self.check_source(key, task['solution'])
+
     def test_missing_interior_key(self):
         for key in ('first-slot', 'last-slot'):
             with self.subTest(key=key):
