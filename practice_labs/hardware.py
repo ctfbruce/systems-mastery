@@ -1,5 +1,5 @@
 """Hardware and systems labs. Score results under explicit machine models."""
-from . import differential, lab
+from . import differential, lab, vector_dot
 
 
 def tasks():
@@ -140,27 +140,47 @@ def tasks():
             ('Wide product', [(10**9, 1)]*4, 10**12), ('Stalled', [(0, 100)], 0),
             ('Lecture counts', [(6000000, 4000000)], 1500)])
 
-    yield lab('H112.5', 'Finish a vector dot product', 20, 'width', 'x y',
-        'Compute the exact integer dot product of two vectors with entries −100000…100000. '
-        'Practise processing complete groups of width lanes (2, 4 or 8) and a scalar tail. '
-        'Checks grade the result for different remainders. SIMD instruction selection is outside the check.',
-        'How many entries fit in complete groups?',
-        'Stop the grouped loop at n − n % width and resume from exactly that index. Widen each product.',
-        'Each element belongs to exactly one group or the tail. Casting after multiplication could already lose information.',
+    dot = lab('H112.5', 'Finish a vector dot product', 25, 'width', 'x y',
+        'Return the exact sum of x[i] times y[i]. Inputs are −100000…100000. '
+        'For every full group call `products(i, width)` once, starting at indices 0, width, '
+        '2 × width and so on. The supplied operation multiplies packed pairs from x and y. '
+        'A group of width 2, 4 or 8 has 1, 2 or 4 active pairs. Add those pairs lane by lane, '
+        'combine the two totals and finish any leftover entries with wide scalar arithmetic.\n\n'
+        'Try the first example. Width 4 gives pairs `{3, 8}` and `{-3, 1}`. Adding them gives '
+        '`{0, 9}`. The last entry adds 8, so return 17.\n\n'
+        'Checks replay your function and change one packed product at a time to see whether '
+        'each contributes exactly once. Use fresh sums on every call. This checks use of the '
+        'supplied vector operation and the numeric result. Machine instructions and speed need separate inspection.',
+        'A Pair holds two products. How many pairs did the starter skip when width was 8?',
+        'Add g.pair[j] to sums for every j below width / 2. After the group loop, '
+        'i is the first unused index. Cast x[i] to long long before multiplying.',
+        'The pair accumulates even and odd positions separately. The final two-lane sum '
+        'includes every full group once. A scalar tail handles even a vector shorter than one group. '
+        'A product can reach ten billion, so widen before multiplying.',
         """
-        long long total = 0;
+        Pair sums = {0, 0};
         int i = 0;
-        for (; i + width <= n; i += width)
-            for (int lane = 0; lane < width; ++lane)
-                total += (long long)x[i + lane] * y[i + lane];
+        for (; i + width <= n; i += width) {
+            Group g = products(i, width);
+            for (int j = 0; j < width / 2; ++j) sums += g.pair[j];
+        }
+        long long total = sums[0] + sums[1];
         for (; i < n; ++i) total += (long long)x[i] * y[i];
         return total;
         """, differential(112, lambda rows, width: sum(x*y for x, y in rows), [
             ('One extra lane', [(1, 3), (2, 4), (-3, 1), (1, 1), (4, 2)], 4),
             ('Wide reduction', [(100000, -100000)]*128, 8),
-            *((f'Length {n}', [(i+1, 1) for i in range(n)], 8) for n in range(18))],
-            lambda r: ([(r.randint(-200, 200), r.randint(-200, 200)) for _ in range(r.randrange(40))],
-                       r.choice([2, 4, 8]))))
+            *((f'Length {n}', [(i+1, 1) for i in range(n)], 8) for n in range(18)),
+            ('Exact pairs', [(2, -5), (5, 2)], 2),
+            ('Wide tail', [(1, 1), (-1, 1), (-100000, 100000)], 2),
+            ('Two groups', [(1, 0), (0, 1), (1, 1), (2, 3)]*2, 4),
+            ('Two left', [(i, 5-i) for i in range(10)], 4),
+            ('Three left', [(i, i-4) for i in range(11)], 4)],
+            lambda r: ([(r.randint(-200, 200), r.randint(-200, 200)) for _ in range(r.randrange(16, 40))],
+                       r.choice([2, 4, 8])), count=3))
+    dot.update(version=2, prelude=dot['prelude'] + vector_dot.INTERFACE,
+               starter=vector_dot.STARTER, harness=vector_dot.DRIVER)
+    yield dot
 
     yield lab('H113.1', 'Classify binary32 bit patterns', 25, '', 'high low',
         'Each row contains the high and low 16-bit halves of a binary32 value as decimals '
