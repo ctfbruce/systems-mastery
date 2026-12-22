@@ -68,6 +68,7 @@ def ledger():
         case('Below zero', [-10**9] * 7, [(0, 7), (1, 1), (3, 6)]),
         case('All pairs', [2, 0, -2, 5, 6, -8],
              [(i, j) for i in range(7) for j in range(i, 7)]),
+        case('Left boundary moves back', [5, 6, -2], [(1, 3), (0, 2), (1, 2)]),
         # Distinct, heavily overlapping intervals require 3,648 additions if rescanned.
         case('Work budget · 64 overlapping ranges', [i % 13 - 6 for i in range(64)],
              [(i, 64 - j) for i in range(8) for j in range(8)]),
@@ -78,11 +79,12 @@ def ledger():
 void ranges(const int a[], unsigned n, const unsigned l[], const unsigned r[], unsigned q) {
 """
     task = dict(
-        id='query-ledger', version=2, title='Return a slice of the ledger',
+        id='query-ledger', version=3, title='Return a slice of the ledger',
         kind='code', type='Function', minutes=16, skill='A103.2', lecture='A103',
         difficulty='Intermediate', evidence={'A103.1': ['implementation'], 'A103.2': ['implementation']},
         prompt='Given n signed daily changes and q requests, print one total for each half-open '
-               'interval [l, r). The driver reads n, q, then n values, then q pairs. Both n and q '
+               'interval [l, r) in request order. Queries can arrive in any order. '
+               'The driver reads n, q, then n values, then q pairs. Both n and q '
                'are at most 64. Each change is between minus and plus one billion. Build a prefix '
                'table once and answer each request in constant time.',
         starter=signature + '    (void)a; (void)n; (void)l; (void)r; (void)q;\n}\n',

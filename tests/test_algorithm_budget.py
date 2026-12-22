@@ -33,6 +33,41 @@ long long solve(int n, int budget, int required, const int source[], const int b
 }
 """
 
+# A prefix table for right endpoints cannot compensate for a left sum that
+# assumes all requests arrive in increasing order.
+FORWARD_ONLY = r"""
+#include <stdio.h>
+void ranges(const int a[], unsigned n, const unsigned l[], const unsigned r[], unsigned q) {
+    long long sums[65] = {0}, omit = 0;
+    unsigned skipped = 0;
+    for (unsigned i = 0; i < n; ++i) sums[i+1] = sums[i] + a[i];
+    for (unsigned i = 0; i < q; ++i) {
+        while (skipped < l[i]) omit += a[skipped++];
+        printf("%lld\n", sums[r[i]] - omit);
+    }
+}
+"""
+
+# This window is minimal for the first feasible ending. Another ending may win.
+FIRST_FEASIBLE = r"""
+long long solve(int n, int budget, int required, const int source[], const int bytes[]) {
+    int seen[64] = {0}, have = 0, total = 0, left = 0;
+    for (int right = 0; right < n; ++right) {
+        if (!seen[source[right]]++) ++have;
+        total += bytes[right];
+        while (total > budget) {
+            if (!--seen[source[left]]) --have;
+            total -= bytes[left++];
+        }
+        if (have >= required) {
+            while (seen[source[left]] > 1) --seen[source[left++]];
+            return right + 1 - left;
+        }
+    }
+    return -1;
+}
+"""
+
 SUFFIX = r"""
 #include <stdio.h>
 static long long sum_after(const long long totals[], unsigned l, unsigned r) {
@@ -71,6 +106,20 @@ long long solve(int n, int budget, int required, const int source[], const int b
 
 
 class AlgorithmBudget(unittest.TestCase):
+    def test_linear_scans_can_miss_a_better_window_or_an_earlier_endpoint(self):
+        for key, program, actual, expected in (
+            ('query-ledger', FORWARD_ONLY, '4\n6\n6', '4\n11\n6'),
+            ('lab-a130', FIRST_FEASIBLE, '4', '3'),
+        ):
+            with self.subTest(key=key):
+                result = runner.assess(CATALOGUE[key], program)
+                self.assertFalse(result['error'], result)
+                self.assertFalse(result['ok'])
+                failure = result['results'][-1]
+                self.assertIn('Output mismatch', failure['reason'])
+                self.assertEqual(failure['actual'].strip(), actual)
+                self.assertEqual(failure['expected'].strip(), expected)
+
     def test_correct_outputs_alone_do_not_pass(self):
         for key, program, suggestion in (
             ('query-ledger', RESCAN, 'endpoints'),
@@ -78,7 +127,7 @@ class AlgorithmBudget(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 task = CATALOGUE[key]
-                self.assertEqual(task['version'], 2)
+                self.assertEqual(task['version'], 3)
                 result = runner.assess(task, program)
                 self.assertFalse(result['error'], result)
                 self.assertFalse(result['ok'])

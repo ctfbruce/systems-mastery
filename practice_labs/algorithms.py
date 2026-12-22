@@ -685,6 +685,7 @@ def tasks():
         ('Empty stream', [], 10, 1), ('No space', [(63, 1)], 0, 1),
         ('Extra records', [(1, 1), (2, 1), (2, 1), (3, 1)], 4, 3),
         ('Late win', [(1, 8), (2, 9), (3, 1), (63, 1)], 2, 2),
+        ('Later window is shorter', [(0, 1), (1, 1), (1, 1), (2, 1), (3, 1)], 5, 3),
         ('All sources', [(i, 1000) for i in range(64)], 64000, 64)],
         lambda r: ([(r.randrange(6), r.randint(1, 8)) for _ in range(20)], r.randrange(30), r.randint(1, 6))))
     # Keep the original output checks first, then test the work on full streams.
@@ -718,7 +719,7 @@ def tasks():
         }
         return best <= n ? best : -1;
         """, replay_cases)
-    replay['version'] = 2
+    replay['version'] = 3
     # GCC 15 uses under 2,300 visits for either window direction and over 42,000
     # for restarting at every row. Leave room for different compiler releases.
     yield work_limited(replay, 16384, 'Check whether you restart the scan for each possible beginning. '
