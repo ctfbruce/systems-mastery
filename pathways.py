@@ -220,6 +220,7 @@ def introduction(db,course,k):
     def priority(t):
         missing=sum(s.startswith(k+'.') and s not in practical for s in t['evidence'])
         return (t['id'] in solved, k=='A119' and t['id']!='step-count',
+                k=='H102' and t['id']!='pair-kind', k=='L101' and t['id']!='two-words',
                 t['skill'][:4]!=k, -missing, t.get('lecture')!=k, t['minutes'])
     build=min(tasks,key=priority) if tasks else None
     repeated=any(r['exercise']=='challenge-'+k.lower() and r['mode']=='practice' for r in rows)

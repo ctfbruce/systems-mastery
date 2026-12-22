@@ -284,7 +284,9 @@ def profile(course,db,catalogue):
 
 
 def programme(course,db,catalogue,session):
+    import progression
     p=profile(course,db,catalogue)
+    path = progression.summary(db, p['studied'])
     budget=p['settings']['budget']
     remaining=max(0,budget-p['spent'])
     early=p['active'] is not None
@@ -316,7 +318,13 @@ def programme(course,db,catalogue,session):
     # scheduled blind attempt. The full Practice catalogue remains browsable.
     cold=[t for t in p['deck'] if t['resume']]
     cold.extend(t for t in available if t['cold'])
-    available=[t for t in available if not t['reserved']]
+    def prepared(k):
+        return all(q in p['studied'] for q in progression.EXTRA_BEFORE.get(k, ()) if q in TOPICS)
+    # Reading and independent practice remain open. Use the ramp when
+    # suggesting new work and keep existing reviews and delayed tests due.
+    available=[t for t in available if not t['reserved'] and
+               (not t['fresh'] or t['due'] or t['needed'] or t['origin']=='week'
+                or prepared(t['skill'][:4]))]
     covered=set()
     review_budget=min(40,remaining//3)
     for d in session['days']:
@@ -361,7 +369,7 @@ def programme(course,db,catalogue,session):
         put('Choose an approach',2,'recognition','90-second recognition')
     if not early or session['done']+session['optional']>=18:
         read={x[0]:x[1] for x in db.execute('SELECT topic,updated FROM reading')}
-        options=[k for k in p['discover'] if lecture_path(k) and read.get(k,'')[:10]!=today]
+        options=[k for k in p['discover'] if prepared(k) and lecture_path(k) and read.get(k,'')[:10]!=today]
         # Bias towards C initially, while keeping all available lanes in rotation.
         recent={lane:max((r['day'] for r in p['rows'] if r['exercise'] in catalogue
                   and catalogue[r['exercise']]['skill'][0]==lane),default='') for lane in SUBJECTS}
@@ -369,7 +377,8 @@ def programme(course,db,catalogue,session):
             lane=k[0]
             age=(course.clock()-date.fromisoformat(recent[lane])).days if recent[lane] else 30
             bonus=3 if lane==p['settings']['priority'] else 0
-            return (-min(30,age)-bonus,read.get(k,''),k)
+            return (k != (path['next'] or {}).get('id'),-min(30,age)-bonus,
+                    read.get(k,''),progression.NUMBERS[k])
         options.sort(key=order)
         if options and remaining>=20:
             key=options[0]
@@ -415,5 +424,5 @@ def programme(course,db,catalogue,session):
             covered.add(t['skill'])
     remaining+=reserve
     put('Debrief',reserve,'reflect/'+str(day['day']) if early else 'debrief','One decision to revisit')
-    return dict(picks=picks,budget=budget,spent=p['spent'],free=remaining,settings=p['settings'])
+    return dict(picks=picks,budget=budget,spent=p['spent'],free=remaining,settings=p['settings'],path=path)
 

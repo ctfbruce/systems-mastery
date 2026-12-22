@@ -19,6 +19,15 @@ EXTRA_BEFORE = {
     'K106': ['C105', 'C104'],
     'K107': ['C106', 'C105'],
 
+    # Return to the prediction in a full Linux investigation. Learners
+    # coming from outside the models can still start the real lab directly.
+    'L105': ['K101', 'K107'],
+    'L106': ['K102'],
+    'L117': ['K103'],
+    'L122': ['K104'],
+    'L120': ['K105'],
+    'L132': ['K106'],
+
     # Array parameters, wide sums, comparator callbacks and links to links.
     'A101': ['C103'],
     'A103': ['C106'],

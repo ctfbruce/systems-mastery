@@ -33,6 +33,10 @@ def tasks():
                         difficulty=('Foundation','Intermediate','Advanced')[level])
             if not sv:
                 task['examples'] = lesson['cases'][:1]
+            if code.startswith('K'):
+                # The Linux skill describes what this models. Only the C
+                # hook is needed to run the model in the introductory path.
+                task['requires'] = [unit['after']]
             yield task
 
 
@@ -40,7 +44,7 @@ def tasks():
 def index():
     """Public navigation only. Never include solutions, private vectors or hints."""
     from training import CATALOGUE
-    from catalogue import freeze
+    from catalogue import freeze, TOPICS
     by_unit, links, definitions = {}, {}, {}
     for code, unit in sequence():
         by_unit[code]=dict(id=code, topic=unit['topic'], title=unit['title'],
@@ -50,6 +54,11 @@ def index():
             continue
         key = t['id']
         definitions[freeze(t)[0]] = key
+        if t['unit'].startswith('K'):
+            # Earlier models inherited the Linux skill prerequisites. A
+            # metadata-only correction must not orphan a saved model.
+            prior = dict(t, requires=TOPICS[t['skill'][:4]]['requires'])
+            definitions[freeze(prior)[0]] = key
         by_unit[t['unit']]['lessons'].append({k:t[k] for k in
                                               ('id','title','skill','project','minutes')})
         topic = links.setdefault(t['stepTopic'],dict(guided=key,guidedSkills={}))
@@ -76,5 +85,8 @@ def progress(db):
 
 def outline(course):
     import hdl_runner
+    from progression import checks, PRACTICE
+    # Keep the handoff separate from the versioned exercise definition.
+    units = [dict(u, advice=PRACTICE.get(u['id']), check=checks().get(u['id'])) for u in index()[0]]
     with course.db() as db:
-        return dict(units=index()[0], progress=progress(db), simulator=hdl_runner.available())
+        return dict(units=units, progress=progress(db), simulator=hdl_runner.available())

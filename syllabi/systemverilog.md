@@ -98,7 +98,7 @@ You will run a loop on a processor you wired and keep a pipeline correct through
 **Goal** Turn an English interface rule into a monitor and find the shortest trace that breaks it.
 
 - **Mutual exclusion** — Raise an alarm when two clients get the same port. → Neither idle nor a single grant triggers the alarm.
-- **Conditional checks** — Guard a grant check with a request assumption and expose a separate coverage bit. → A silent checker and a checker that actually watched a grant are distinguishable.
+- **Conditional checks** — Check the grant whenever exactly one request bit is set. → The coverage bit stays high for a valid request even when a missing grant triggers the alarm.
 - **One edge later** — Save the previous request and check for a reply one tick later. → A reply arriving only on the request edge misses the deadline.
 - **Reset cancels a promise** — Clear a pending obligation when reset arrives. → Reset wins even when a reply is overdue or a new request is present.
 - **Held payload** — Compare a stalled offer with the following offer. → A changed byte on the accepting edge or a withdrawn valid signal is caught.

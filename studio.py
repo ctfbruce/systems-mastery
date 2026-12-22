@@ -72,8 +72,11 @@ def begin(course,p):
             # Opening a step twice must resume the same versioned copy, even
             # when the two tabs open concurrently. A retry is always explicit.
             if p.get('resume'):
-                previous=db.execute("SELECT id FROM drafts WHERE definition=? ORDER BY id DESC LIMIT 1",
-                                    (key,)).fetchone()
+                import guided
+                definitions = [k for k, ex in guided.index()[2].items() if ex == task['id']]
+                marks = ','.join('?' for _ in definitions)
+                previous=db.execute(f"SELECT id FROM drafts WHERE definition IN ({marks}) ORDER BY id DESC LIMIT 1",
+                                    definitions).fetchone()
                 if previous:
                     return dict(id=previous[0])
             timer=None
