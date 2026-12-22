@@ -67,7 +67,9 @@ def assess(task,source,stdin=None):
         from skill_checks import tokens
         literal=task.get('literal',False)
         return dict(ok=tokens(source,literal)==tokens(task['solution'],literal), error='')
-    if task.get('prelude'):
+    # Keep an empty editor empty so the grader gives the same useful first
+    # diagnostic even when the supplied interface is hundreds of lines long.
+    if task.get('prelude') and source.strip():
         source=task['prelude']+'\n#line 1 "solution.c"\n'+source
     if kind=='experiment':
         return methodology(task,source)
@@ -87,7 +89,8 @@ def assess(task,source,stdin=None):
         cases.extend(x for x in generated(gen) if x[1] not in known)
     result=grader.grade(source,cases,harness,
                         reducer=(lambda case:reduced(gen,case)) if gen else missteps.reducer(task),
-                        environment=task.get('environment'),files=task.get('files'))
+                        environment=task.get('environment'),files=task.get('files'),
+                        measure=task.get('skill','').startswith('A'))
     if 'isolated' in result['error'] or 'could not start' in result['error'] or 'Another check' in result['error']:
         result['unavailable']=True
     return result

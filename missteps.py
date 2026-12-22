@@ -126,7 +126,7 @@ def observe(db,task,result):
     if task['kind']!='code' or result['ok'] or not result.get('results'):
         return
     c=result['results'][-1]
-    if c.get('ok') or not c.get('reason','').startswith('Output mismatch'):
+    if c.get('ok') or c.get('hidden') or not c.get('reason','').startswith('Output mismatch'):
         return
     f=family(task['id'],c)
     if f:

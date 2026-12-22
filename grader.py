@@ -8,6 +8,7 @@ local and single-user, outside the trust boundary of a public judge.
 """
 
 from pathlib import Path
+import re
 import signal
 import subprocess
 import tempfile
@@ -24,7 +25,7 @@ _ENV = {"PATH": "/usr/bin", "LC_ALL": "C", "HOME": "/tmp", "TMPDIR": "/tmp"}
 _SLOT = threading.BoundedSemaphore(1)
 
 
-def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
+def _command(work: Path, compile_stage: bool, environment='gcc', *, measure=False) -> list[str]:
     # No Python preexec_fn here. The app can be serving other threads.
     bwrap, limits, cc = _TOOLCHAIN
     args = [
@@ -44,11 +45,15 @@ def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
             cc, "-std=c17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
             "-fdiagnostics-color=never", "-fmax-errors=5", "solution.c", "-o", "exercise",
         ]
-        if environment=='threads':
+        if environment in ('threads','event-stream'):
             target.insert(1,'-pthread')
-        if environment=='dp':
+        if environment=='event-stream':
+            target += ['stream_workers.c','-Wl,--wrap=pthread_create,--wrap=pthread_join']
+        if measure:
+            target.append('run_metrics.c')
+        if environment in ('dp','dp-work'):
             target.insert(1,'-finstrument-functions')
-        if environment=='work-budget':
+        if environment in ('work-budget','dp-work'):
             target.insert(1,'-fsanitize-coverage=trace-pc')
         cpu, memory, output, processes = "3:4", 384 * _MIB, 4 * _MIB, 16
     else:
@@ -62,7 +67,7 @@ def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
         cpu, memory, output, processes = "1:2", 128 * _MIB, _MAX_OUTPUT, 0
         if environment=='scratch':
             args+=['--size',str(4*_MIB),'--tmpfs','/tmp']
-        if environment=='threads':
+        if environment in ('threads','event-stream'):
             processes=6
 
     return args + [
@@ -72,13 +77,14 @@ def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
     ]
 
 
-def _run(cmd: list[str], stdin: str, timeout: float) -> tuple[int | None, bytes, bytes]:
+def _run(cmd: list[str], stdin: str | bytes, timeout: float) -> tuple[int | None, bytes, bytes]:
     # Regular files let RLIMIT_FSIZE stop output floods. A captured pipe would
     # let communicate() allocate until the host ran out of memory.
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         try:
             result = subprocess.run(
-                cmd, env=_ENV, input=stdin.encode(), stdout=out, stderr=err,
+                cmd, env=_ENV, input=stdin.encode() if isinstance(stdin,str) else stdin, stdout=out, stderr=err,
+                pipesize=4096 if isinstance(stdin,bytes) else -1,
                 timeout=timeout, start_new_session=True, check=False,
             )
             status = result.returncode
@@ -120,9 +126,9 @@ def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | N
     return ""
 
 
-def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "", *, reducer=None, environment='gcc', files=None) -> dict:
+def grade(source: str, cases: list[tuple[str, str, str]], harness: str = "", *, reducer=None, environment='gcc', files=None, measure=False) -> dict:
     """Return a JSON-ready report for (label, input, expected output) cases."""
-    return _suite(source, cases, harness, reducer=reducer, environment=environment, files=files)
+    return _suite(source, cases, harness, reducer=reducer, environment=environment, files=files, measure=measure)
 
 
 def experiment(source: str, stdin: str, harness: str = "", *, environment='gcc', files=None) -> dict:
@@ -133,7 +139,51 @@ def experiment(source: str, stdin: str, harness: str = "", *, environment='gcc',
                 error=result["error"] or sample.get("reason", ""))
 
 
-def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc', files=None):
+def _sample(report, err, environment):
+    """Stderr is untrusted. Parse fixed-width numeric diagnostics, never use them as proof."""
+    match = re.search(rb'\nSM_PERF (\d{1,12}) (\d{1,9})\n\Z', err)
+    if not match:
+        return err
+    err = err[:match.start()]
+    nanos, kib = map(int, match.groups())
+    meter = report.setdefault('metrics', dict(cases=0, elapsedNs=0, peakKiB=0))
+    meter['cases'] += 1
+    meter['elapsedNs'] += nanos
+    meter['peakKiB'] = max(meter['peakKiB'], kib)
+    if environment in ('work-budget','dp-work'):
+        work = re.search(rb'Work used (\d{1,12}) / (\d{1,12}) block visits\.\n\Z', err)
+        if work:
+            visits, ceiling = map(int, work.groups())
+            meter.update(work=max(meter.get('work',0),visits), limit=ceiling)
+    return err
+
+
+def _event_result(data, status, out, err, expected):
+    """Check the actual wire bytes, status and transcript, including a partial final record."""
+    counts = re.search(rb'\nSM_WORKERS (\d{1,10}) (\d{1,10})\n\Z', err)
+    if counts:
+        err = err[:counts.start()]
+    want_status = 2 if len(data) % 9 else 0
+    reason = _failure(0 if status==want_status else status, out, err, expected, exact=True)
+    if status in (0, 2) and status!=want_status:
+        reason = f'Expected exit {want_status} after {len(data)} bytes. Got {status}.'
+    elif reason.startswith('Output mismatch'):
+        # Late differences can be far beyond the bounded output preview.
+        from itertools import zip_longest
+        lines = zip_longest(expected.encode().splitlines(True), out.splitlines(True))
+        row, (want, got) = next((i,pair) for i,pair in enumerate(lines) if pair[0]!=pair[1])
+        chunk = data[9*row:9*(row+1)].hex(' ')
+        reason = (f'Output mismatch at position {row}, bytes [{chunk}]. '
+                  f'Expected {want!r}, got {got[:96] if got else got!r}.')
+    elif not reason and expected is not None:
+        started, joined = map(int, counts.groups()) if counts else (0, 0)
+        if started<2 or joined!=started:
+            reason = (f'Observed {started} successful pthread_create and {joined} pthread_join calls. '
+                      'Start both workers and join every worker before returning from main.')
+    return reason, err
+
+
+def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc', files=None, measure=False):
     report = dict(ok=False, passed=0, total=len(cases), results=[], error="", diagnostics="")
     if not cases:
         report["error"] = "This exercise has no checks configured."
@@ -164,7 +214,11 @@ def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc'
                 (work/name).write_text(body,encoding='utf8')
             text = source + ('\n#line 1 "grader.c"\n' + harness if harness else "")
             (work / "solution.c").write_text(text, encoding="utf-8")
-            status, out, err = _run(_command(work, True, environment), "", 6)
+            if measure:
+                (work/'run_metrics.c').write_bytes((Path(__file__).parent/'labs/run_metrics.c').read_bytes())
+            if environment=='event-stream':
+                (work/'stream_workers.c').write_bytes((Path(__file__).parent/'labs/stream_workers.c').read_bytes())
+            status, out, err = _run(_command(work, True, environment, measure=measure), "", 6)
             report["diagnostics"] = _text(err or out, _DIAGNOSTICS)
             if status is None:
                 report["error"] = "Compilation exceeded six seconds."
@@ -184,12 +238,23 @@ def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc'
                 if remaining <= 0:
                     report["error"] = "The test suite exceeded its 12-second budget."
                     return report
-                status, out, err = _run(command, stdin, min(remaining, 2))
+                try:
+                    data = bytes.fromhex(stdin) if environment=='event-stream' else stdin
+                except ValueError:
+                    report['error']='Enter pairs of hexadecimal digits, with optional spaces between bytes.'
+                    return report
+                status, out, err = _run(command, data, min(remaining, 2))
+                if measure:
+                    err = _sample(report, err, environment)
                 if status and err.startswith((b"bwrap:", b"limit:")):
                     report["diagnostics"] = _text(err, _DIAGNOSTICS)
                     report["error"] = "Cannot start the isolated test program."
                     return report
-                reason = _failure(status, out, err, expected if compare else None)
+                want = expected if compare else None
+                if environment=='event-stream':
+                    reason, err = _event_result(data, status, out, err, want)
+                else:
+                    reason = _failure(status, out, err, want)
                 if not compare and err:
                     report["diagnostics"] = _text(err, _DIAGNOSTICS)
                 report["results"].append(dict(

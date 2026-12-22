@@ -8,7 +8,7 @@ import random
 CHECKS = Path(__file__).parent / "lectures/algorithms/checks"
 
 
-def work_limited(task, limit, advice):
+def work_limited(task, limit, advice, *, calls=False):
     """Count GCC basic-block entries in submitted functions, including helpers.
 
     Only trusted drivers are wrapped. Each case gets a fresh process. Exclude
@@ -48,8 +48,26 @@ int main(void) {{
     note = (f'Each input allows {limit:,} block visits. GCC counts each time your code '
             'enters a group of statements, including repeated loop iterations. '
             'Run a custom input to see the count. Explain the time and space bounds separately.')
-    return dict(task, privateChecks=True, environment='work-budget', harness=driver,
+    if calls:
+        driver = driver.replace('no_sanitize_coverage))', 'no_sanitize_coverage, no_instrument_function))')
+    return dict(task, privateChecks=True, environment='dp-work' if calls else 'work-budget', harness=driver,
                 prompt=task['prompt'] + '\n\n' + note)
+
+
+def measured_checks(t):
+    """Keep the old drivers intact in saved drafts. Only new attempts get stricter limits."""
+    if t['id'] in ('first-slot', 'last-slot'):
+        # The harness becomes an ordinary function in the instrumented program.
+        driver = t['harness'].rstrip().removesuffix('}') + 'return 0;}'
+        task = dict(t, version=3, harness=driver, prompt=t['prompt'].replace(' Checks verify results only.', ''))
+        return work_limited(task,112,'Use each comparison to rule out a range, including on a miss.')
+    if t['id'] in ('step-count','stride-count'):
+        driver = (CHECKS/'call_budget.c').read_text().replace(
+            'no_instrument_function))', 'no_instrument_function, no_sanitize_coverage))')
+        return work_limited(dict(t,version=3,harness=driver),1024,
+                            'Count different landings. Reuse an earlier count instead of listing every route.',
+                            calls=True)
+    return t
 
 
 def ledger():
