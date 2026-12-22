@@ -4,7 +4,7 @@ from textwrap import indent
 
 def _variation(skill, title, minutes, prompt, signature, stub, answer, driver,
                cases, hints, explain, *, source=None, helpers='', level='Intermediate',
-               environment='gcc'):
+               environment='gcc', version=1):
     key = skill[:4].lower()
     source = source or 'build-' + key
 
@@ -15,13 +15,73 @@ def _variation(skill, title, minutes, prompt, signature, stub, answer, driver,
     prompt += f'\n\nDefine this function. The driver supplies `main`.\n\n```c\n{signature};\n```'
     # Run and Grade use the same driver. Keep the first case reproducible in Run.
     cases = [(name, data, expected + '\n') for name, data, expected in cases]
-    return dict(id='changed-' + key, transferFrom=source, requires=[source],
+    return dict(id='changed-' + key, transferFrom=source, requires=[source], version=version,
                 kind='code', type='Variation', difficulty=level, minutes=minutes,
                 skill=skill, evidence={skill: ['implementation']}, privateChecks=True,
                 title=title, prompt=prompt, hints=hints, explain=explain,
                 environment=environment, prelude=helpers,
                 starter=function(stub), solution=function(answer), harness='#include <stdio.h>\n' + driver,
                 cases=cases, examples=cases[:1])
+
+
+# The implementation sees ordinary POSIX signatures. Only its calls are
+# instrumented, so opening the fixture and checking the duplicate use libc.
+_RECORD_API = """#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+ssize_t sm_pread(int, void *, size_t, off_t);
+ssize_t sm_read(int, void *, size_t);
+off_t sm_lseek(int, off_t, int);
+#define pread sm_pread
+#define read sm_read
+#define lseek sm_lseek
+"""
+
+
+_RECORD_DRIVER = r"""
+#undef pread
+#undef read
+#undef lseek
+static int sm_other, sm_moved, sm_mode, sm_interrupted;
+static off_t sm_start;
+static size_t sm_delivered;
+
+static void sm_observe(void) {
+    int saved = errno;
+    if (lseek(sm_other, 0, SEEK_CUR) != sm_start) sm_moved = 1;
+    errno = saved;
+}
+
+ssize_t sm_read(int fd, void *buf, size_t count) {
+    ssize_t n = read(fd, buf, count);
+    sm_observe();
+    return n;
+}
+
+off_t sm_lseek(int fd, off_t pos, int origin) {
+    off_t result = lseek(fd, pos, origin);
+    sm_observe();
+    return result;
+}
+
+ssize_t sm_pread(int fd, void *buf, size_t count, off_t at) {
+    if (count && sm_mode == 1 && !sm_interrupted) {
+        sm_interrupted = 1;
+        errno = EINTR;
+        return -1;
+    }
+    if (count && sm_mode == 2 && sm_delivered >= 2) {
+        errno = EIO;
+        return -1;
+    }
+    if (sm_mode == 1 && count > 2) count = 2;
+    if (sm_mode == 2 && count > 2 - sm_delivered) count = 2 - sm_delivered;
+    ssize_t n = pread(fd, buf, count, at);
+    if (n > 0) sm_delivered += (size_t)n;
+    return n;
+}
+"""
 
 
 def tasks():
@@ -440,11 +500,13 @@ int main(void) {
         source='lab-l103', helpers='struct mode { int owner, member, user, group, other; };\n')
 
     yield _variation('L106.3', 'Read an exact record without moving a shared cursor', 22,
-        """A log reader shares an open file description with another reader. Implement `inspect_record` to read exactly want bytes starting at absolute offset at using positional I/O. Leave both readers’ positions untouched and keep fd open. The regular file is stable during the call.
+        """A log reader shares an open file description with another reader. Implement `inspect_record` to read exactly want bytes starting at absolute offset at using `pread`. Keep fd open. The other reader can observe the shared cursor after each `read` or `lseek`, so even a temporary change is a mistake. The regular file is stable during the call.
 
 Return 1 and copy only those bytes to out on success. If EOF arrives before the whole record, return 0 with all output bytes unchanged. Return −1 on an I/O error or negative offset. Retry EINTR. A zero-length request at a nonnegative offset succeeds even beyond EOF. Preserve out on every failure.
 
-Run takes file length (0–32), shared cursor (0–40), at (−1 to 40), want (0–6), then the file’s decimal bytes. The driver opens a real Linux file in private scratch storage and duplicates the descriptor. Output is the return value, observed position through the duplicate, and six output bytes initially set to 99. Interruptions are not injected.""",
+Run takes file length (0–32), shared cursor (0–40), at (−1 to 40), want (0–6), then the file’s decimal bytes. The driver opens a real Linux file in private scratch storage and duplicates the descriptor. Output is the return value, observed position through the duplicate, and six output bytes initially set to 99.
+
+Optionally append a test mode after the bytes. Mode 0 (the default) uses ordinary reads. Mode 1 interrupts the first nonempty `pread` with EINTR, then returns at most two bytes per call. Mode 2 allows two bytes in total and fails the next nonempty `pread` with EIO. Try `4 1 0 4 10 20 30 40 2`. Which bytes should the caller see?""",
         'int inspect_record(int fd, off_t at, size_t want, unsigned char out[6])',
         '(void)fd; (void)at; (void)want; (void)out;\nreturn 0;',
         """if (at < 0) return -1;
@@ -459,7 +521,7 @@ while (done < want) {
 }
 for (size_t i = 0; i < want; ++i) out[i] = record[i];
 return 1;""",
-        r"""
+        _RECORD_DRIVER + r"""
 int main(void) {
     int size, cursor, at, want;
     unsigned char data[32], out[6] = {99, 99, 99, 99, 99, 99};
@@ -467,11 +529,15 @@ int main(void) {
         size < 0 || size > 32 || want < 0 || want > 6 ||
         cursor < 0 || cursor > 40 || at < -1 || at > 40) return 1;
     for (int i = 0; i < size; ++i) if (scanf("%hhu", &data[i]) != 1) return 1;
+    if (scanf("%d", &sm_mode) == 0 || sm_mode < 0 || sm_mode > 2) return 1;
     int fd = open("/tmp/records", O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0 || write(fd, data, size) != size || lseek(fd, cursor, SEEK_SET) != cursor) return 1;
     int other = dup(fd);
     if (other < 0) return 1;
+    sm_other = other;
+    sm_start = cursor;
     int result = inspect_record(fd, at, (size_t)want, out);
+    if (sm_moved) { puts("Shared cursor moved during the read"); return 0; }
     if (fcntl(fd, F_GETFD) < 0) { puts("Original descriptor closed"); return 0; }
     printf("%d %ld", result, (long)lseek(other, 0, SEEK_CUR));
     for (int i = 0; i < 6; ++i) printf(" %d", out[i]);
@@ -486,12 +552,14 @@ int main(void) {
          ('Beyond EOF', '1 0 20 2 12', '0 0 99 99 99 99 99 99'),
          ('Empty request', '0 4 8 0', '1 4 99 99 99 99 99 99'),
          ('Invalid offset', '1 1 -1 1 12', '-1 1 99 99 99 99 99 99'),
-         ('Invalid even for zero bytes', '0 0 -1 0', '-1 0 99 99 99 99 99 99')],
-        ['A duplicate shares the cursor. Which read accepts a position argument?',
+         ('Invalid even for zero bytes', '0 0 -1 0', '-1 0 99 99 99 99 99 99'),
+         ('Interrupted then short reads', '6 3 1 5 1 2 3 4 5 6 1', '1 3 2 3 4 5 6 99'),
+         ('Error after two bytes', '4 1 0 4 10 20 30 40 2', '-1 1 99 99 99 99 99 99'),
+         ('Short read then EOF', '4 0 1 5 1 2 3 4 1', '0 0 99 99 99 99 99 99')],
+        ['On EINTR retry at the same offset. Advance it only by the positive byte count returned.',
          'Read into temporary storage until every requested byte is present. Only then update out.'],
         'A positional read keeps the other reader’s offset stable. Staging the bytes separately also prevents a short record from leaking into the caller’s output.',
-        source='fd-bookmarks', environment='scratch',
-        helpers='#define _POSIX_C_SOURCE 200809L\n#include <errno.h>\n#include <fcntl.h>\n#include <unistd.h>\n')
+        source='fd-bookmarks', environment='scratch', helpers=_RECORD_API, version=2)
 
     yield _variation('L117.2', 'Account for preemption and unfinished waits', 24,
         """A captured trace tracks individual workers, possibly on different CPUs. At tick zero each worker sleeps. Event 0 wakes a sleeping worker into the ready queue. Event 1 dispatches a ready worker into running state. Event 2 preempts a running worker back to ready. Event 3 blocks a running worker and puts it to sleep. Process equal ticks in the given order.
@@ -541,8 +609,12 @@ int main(void) {
          ('Block while ready', '2 5\n1 3 0\n4 3 3', '-1'),
          ('Preempt a sleeping worker', '1 5\n2 3 2', '-1'),
          ('Dispatch while running', '3 7\n1 2 0\n4 2 1\n7 2 1', '-1'),
+         ('Dispatch before wake', '1 5\n2 3 1', '-1'),
+         ('Block while asleep', '1 5\n2 3 3', '-1'),
+         ('Preempt before dispatch', '2 5\n1 3 0\n4 3 2', '-1'),
+         ('Wake while running', '3 7\n1 2 0\n4 2 1\n7 2 0', '-1'),
          ('Idle trace', '0 0', '0')],
         ['Both wake and preemption start a wait, but they require different previous states.',
          'Keep a state and a start tick per worker. Close any still-ready intervals at end, using a wide total.'],
         'A running worker can start waiting again without a wakeup. Recording the state transition explains each charged interval and reveals impossible traces.',
-        source='lab-7-delay')
+        source='lab-7-delay', version=2)
