@@ -321,6 +321,7 @@ mounts.draft=()=>{
  if(ex.unit)return steps.mount();
  if(ex.lesson){
   const book=ex.lesson,details=$('.lessonChapter'),box=details.querySelector('.chapter');
+  osVisuals.attach($('#lessonTheory h1'),book.topic);
   details.ontoggle=()=>{
    if(!details.open||box.childElementCount)return;
    box.innerHTML=lectureBody(book.body);

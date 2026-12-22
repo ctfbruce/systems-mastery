@@ -162,6 +162,8 @@ const steps=(()=>{
    </div></div></div>`;
  }
  function mount(){
+  const u=findUnit(ex.id);
+  osVisuals.attach($('#lessonTheory h1'),u.id,u.topic);
   setupEditor();
   const e=$('#code');e.readOnly=!!ex.done;
   const changed=e.oninput;

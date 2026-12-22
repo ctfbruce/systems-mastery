@@ -2,11 +2,11 @@
 let library,article,chapter,readPending,readingDirty=false,readTimer,readTick,readSeconds=0;
 const lectureLink=k=>link((library.items[k]?'lecture/':'map/')+k,esc(k),'skillLink');
 pageHandlers.library=async()=>{
- library=await api('library');
+ [library]=await Promise.all([api('library'),osVisuals.load()]);
  const keys=Object.keys(library.items);
  const last=keys.filter(k=>library.items[k].reading).sort((a,b)=>library.items[b].reading.updated.localeCompare(library.items[a].reading.updated));
  return `<div class="shell"><div class="pageHead"><div>${group('Skill map · '+keys.length+' lectures')}<h1>Lecture shelf</h1>
- <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div><div class="actions">${link('map','Skill map '+icon('map'))}</div></div>
+ <p>Stop at a prediction. Test it. Keep the first surprise in your notes.</p></div><div class="actions">${osVisuals.shelf()}${link('map','Skill map '+icon('map'))}</div></div>
  <div class="pilots">${['A119','L106','H116'].filter(k=>library.items[k]).map(k=>`<a class="panel" href="#discover/${k}">${group(k+' · Interactive')}<h3>${esc(library.items[k].title)}</h3><span class="subtle">Try first ${icon('arrow')}</span></a>`).join('')}</div>
  ${last.length?`<div class="rowHeading"><h2>Continue reading</h2></div>${last.slice(0,3).map(k=>libraryRow(k)).join('')}`:''}
  <div class="rowHeading"><h2>All lectures</h2><input type="search" id="findLectures" placeholder="Find a lecture" aria-label="Search lectures"></div>
@@ -71,7 +71,7 @@ function checkBox(q){
  <div role="status"></div></section>`;
 }
 pageHandlers.lecture=async k=>{
- [library,article]=await Promise.all([api('library'),api('lecture/'+k)]);
+ [library,article]=await Promise.all([api('library'),api('lecture/'+k),osVisuals.load(k)]);
  const book=article;
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  const exercise=code.find(t=>t.id===book.intro.build)||code[0];
@@ -149,6 +149,7 @@ mounts.lecture=()=>{
   wireTrace($('.trace'));
  }
  typesetLecture(body);
+ osVisuals.attach(body.querySelector('h1'),article.topic);
  chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2').filter(h=>!h.closest('details'));
  chapter.forEach(h=>h.dataset.key=h.textContent.trim().slice(0,300));
  // Retain bookmarks when a numbered lecture or section gets a clearer title.
