@@ -1,0 +1,178 @@
+/* CPU course and split handout / exercise workspace */
+.cpuOutline{padding-top:15px}
+.cpuBread,.cpuBread>div,.cpuTitle,.cpuTitle>div,.cpuHintBar,.cpuFoot,.cpuFind,.cpuFind label,.cpuJumpTo,.cpuHeading,.cpuTool,.cpuSheetBar,.cpuSheets,.cpuPager,.cpuViews,.cpuMini,.cpuRun,.cpuRef,.cpuResultHead,.cpuTabs,.cpuTabs a{display:flex;align-items:center;gap:12px}
+.cpuBread,.cpuTitle,.cpuFind,.cpuSheetBar,.cpuFoot,.cpuResultHead{justify-content:space-between}
+.cpuBread{font-size:14px;color:var(--grey);margin-bottom:12px}
+.cpuBread>div{gap:19px;flex-wrap:wrap}
+.cpuBread span{padding-left:18px;border-left:1px solid #c7d6d2}
+.cpuIntro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:20px;padding:34px 40px;color:#fff;background:linear-gradient(110deg,#0c3337 45%,transparent),radial-gradient(#5f908655 1px,transparent 1px) 0 0/16px 16px,#0d3b40;border-radius:18px}
+.cpuIntro h1{margin:10px 0;font-size:clamp(28px,3.4vw,43px);text-wrap:balance}
+.cpuIntro h1 span{white-space:nowrap}
+.cpuIntro p{max-width:500px;color:#cee4df}
+.cpuIntro .actions{margin-top:21px;gap:20px}
+.cpuIntro .actions span{font-size:13px;color:#cee4df}
+.cpuIntro .track{background:#36625e;margin-top:6px;height:4px}
+.cpuIntro .track i{background:#8de8bf}
+.cpuPipeline{width:100%;font-family:var(--mono)}
+.cpuFind{margin:26px 0 18px}
+.cpuFind label{border:1px solid #cedcda;border-radius:9px;padding:9px 13px;background:#fff;gap:9px;color:var(--grey)}
+.cpuFind label:focus-within{box-shadow:0 0 0 2px var(--teal)}
+.cpuFind input{padding:0;border:0;background:none;outline:none;width:255px;font-size:14px;color:var(--ink)}
+.cpuContents{display:grid;grid-template-columns:240px minmax(0,1fr);gap:34px;align-items:start}
+.cpuContents aside{position:sticky;top:92px}
+.cpuContents aside p,.cpuTools{font-size:14px;color:var(--grey);margin-top:12px}
+.cpuJump{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.cpuJumpTo{font-size:14px;font-weight:580;padding:10px 5px;color:var(--ink);text-align:left}
+.cpuJumpTo:hover{color:var(--teal)}
+.cpuJumpTo span,.cpuLevel .tile,.cpuHeading small{font:13px var(--mono)}
+.cpuJumpTo span{color:var(--teal)}
+.cpuTool{font-size:14px;gap:6px;color:var(--teal);margin:5px 0}
+.cpuTool.missing{color:#a34929}
+.cpuGroup{scroll-margin-top:112px;overflow:hidden}
+.cpuLevel[hidden],.cpuGroup[hidden],.cpuJumpEditor{display:none}
+.cpuHeading{padding:16px 22px;border-bottom:1px solid var(--line);background:#eef4f2}
+.cpuHeading small{margin-left:auto;white-space:nowrap}
+.cpuLevel small{font:12px/1.45 var(--mono);overflow-wrap:anywhere}
+.cpuLevel .grow{min-width:0;overflow-wrap:anywhere}
+.cpuLevel .tile{font-weight:600}
+.cpuWorkspace{max-width:1800px;margin:auto;padding:10px clamp(16px,2.5vw,40px) 20px}
+.cpuWorkspace .cpuBread{margin-bottom:4px}
+.cpuTitle h1{flex:1;font-size:clamp(20px,2.1vw,28px);overflow-wrap:anywhere}
+.cpuTitle>span{font:600 14px var(--mono);padding:7px 9px;background:var(--mint);border-radius:7px;color:var(--teal)}
+.cpuTitle>div{gap:4px}
+.cpuMini{border:1px solid var(--line);background:white;border-radius:7px;min-width:31px;height:32px;justify-content:center;gap:5px;padding:0 9px;font-size:13px;font-weight:580;color:var(--ink)}
+.cpuMini:not(:disabled):hover,.cpuSheetTab:not([aria-pressed=true]):hover{background:var(--mint);color:var(--teal)}
+.cpuMini:disabled{opacity:.38}
+.cpuHintBar{font-size:13px;line-height:1.4;color:#385455;margin:6px 0 12px;gap:8px}
+.cpuHintBar .subtle{font-size:13px;white-space:nowrap}
+.cpuFoot{font-size:12px;color:var(--grey);margin-top:8px;flex-wrap:wrap}
+.cpuSplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.09fr);gap:18px;height:clamp(500px,calc(100dvh - 233px),1080px)}
+.cpuSplit>.panel{display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0;margin:0;scroll-margin-top:116px}
+.cpuSheetBar{padding:10px 13px;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.cpuSheetBar strong{font-size:14px}
+.cpuSheets{gap:1px;padding:3px;border-radius:8px;background:#edf2f1}
+.cpuSheetTab{border-radius:6px;padding:4px 9px;font-size:13px;font-weight:550}
+.cpuSheetTab[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 3px #10293015}
+.cpuPager,.cpuViews{gap:6px}
+.cpuPager .cpuMini{padding:0 6px}
+.cpuPager [data-action="cpuPrev"] svg{transform:rotate(180deg)}
+.cpuPager span{white-space:nowrap;font:12px var(--mono);margin:0 3px}
+.cpuPaper{flex:1;min-height:0;overflow:auto;position:relative;background:#ebf1f0}
+#cpuPage{display:block;width:100%;height:auto;max-width:none;margin:auto;background:white}
+.cpuPaper.zoomed #cpuPage{width:158%;min-width:680px}
+.cpuText{padding:22px 25px;color:#263e40;line-height:1.62;background:white;overflow-wrap:anywhere}
+.cpuText h1{font-size:25px;margin-bottom:14px}
+.cpuText h2{font-size:20px;margin:20px 0 9px}
+.cpuText p,.cpuText ul{margin:10px 0}
+.cpuText hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+.cpuText table{display:block;overflow:auto;border-collapse:collapse;font-size:14px}
+.cpuText th,.cpuText td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.cpuText a{color:var(--teal);text-decoration:underline}
+.cpuText pre,#cpuTestbench,#cpuOriginal{background:#102930;color:#d7eeea;white-space:pre;overflow:auto;font:13px/1.55 var(--mono)}
+.cpuText pre code{background:none;color:inherit;padding:0;font:inherit}
+.cpuDesk .editor{flex:1 1 auto;min-height:300px;height:auto}
+.cpuDesk .edtop{padding:10px 14px;gap:8px}
+.cpuDesk .file{min-width:0;font-size:13px;overflow-wrap:anywhere}
+.cpuDesk #saved{flex:none}
+.cpuDesk .runbar{gap:9px;padding:12px 15px}
+.cpuDesk .runbar>.cpuRun{width:100%;min-width:0}
+.cpuDesk .runbar button{white-space:nowrap}
+.cpuDesk .runbar .btn,.cpuDesk .runbar .cta{font-size:13px;padding:9px 13px}
+.cpuDesk .feedback{max-height:32%;padding:14px 16px;min-height:59px;flex:none}
+.cpuDesk .feedback pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;padding:11px 14px;font-size:12.5px}
+.cpuRun label{font-size:13px}
+.cpuRun select{font:13px var(--mono);padding:8px 10px;background:#102930;color:white;border:1px solid #507073;border-radius:6px;flex:1;min-width:0}
+.cpuRef{margin-right:auto;gap:5px;flex-wrap:wrap;cursor:pointer}
+.cpuRef input{accent-color:#7be3bf;cursor:pointer;width:15px;height:15px;margin:0 3px 0 0}
+.cpuRef span{color:#a6c4c2;font-size:12px}
+.cpuRef:has(:checked),.cpuRef:has(:checked) span{color:#ffca9b}
+.cpuTabs{background:#0a2229;gap:1px;overflow:auto;flex:none}
+.cpuTabs a{font:13px var(--mono);color:#b4d0cf;padding:11px 15px;gap:5px;border-top:3px solid transparent}
+.cpuTabs a[aria-current]{border-color:#91e7c2;background:#16373e;color:white}
+.cpuTabs a:hover{background:#25454b}
+.cpuResultHead{gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.cpuResultHead .good,.cpuResultHead .bad{margin:0}
+.cpuResultHead .subtle{font-size:13px;padding:0}
+.cpuGuide{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px 20px;font-size:14px;align-items:start}
+.cpuGuide code{max-width:200px;white-space:normal;overflow-wrap:anywhere}
+#cpuHistory small{display:block}
+#cpuHistory pre{overflow-wrap:anywhere}
+dialog:has(#cpuTestbench,#cpuOriginal){width:min(920px,95vw)}
+.cpuSpinner{display:block;flex:none;width:17px;height:17px;border:2px solid #c8dfda;border-top-color:var(--teal);border-radius:50%;animation:cpuSpin 1s linear infinite}
+@keyframes cpuSpin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.cpuSpinner{animation:none}}
+@media(max-width:1130px){
+ .cpuDesk .runbar>.cpuRun{gap:6px}
+ .cpuRun label{font-size:12px}
+ .cpuDesk .runbar .btn,.cpuDesk .runbar .cta{padding:9px}
+ .cpuRef span{font-size:11px}
+}
+@media(max-width:940px){
+ .cpuSplit{display:flex;flex-direction:column;height:auto}
+ .cpuSplit #cpuSheet{height:65dvh;min-height:385px}
+ .cpuSplit .cpuDesk{height:auto;max-height:none}
+ .cpuDesk .editor{height:clamp(450px,68dvh,680px);flex:none}
+ .cpuDesk .feedback{max-height:45dvh}
+ .cpuJumpEditor{display:inline-flex;margin-left:auto}
+ .cpuFoot{justify-content:flex-start}
+ .cpuContents{grid-template-columns:190px minmax(0,1fr);gap:24px}
+ .cpuIntro{padding:25px}
+ .cpuBread>div{gap:13px}
+}
+@media(max-width:720px){
+ .cpuOutline{padding-top:10px}
+ .cpuIntro{display:block;padding:21px}
+ .cpuIntro p{font-size:14px}
+ .cpuPipeline{display:none}
+ .cpuIntro .actions{gap:12px}
+ .cpuIntro .cta{font-size:14px;padding:10px 12px}
+ .cpuFind{flex-wrap:wrap;gap:10px;margin-top:17px}
+ .cpuFind label,.cpuFind input{min-width:0;width:100%}
+ .cpuContents{display:block}
+ .cpuContents aside{position:static;margin-bottom:14px}
+ .cpuContents aside p{font-size:13px}
+ .cpuJump{display:flex;gap:6px;overflow:auto;padding:0 0 8px;border:none}
+ .cpuJumpTo{white-space:nowrap;font-size:13px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:white}
+ .cpuHeading{padding:12px;gap:8px}
+ .cpuHeading h3{font-size:16px}
+ .cpuWorkspace{padding:9px 10px 22px}
+ .cpuWorkspace .cpuBread{gap:7px;flex-wrap:wrap}
+ .cpuWorkspace .cpuBread .subtle{font-size:12px;gap:4px}
+ .cpuWorkspace .cpuBread>div{gap:10px}
+ .cpuWorkspace .cpuBread span,.cpuWorkspace .cpuBread a[target=_blank] svg{display:none}
+ .cpuTitle{gap:6px}
+ .cpuTitle h1{font-size:19px}
+ .cpuTitle .cpuMini{padding:0 5px}
+ .cpuHintBar{font-size:12px;margin:7px 0 10px;gap:7px}
+ .cpuHintBar>.subtle{font-size:12px}
+ .cpuHintBar>svg{display:none}
+ .cpuSheetBar{padding:8px;gap:5px}
+ .cpuPager,.cpuViews{gap:4px}
+ .cpuMini,.cpuSheetTab{font-size:12px;padding:5px 7px}
+ .cpuText{padding:18px;font-size:15px}
+ .cpuDesk .edtop{flex-wrap:wrap;gap:6px;padding:9px}
+ .cpuDesk .file{font-size:12px}
+ .cpuDesk .edbutton{padding:4px;font-size:12px}
+ .cpuDesk .runbar{padding:9px}
+ .cpuRun{flex-wrap:wrap}
+ .cpuRun label[for=cpuCases]{display:none}
+ .cpuRef{gap:4px;min-width:0}
+ .cpuDesk .runbar .cpuRun .btn,.cpuDesk .runbar .cpuRun .cta{padding:8px 10px}
+ .cpuGuide{display:block}
+ .cpuGuide>div{margin:6px 0 14px}
+ .cpuFoot{font-size:11px}
+}
+@media(max-width:435px){
+ .cpuWorkspace .cpuBread [data-action=cpuHistory] svg,.cpuWorkspace .cpuBread .subtle>svg,.cpuRun .edbutton svg,.cpuRun .cta svg{display:none}
+ .cpuWorkspace .cpuBread>div{gap:9px}
+ .cpuSheetBar strong{display:none}
+ .cpuSheetBar .cpuSheets{width:100%}
+ .cpuSheets button{flex:1}
+ .cpuDesk .edtop .file{width:100%}
+ .cpuDesk .edtop #saved{margin-left:0;margin-right:auto}
+ .cpuRun .cpuRef{flex:1 1 100%}
+ .cpuDesk .runbar>.cpuRun{justify-content:space-between}
+ .cpuRun select{font-size:12px;padding:9px 5px}
+ .cpuFoot>span{width:100%}
+ .cpuFoot .subtle{margin-left:0}
+}
