@@ -99,7 +99,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    <section class="cpuIntro">
     <div class="cpuLead"><div class="meta">${icon('chip',19)}CPU course<i></i>${parts.length} chapters<i></i>${total} levels</div>
     <h1>Build a <span>64-bit RISC-V</span> CPU</h1>
-    <p>Start with NAND gates. Build a pipelined core, boot Linux and bring up a multicore system. Write and test each design here.</p>
+    <p>Build from NAND gates to a multicore processor. Read handouts, edit designs and run quick checks here. Linux boots and some advanced checks run outside the app.</p>
     <div class="actions"><a id="cpuStart" class="cta" href="#cpu/${esc(course.resume)}">${n===total?'Revisit':start?'Start':'Resume'} level ${num(l.id)} ${icon('arrow')}</a>${book()}</div></div>
     ${diagram()}
    </section>
@@ -123,13 +123,40 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     </section>`).join('')}</div>
    </div></div>`;
  }
+ // A case can occur in both a helper and the combined design. Keep the
+ // normal level link unless the search names a single destination.
+ function searchTarget(level,words){
+  const exact=value=>words.includes(value.toLowerCase());
+  const files=level.files.filter(f=>(f.id!==level.id&&exact(f.id))||exact(name(f)));
+  const hits=(files.length?files:level.files).flatMap(f=>
+   f.cases.filter(c=>exact(c.id)).map(c=>({f,c})));
+  if(hits.length===1){
+   const {f,c}=hits[0];
+   return {href:'#'+route(f.id)+(c.full?'':'/'+c.id),
+           label:f.id+' · '+c.id+(c.full?' · Full check outside the app':' · Quick case')};
+  }
+  if(files.length===1){
+   const f=files[0];
+   return {href:'#'+route(f.id),label:f.id+' · '+name(f)};
+  }
+ }
  function mountOutline(){
   const search=$('#cpuSearch');
-  const terms=course.levels.map(l=>[l.id,num(l.id),'level '+l.id,l.group,l.title,...l.files.flatMap(f=>[f.id,f.title,name(f),...f.cases.map(c=>c.id)])].join(' ').toLowerCase());
+  const rows=$$('.cpuLevel').map((a,i)=>{
+   const level=course.levels[i],detail=a.querySelector('small');
+   const terms=[level.id,num(level.id),'level',level.group,level.title,
+     ...level.files.flatMap(f=>[f.id,f.title,name(f),...f.cases.map(c=>c.id)])].join(' ').toLowerCase();
+   return {a,detail,level,terms,href:a.getAttribute('href'),label:detail.textContent};
+  });
   search.oninput=()=>{
    const query=search.value.trim().toLowerCase();
    const words=query.split(/\s+/);
-   $$('.cpuLevel').forEach((a,i)=>a.hidden=!words.every(word=>terms[i].includes(word)));
+   for(const row of rows){
+    row.a.hidden=!words.every(word=>row.terms.includes(word));
+    const hit=query&&!row.a.hidden&&searchTarget(row.level,words);
+    row.a.setAttribute('href',hit?hit.href:row.href);
+    row.detail.textContent=hit?hit.label:row.label;
+   }
    $$('.cpuGroup').forEach((g,i)=>g.hidden=query?!g.querySelector('.cpuLevel:not([hidden])'):i!==selectedChapter);
    $$('.cpuJumpTo').forEach((b,i)=>b.setAttribute('aria-pressed',String(!query&&i===selectedChapter)));
    $$('.cpuContinue').forEach(b=>b.hidden=!!query);
@@ -274,7 +301,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  function showGuide(){
   const {level,file}=view;
   const deps=[...file.depends,...(file.unit_deps.length?file.unit_deps:level.deps).map(String)];
-  show('Using the handout',`<p>Use the controls here for the commands printed in the PDF. No terminal is needed for quick checks. Edits save to this profile, leaving the course files unchanged.</p>
+  show('Using the handout',`<p>Read the handout as text or PDF and run quick checks with local tools. Some advanced checks need external software or boot images. Edits stay in this profile. Use <b>Files → Download file</b> to take each edit to an external build.</p>
    <div class="cpuGuide">
     <code>--setup</code><div>The server finds the local tools.${tools()}</div>
     <code>${esc(file.id)} --case …</code><div>Pick a quick case and select <b>Run case</b> (Ctrl+Enter).</div>
@@ -316,7 +343,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     <div>${book()}${button('cpuGuide','How to run','subtle')}${button('cpuHistory',icon('history',16)+' History','subtle')}</div></div>
    <div class="cpuTitle"><span>${num(level.id)}</span><h1>${esc(level.title)}</h1>
     <div>${jump(prev,'Previous')}${jump(next,'Next')}</div></div>
-   <div class="cpuHintBar">${icon('terminal',16)}<span>No terminal needed. Use <b>Run case</b> for <code>--case</code> in the handout. <b>Check level</b> runs the quick suite.</span>
+   <div class="cpuHintBar">${icon('terminal',16)}<span>Use <b>Run case</b> for <code>--case</code> in the handout. <b>Check level</b> runs the quick suite. Some advanced checks need external tools.</span>
      ${button('jump','Editor ↓','subtle cpuJumpEditor')}</div>
    <div class="cpuSplit">
     <section id="cpuSheet" class="panel" aria-label="Theory">${sheet()}</section>

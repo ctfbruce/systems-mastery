@@ -129,6 +129,39 @@ let browser,p;
  }
  await p.fill('#cpuSearch','missing-lesson-pattern');
  await p.waitForSelector('#cpuEmpty');
+ // A level can begin on a helper even when the case belongs to Main.
+ const find=async(q,id,href)=>{
+  await p.fill('#cpuSearch',q);
+  const row=p.locator('.cpuLevel[data-level="'+id+'"]');
+  await row.waitFor();
+  assert.equal(await row.getAttribute('href'),'#cpu/'+href,q);
+  return row;
+ };
+ const queue=await find('HOLD-RETIRE',40,'40/hold-retire');
+ assert.match(await queue.innerText(),/hold-retire/);
+ await queue.click();await current('40');
+ assert.equal(await p.inputValue('#cpuCases'),'hold-retire');
+ await act('cpuRead/order');
+ assert.equal(await p.locator('.cpuOrder a').count(),22);
+ assert.equal(await p.locator('.cpuOrder a[href="#cpu/40.issue"] + a').getAttribute('href'),
+              '#cpu/40/hold-retire');
+ await p.locator('.cpuBread a[href="#cpu"]').click();
+ await p.waitForSelector('#cpuSearch');
+ await find('40.issue',40,'40.issue');
+ await find('merge_code.sv',40,'40.merge');
+ await find('level 40 turnover',40,'40.issue/turnover');
+ await find('',40,'40.slots');
+ assert.match(await queue.innerText(),/quick checks/);
+ // A repeated case name alone cannot distinguish the part from Main.
+ await find('packet_layout',17,'17.addressing');
+ await find('17.parcels packet_layout',17,'17.parcels/packet_layout');
+ const external=await find('cold-boots',54,'54');
+ assert.match(await external.innerText(),/outside the app/);
+ const helper=await find('turnover',40,'40.issue/turnover');
+ await helper.click();await current('40.issue');
+ assert.equal(await p.inputValue('#cpuCases'),'turnover');
+ await p.locator('.cpuBread a[href="#cpu"]').click();
+ await p.waitForSelector('#cpuSearch');
  await p.fill('#cpuSearch','NAND');
  const start=p.locator('.cpuLevel[data-level="1"]');
  await start.waitFor();
@@ -212,6 +245,11 @@ let browser,p;
  await p.reload();await current('17.addressing');
  assert.equal(await p.inputValue('#code'),part);
  await fit();
+ // Clearing search must restore the saved file, even when it is not the opener.
+ await go('cpu');await p.waitForSelector('#cpuSearch');
+ await find('stack_code.sv',17,'17.stack');
+ await find('',17,'17');
+ assert.equal(await p.getAttribute('#cpuStart','href'),'#cpu/17');
  for(const id of ['44.ways','49.context','54']){
   await go('cpu/'+id);await current(id);
   const file=await cpu('/file/'+id);
