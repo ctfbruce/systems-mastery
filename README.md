@@ -28,21 +28,21 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 Open the [Skill map](http://127.0.0.1:8731/#map). An outlined star marks the skill for your next recommended lesson. Choose **Next lesson** to open its explanation, editor and grader. Select the starred skill to see the topic and related exercises. You can explore any discipline at any time.
 
-The **352 core lessons** include 224 guided and supported exercises, 34 independent builds and 94 Linux, hardware and algorithms labs. The **[CPU course](http://127.0.0.1:8731/#cpu)** has its own entry in the main navigation, a sixth path on the map and separate progress for its 54 levels. The [curriculum recheck](docs/audits/recheck/README.md) explains what a pass demonstrates in each discipline.
+The **394 core lessons** include 246 programming, circuit and kernel exercises, 34 independent builds and 114 Linux, hardware and algorithms labs. The **[CPU course](http://127.0.0.1:8731/#cpu)** has its own entry in the main navigation, a sixth path on the map and separate progress for its 54 levels. The [curriculum recheck](docs/audits/recheck/README.md) explains what a pass demonstrates in each discipline.
 
 ![A star marks the next recommended skill](map/preview.png)
 
 ## Learn by doing
 
-Start with small edits, write a larger piece of a program or circuit and combine the pieces in a supported mini-project. Each of the 23 C and 11 SystemVerilog units then asks you to build from a specification. The C editor starts empty. A circuit starts with its public ports. Kernel labs finish with a working model. Earlier lessons you skipped stay unchecked.
+Change a value in the first C exercise, then [write a function from scratch](http://127.0.0.1:8731/#steps/step-c101-2). By the fifth exercise you write a complete program with input and output. **Insert declarations** copies the public interface into an empty file. You supply the implementation. Each of the 23 C and 11 SystemVerilog units leads to an independent build. Earlier lessons you skip stay unchecked.
 
-Seven days after a build passes, [Review](http://127.0.0.1:8731/#review) offers a different problem. Open it blind and solve it without hints for evidence that you can use the skill in a new situation. You can test, debug and resume the same attempt. Previewing the problem early or revealing help makes it practice.
+Seven days after a build or a Linux, hardware or algorithms chapter check passes, [Review](http://127.0.0.1:8731/#review) offers a different problem. Open it blind and solve it without hints for evidence that you can use the skill in a new situation. You can test, debug and resume the same attempt. Previewing the problem early or revealing help makes it practice.
 
 | Route | Practice steps including mini-projects | Independent builds | What you build |
 |---|---:|---:|---|
-| [C programming](http://127.0.0.1:8731/#steps/c) | 123 | 23 | Count runnable tasks. Progress through byte buffers, memory ownership, POSIX I/O, threads and a live ledger. |
+| [C programming](http://127.0.0.1:8731/#steps/c) | 140 | 23 | Count runnable tasks. Progress through byte buffers, memory ownership, POSIX I/O, threads and a live ledger. |
 | [Kernel labs](http://127.0.0.1:8731/#steps/kernel) | 35 | 0 | Implement a syscall dispatcher, shared file offsets, a scheduler, a frame allocator, a two-level page walk, device completions and an ELF segment loader. |
-| [SystemVerilog](http://127.0.0.1:8731/#steps/sv) | 66 | 11 | Connect a wire, build an ALU, timer, UART and FIFO, run instructions on a small processor, handle pipeline stalls and check a branch predictor. |
+| [SystemVerilog](http://127.0.0.1:8731/#steps/sv) | 71 | 11 | Connect a wire, build an ALU, timer, UART and FIFO, run instructions on a small processor, handle pipeline stalls and check a branch predictor. |
 
 The C outline interleaves the seven kernel labs with the first six C units. The table counts them separately. They model kernel decisions in ordinary C and require neither root privileges nor a guest kernel. Try [waking two tasks with one slot left](http://127.0.0.1:8731/#steps/step-c101-6) using **Try input**. Then [identify a system call](http://127.0.0.1:8731/#steps/step-k101-1) and [build the dispatcher](http://127.0.0.1:8731/#steps/step-k101-5).
 
@@ -50,9 +50,13 @@ In [the first circuit](http://127.0.0.1:8731/#steps/step-s101-1), use **Try sign
 
 ## Go beyond the guided steps
 
-In [C123](http://127.0.0.1:8731/#lecture/C123), first check the ledger, then [write both workers](http://127.0.0.1:8731/#steps/build-c123) and coordinate a shared slot. The grader supplies decoding and thread creation. It checks the ledger, ordered delivery, partial records, draining and cancellation with the producer waiting for input or room. For the larger chapter project, write the entire program including I/O, [compare it with a sequential reference](lectures/c/check_pipeline.py) and measure latency under load. Explain who owns each record and why shutdown cannot leave a worker waiting indefinitely.
+In [C123](http://127.0.0.1:8731/#lecture/C123), first check the ledger, then [write both workers](http://127.0.0.1:8731/#steps/build-c123) and coordinate a shared slot. The grader supplies decoding and thread creation. It checks the ledger, ordered delivery, partial records, draining and cancellation with the producer waiting for input or room. Next, [write the complete binary event processor](http://127.0.0.1:8731/#steps/bridge-c123-stream) including `main`, decoding, both workers and joins. The grader checks the transcript and exit status against the [chapter oracle](lectures/c/check_pipeline.py) and observes thread starts and joins. Measure latency under load separately. Explain who owns each record and why shutdown cannot leave a worker waiting indefinitely.
 
-The [SystemVerilog syllabus](syllabi/systemverilog.md) covers register-transfer level (RTL) design and introductory verification. [S111](http://127.0.0.1:8731/#lecture/S111) uses a reference model, a scoreboard and coverage to catch a faulty predictor. A passing simulation checks the supplied inputs and timing points. Advanced verification methodologies, formal proofs, synthesis and timing closure require separate work.
+In [SystemVerilog](syllabi/systemverilog.md), each independent build keeps the preceding project's ports and changes its behavior. [Rebalance a parity circuit](http://127.0.0.1:8731/#steps/bridge-s107-parity) to meet a modeled timing budget, then [write the stimulus and checker](http://127.0.0.1:8731/#steps/bridge-s111-testbench) for a bank of 12 devices. You need Icarus Verilog. Timing is estimated from the synthesized circuit under stated assumptions. Physical timing closure and formal proof require separate tools.
+
+The 94 Linux, hardware and algorithms chapters each include an optional prediction with feedback on every choice. For example, [work through four graph problems](http://127.0.0.1:8731/#lesson/bridge-a115-fares) or [diagnose a failed boot from a log](http://127.0.0.1:8731/#lesson/bridge-l113-boot-log). The 20 additional labs appear where difficulty rises.
+
+[Six timed coding rounds](http://127.0.0.1:8731/#practice/rounds) start from a blank C file. Two change the requirements partway through. Successful algorithm runs report local test time and peak process memory, plus a comparison with earlier passes when available. Selected exercises enforce work limits. Keep a separate argument for correctness and complexity.
 
 ## Build a 64-bit RISC-V CPU
 
@@ -80,7 +84,7 @@ All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](
 
 Open [Skill checks in Practice](http://127.0.0.1:8731/#practice/skills) or choose **Skill checks** in a lecture. The Practice mode menu also lets you filter by **Direct checks** or **Partial checks**. Try [packing two fields in C](http://127.0.0.1:8731/#studio/skill-c104-masks-and-shifts), [identifying hard links in Bash](http://127.0.0.1:8731/#studio/skill-l102-identify-an-object) or [tracing overflow](http://127.0.0.1:8731/#studio/skill-h101-overflow). You can save a draft, retry, and open the worked answer after an attempt.
 
-All **874 skills** have at least one automatically scored activity. Compiled C exercises assess implementation on **118 of 175 C skills**, up from 68. Each of the 66 SystemVerilog skills has its own simulation. The separate [bank of 632 individual checks](skill_checks/) still covers the skills that originally had only open practice. Of those, **153** grade a bounded result directly. The other **479** carry a **Partial check** label. For example, reconstructing a sequence of dropped packets tests the accounting step. Finding where packets disappeared on a live system still needs an experiment. After passing, choose **Try the full syllabus task** for the original practical work.
+All **874 skills** have at least one automatically scored activity. Compiled C exercises assess implementation on **120 of 175 C skills**, up from 68. Each of the 66 SystemVerilog skills has its own simulation. The separate [bank of 632 individual checks](skill_checks/) still covers the skills that originally had only open practice. Of those, **153** grade a bounded result directly. The other **479** carry a **Partial check** label. For example, reconstructing a sequence of dropped packets tests the accounting step. Finding where packets disappeared on a live system still needs an experiment. After passing, choose **Try the full syllabus task** for the original practical work.
 
 | Subject | C programs | Bash scripts | Typed answers | Case questions | Direct | Partial | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -193,7 +197,8 @@ node tests/traces.cjs
 node tests/crash.cjs
 SM_ALL_LECTURES=1 node tests/platform.cjs
 SM_ALL_STEPS=1 node tests/steps.cjs
-node tests/progression.cjs
+SM_ALL_LESSONS=1 node tests/progression.cjs
+node tests/depth.cjs
 node tests/cpu.cjs
 node tests/pathways.cjs
 python3 -B map/build.py
