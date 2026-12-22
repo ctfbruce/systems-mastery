@@ -111,7 +111,7 @@ async function render(){
   }else if(page==='map'){
    window.lectureIndex=(await api('library')).items;
    const target=/^(?:review|overview|[CHLAS](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
-   html=`<div class="mapLinks">${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
+   html=`<div class="mapLinks">${courseTree.treeLink(/^[ACSHL]\d{3}/.test(target)?target.slice(0,4):'') }${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
   }else if(page==='review')html=reviewPage();
   else if(page==='history'){
    data.reflections=await api('reflections');

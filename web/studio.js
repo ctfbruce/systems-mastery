@@ -134,7 +134,7 @@ function drillFeedback(t){
  return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
- ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('practice','Back to practice','subtle')}</div>`:''}`;
+ ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${courseTree.treeLink('','Next on the course tree')}${link('practice','Back to practice','subtle')}</div>`:''}`;
 }
 function drillHelp(){
  if(ex.placement)return placementHelp(ex);

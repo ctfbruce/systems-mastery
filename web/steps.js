@@ -37,6 +37,18 @@ const steps=(()=>{
  }
  function hero(key=activeKey(),overview=false){
   const list=part(key).flatMap(u=>u.lessons),l=resume(list),unit=findUnit(l.id);
+  const last=latest(all),path=data.plan.path,focus=path.next;
+  // Honour an active editor or a track the learner has deliberately jumped to.
+  // At a completed level on the main path, hand off to the next discipline.
+  if(!overview&&focus&&last&&!progress[last.id].open&&path.numbers[findUnit(last.id).id]<focus.number&&
+     focus.route!=='steps/'+l.id){
+   return `<section class="hero scene5 courseHero"><div class="heroCopy">
+    <div class="meta"><span>Course tree · Level ${num(focus.number)}</span><i></i>${focus.id}</div>
+    <h1>${esc(focus.lesson||focus.title)}</h1><p>${esc(focus.why)}</p>
+    <div class="courseActions">${link(focus.route,'Continue '+icon('arrow'),'cta')}
+    ${link('path/'+focus.id,'See why this comes next','subtle')}</div></div></section>
+    <div class="courseSwitch">${trackLinks('')}${go(l,'Stay on '+label[key]+' '+icon('right',15),'subtle')}</div>`;
+  }
   const started=!!latest(list),done=count(list),complete=done===list.length;
   const heading=complete?'Every project passed':l.title;
   const caption=complete?'Rebuild a project from a blank file or choose a new challenge in Practice.':
@@ -50,12 +62,12 @@ const steps=(()=>{
       ${!complete?`<span>${icon('clock',16)} ${l.minutes} min</span>`:''}
       ${!overview?link('steps/'+key,'All steps','subtle'):''}</div>
    </div></section>
-   ${!overview?`<div class="courseSwitch">${trackLinks(key)}${link('steps/kernel','Jump to kernel labs '+icon('right',15),'subtle')}</div>`:''}`;
+   ${!overview?`<div class="courseSwitch">${trackLinks(key)}<div class="actions">${courseTree.today()}${link('steps/kernel','Jump to kernel labs '+icon('right',15),'subtle')}</div></div>`:''}`;
  }
  function strip(){
   const key=activeKey(),l=resume(part(key).flatMap(u=>u.lessons));
   return `<div class="panel courseStrip"><span class="tile">${icon('code')}</span><div class="grow">${label[key]} · ${esc(l.title)}
-    <small>${l.minutes} min · A guided coding step</small></div>${go(l,'Open step '+icon('arrow'))}${link('steps','All paths','subtle')}</div>`;
+    <small>${l.minutes} min · A guided coding step</small></div>${go(l,'Open step '+icon('arrow'))}${courseTree.today()}${link('steps','All paths','subtle')}</div>`;
  }
  function lessonRows(u,current){
   return u.lessons.map((l,i)=>go(l,`<span class="tile">${passed(l)?icon('check'):l.project?icon('flag'):num(i+1)}</span>
@@ -71,7 +83,7 @@ const steps=(()=>{
    <div class="between pathTitle"><div>${group('Guided practice')}<h1>Learn by doing</h1></div>${trackLinks(onlyKernel?'':key)}</div>
    ${onlyKernel?'':hero(key,true)}
    <div class="rowHeading"><h2>${onlyKernel?'Kernel labs':key==='c'?'C programming & kernel labs':'SystemVerilog'}</h2>
-    ${key==='c'?link('steps/'+(onlyKernel?'c':'kernel'),onlyKernel?'See the full C path':'Show only kernel labs','subtle'):''}</div>
+    ${courseTree.treeLink()}${key==='c'?link('steps/'+(onlyKernel?'c':'kernel'),onlyKernel?'See the full C path':'Show only kernel labs','subtle'):''}</div>
    ${onlyKernel?`<p class="muted">Each lab models one kernel decision in ordinary C. Start after the suggested C unit, or jump straight in.</p>
     <div class="panel courseStrip"><span class="tile">${icon('layers')}</span>
      <div class="grow">Linux &amp; kernel internals<small>37 lectures · Trace real system calls, investigate scheduling delays and debug a guest kernel.</small></div>
@@ -81,7 +93,7 @@ const steps=(()=>{
     const done=count(u.lessons),here=u.lessons.includes(current);
     return `<details class="panel courseUnit ${kernel(u)?'kernelUnit':''}" ${here?'open':''}>
       <summary><span class="unitIcon">${icon(done===u.lessons.length?'check':kernel(u)?'layers':key==='sv'?'wave':'terminal',21)}</span>
-       <div class="grow"><small>${kernel(u)?'Kernel lab · After '+u.after:u.id}</small>${esc(u.title)}</div>
+       <div class="grow"><small>Level ${num(data.plan.path.numbers[u.id])} · ${kernel(u)?'Kernel lab · After '+u.after:u.id}</small>${esc(u.title)}</div>
        <span class="unitCount">${done} / ${u.lessons.length}${ribbon(100*done/u.lessons.length)}</span>${icon('right',16)}</summary>
       <div class="unitCopy">${inline(u.intro)} ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}</div>
       ${lessonRows(u,current.id)}</details>`;
@@ -132,6 +144,7 @@ const steps=(()=>{
     <div id="stepHelp">${support()}</div>
     <div class="stepExtras">${contract()}</div>
     <div class="actions stepLinks">
+      ${courseTree.position(u.id)}
       ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}
       ${link('map/'+ex.skill,'Map · '+ex.skill,'subtle')}
       ${!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
@@ -202,6 +215,9 @@ const steps=(()=>{
   const last=r.results?.at(-1),u=findUnit(ex.id);
   const checks=r.total===1?'1 check passed':r.passed+' / '+r.total+(sv()?' samples':' checks')+' passed';
   const actions=next=>{
+   if(ex.handoff&&ex.handoff.route!=='steps/'+next?.id)
+    return link(ex.handoff.route,'Next · '+esc(ex.handoff.id)+' '+icon('arrow'),'primary')+
+     `<span class="nextTitle">${esc(ex.handoff.title)}</span>${next?go(next,'Stay on '+label[track(u)],'subtle'):''}`;
    if(!next)return link('steps/'+track(u),'See your finished path '+icon('arrow'),'primary');
    const v=findUnit(next.id);
    return go(next,(v===u?'Next step':kernel(v)?'Start kernel lab':'Next unit')+' '+icon('arrow'),'primary')+
@@ -218,7 +234,10 @@ const steps=(()=>{
     ${last&&!sv()?result(r.results[0].label+' · Your output',r.results[0].actual):''}
     <div class="stepTakeaway">${md(ex.explain)}</div>
     <div class="actions nextAction">${actions(next)}</div>
-    ${ex.project?`<div class="actions">${link('lecture/'+u.topic,'Go deeper in '+u.topic,'subtle')}${link('practice/'+u.topic,'Find a fresh problem','subtle')}</div>`:''}
+    ${ex.project?`${u.advice?`<details><summary>Test your understanding</summary>${md(u.advice)}</details>`:''}
+     <div class="actions">${courseTree.treeLink(u.id,'Review this level')}
+     ${u.id[0]==='C'?link('studio/'+u.check,'Chapter check','subtle'):''}
+     ${link('lecture/'+u.topic,'Go deeper in '+u.topic,'subtle')}${link('practice/'+u.topic,'Find a fresh problem','subtle')}</div>`:''}
     ${details}`;
   }
   if(r.error)return `<div class="bad">${icon('terminal')} ${esc(r.error)}</div>
@@ -240,6 +259,11 @@ const steps=(()=>{
     beginFocus();
     if(ex.done){
      progress[ex.id]={copy:ex.draft,passed:true};
+     if(ex.project&&data.plan.path.next?.id===ex.unit){
+      const plan=await api('plan');
+      ex.handoff=plan.path.next;
+      data.plan=plan;
+     }
      app.innerHTML=lesson();mount();
     }else{
      $('#output').innerHTML=output();

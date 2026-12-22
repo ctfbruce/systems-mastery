@@ -1,0 +1,134 @@
+.courseTree .pageHead{margin:4px 0 24px}
+.courseTree .pageHead h1{margin:0 0 6px}
+.courseTree .pageHead p span{margin:0 5px}
+.courseTree p{color:#4b6366;line-height:1.54}
+.treeSearch{position:relative;width:min(320px,100%);z-index:3}
+.treeSearch label{display:flex;align-items:center;gap:12px;border:1px solid #d1dddb;background:white;color:var(--grey);border-radius:10px;padding:0 14px}
+.treeSearch input{width:100%;outline:none;border:0;background:none;min-width:0;font-size:15px;padding:11px 0}
+.treeSearch label:focus-within{box-shadow:0 0 0 2px var(--teal)}
+.searchLevels{padding:7px;position:absolute;right:0;top:calc(100% + 6px);width:min(420px,90vw);box-shadow:0 7px 40px #1534331a;max-height:55vh;overflow:auto}
+.pathBody{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.pathBody aside{min-width:0}
+.pathCard{background:var(--deep);border-radius:15px;color:white;padding:23px 24px}
+.pathCard h3{font-size:22px;line-height:1.24;margin:11px 0 6px;text-wrap:balance}
+.pathCard p{font-size:14px;color:#ccdfdc}
+.pathCard .meta{color:#91e1c9;font-size:11px}
+.pathCard .actions{margin:17px 0 0;gap:17px}
+.pathCard .subtle{color:#cef1e7}
+.pathCard .cta{padding:11px 16px}
+.stageList{margin-top:16px;padding:7px}
+.stageList h3{padding:11px 10px 12px}
+.stageJump{display:flex;align-items:center;padding:11px 10px;gap:12px;line-height:1.35;border-radius:9px;color:#4b6164}
+.stageJump span,.stageJump small,.treeOrder,.pathParent,.pathState{font:500 12px/1.45 var(--mono)}
+.stageJump b{flex:1;font-size:14px;font-weight:540}
+.stageJump span{width:16px;color:var(--grey)}
+.stageJump[aria-current]{background:#e3f4ec;color:#075d50}
+.stageJump[aria-current] b{font-weight:680}
+.stageJump[aria-current] span,.stageJump[aria-current] small{color:inherit}
+.stageJump:hover,.goalLeaf:hover{background:var(--soft)}
+.stageSelect{display:none}
+.stageBoard{padding:26px 30px;min-width:0}
+.stageHead,.stageArrows,.stageEnd,.treeLevel>summary,.pathBranch>summary,.pathParents,.goalLeaf,.goalTree summary,.goalOrder,.courseSwitch>.actions{display:flex;align-items:center;gap:12px}
+.stageHead{justify-content:space-between;align-items:start;border-bottom:1px solid var(--line);padding-bottom:20px}
+.stageBoard h2{font-size:clamp(22px,2.1vw,30px);margin:6px 0;line-height:1.24;text-wrap:balance}
+.stageHead p{font-size:15px}
+.stageArrows{gap:7px}
+.stageArrows .btn{padding:9px}
+.stageArrows .btn span{position:absolute;clip-path:inset(50%)}
+.branchLines{padding:3px 0 5px}
+.pathGroup{margin-left:12px;padding:22px 0 0 24px;border-left:2px solid #cddfdb;position:relative}
+.pathGroup:last-child{border-color:transparent}
+.pathGroup:last-child:before{content:'';position:absolute;left:-2px;top:0;height:36px;width:2px;background:#cddfdb}
+.pathGroup>p{margin:0 0 12px;font-size:15px}
+.pathGroup:after{content:'';position:absolute;top:28px;left:-7px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px white;border:2px solid #76a69d}
+.pathGroup:has(.treeNext):after{background:#16a181;border-color:var(--teal)}
+.treeLevel{position:relative;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.treeLevel>summary,.pathBranch>summary{list-style:none;color:var(--ink)}
+.treeLevel>summary::-webkit-details-marker,.pathBranch>summary::-webkit-details-marker{display:none}
+.treeLevel>summary{padding:13px 15px;border-radius:10px;font-weight:520;line-height:1.38}
+.treeLevel>summary:hover{background:#f6faf8}
+.treeLevel>summary strong{flex:1;letter-spacing:-.015em;font-weight:590;overflow-wrap:anywhere}
+.treeLevel>summary>svg:last-child,.pathBranch>summary>svg:last-child{color:var(--grey)}
+.treeLevel[open]>summary>svg:last-child,.pathBranch[open]>summary>svg:last-child{transform:rotate(90deg)}
+.treeLevel[open]>summary{margin-bottom:0}
+.treeOrder{width:24px;color:#526a6b;text-align:center;font-size:13px}
+.pathBadge{display:inline-flex;justify-content:center;align-items:center;color:#006957;background:#e4f5ee;font:600 12px/1.3 var(--mono);letter-spacing:.025em;border-radius:5px;min-width:52px;padding:4px 7px}
+.subjectK{color:#934714;background:#fff0df}
+.subjectH{color:#714995;background:#f2eafb}
+.subjectL{color:#185989;background:#e5f2ff}
+.subjectS{color:#95345c;background:#fbe8f1}
+.subjectA{color:#71601b;background:#faf2cc}
+.subjectP{color:#1d5361;background:#e3f3f4}
+.treeNext{border-color:#68b7a4;background:#f3fcf8}
+.treeNext .treeOrder,.treeDone .treeOrder{color:var(--teal);font-weight:bold}
+.pathState{font:550 12px/1.3 "Ubuntu Sans","Segoe UI",sans-serif;color:var(--teal)}
+.treeNext .pathState{border-radius:15px;background:#126955;color:white;padding:4px 9px}
+.treeExtra{padding:0 20px 16px 52px;font-size:14px}
+.treeExtra .actions{margin:12px 0 2px;gap:8px 18px}
+.treeExtra .primary{padding:9px 14px}
+.treeExtra .pathLesson{font-size:14px}
+.pathParents,.goalOrder{flex-wrap:wrap;gap:6px}
+.pathParents{margin-top:12px;color:var(--grey);font-size:13px}
+.pathParents .subtle{font-size:13px;margin-left:4px;gap:3px}
+.pathParent{display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border:1px solid #d4dfdc;border-radius:6px;background:#fff;color:var(--teal)}
+.pathParent:hover{background:#e6f4ee}
+.treeTask{border-top:1px solid #d9e6e2;padding-top:11px;margin-top:14px}
+.treeTask p,.treeInfo p{font-size:14px;line-height:1.6;margin-bottom:6px}
+.treeTask code{overflow-wrap:anywhere}
+.treeInfo{margin:14px 10px;font-size:14px}
+.pathBranch>summary{font-size:15px;color:#205967;gap:8px}
+.pathBranch>summary small{margin-left:auto}
+.stageEnd{flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.stageEnd>a:last-child{margin-left:auto;text-align:right}
+.goalBoard h2,.goalBoard h3{margin-top:21px}
+.goalBoard>p{font-size:15px;margin:6px 0}
+.goalOrder{margin-top:12px}
+.goalLeaf,.goalTree summary{padding:8px;line-height:1.3;font-size:14px;overflow-wrap:anywhere}
+.goalTree small{font-size:12px;margin-left:auto}
+.goalTree,.goalTree ul{list-style:none;padding:0;margin:0}
+.goalTree ul{border-left:1px solid #b0cec7;margin-left:10px;padding-left:15px}
+.goalTree ul ul ul ul ul ul{margin-left:0;padding-left:0;border:0}
+.goalTree ul ul ul ul ul ul>li:before{display:none}
+.goalTree li{position:relative}
+.goalTree ul>li:before{content:'';position:absolute;border-top:1px solid #b0cec7;width:15px;top:20px;left:-15px}
+.goalTree details>summary{margin-bottom:0}
+.goalTree summary:before{content:'+';font:600 16px var(--mono)}
+.goalTree details[open]>summary:before{content:'−'}
+.goalTree details>.subtle{font-size:13px;margin:0 0 8px 30px}
+.courseSwitch>.actions{gap:8px 24px;margin:0;justify-content:center}
+.mapLinks{justify-content:space-between;gap:10px}
+@media(max-width:1020px){.pathBody{grid-template-columns:245px minmax(0,1fr);gap:14px}.pathCard,.stageBoard{padding:18px}.courseSwitch{flex-wrap:wrap}.stageJump{gap:7px}}
+@media(max-width:830px){
+ .pathBody{display:block}
+ .stageList{display:none}
+ .stageSelect{display:block;color:var(--grey);font-size:13px;margin:14px 0}
+ .stageSelect select{display:block;width:100%;max-width:100%;margin-top:4px;border-radius:8px;background:#fff;border:1px solid var(--line);color:var(--ink);padding:8px;font-size:15px}
+ .treeInfo{margin:13px 0}.courseSwitch{justify-content:center}.courseSwitch>.actions{flex-wrap:wrap}
+ .goalTree ul{padding-left:7px;margin-left:3px}
+ .goalTree ul>li:before{left:-7px;width:7px}
+}
+@media(max-width:720px){
+ .courseTree .pageHead{gap:16px;margin:7px 0 15px}
+ .courseTree .pageHead p{font-size:14px}
+ .treeSearch,.searchLevels{width:100%}
+ .pathCard{position:relative}
+ .pathCard h3{font-size:19px}
+ .pathCard .meta{font-size:10.5px}
+ .pathCard .actions{margin-top:12px}
+ .stageHead{display:block;padding-bottom:14px}
+ .stageArrows{display:none}
+ .pathGroup{margin-left:3px;padding-left:14px}
+ .pathGroup>p,.stageHead p,.pathBranch>summary{font-size:14px}
+ .stageBoard{padding:16px}
+ .treeLevel>summary{display:grid;grid-template-columns:22px 1fr auto auto;gap:5px;font-size:14px;padding:10px 11px}
+ .treeLevel>summary strong{grid-row:2;grid-column:1/-1}
+ .treeLevel>summary>svg:last-child{grid-column:4;grid-row:1}
+ .treeLevel>summary .pathBadge{justify-self:start}
+ .treeExtra{padding:0 12px 12px}.treeExtra .actions{gap:5px 14px}
+ .treeExtra .actions a,.courseSwitch>.actions .subtle{font-size:13px}
+ .goalTree summary,.goalLeaf{gap:6px;padding:9px 3px;flex-wrap:wrap}
+ .goalTree summary span:nth-child(3),.goalLeaf span:nth-child(2){min-width:100px;flex:1}
+ .goalTree .subtle{margin-left:12px}
+ .mapLinks .subtle{font-size:13px}
+}
+@media(max-width:405px){.courseSwitch>.actions{gap:4px 10px}.courseSwitch>.actions .subtle{font-size:12px}.courseTree .pageHead p span{display:block;height:0;overflow:hidden}}
