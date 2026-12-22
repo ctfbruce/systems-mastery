@@ -12,7 +12,7 @@ def _ports(direction, ports):
 
 
 def _step(skill, title, explain, prompt, hints, takeaway, inputs, outputs, rows,
-          body, edits, *, seq=False, hold=True, helper=''):
+          body, edits, *, seq=False, hold=True, helper='', version=1, parameter_checks=None):
     """Keep the runnable scaffold and worked circuit together, with explicit edit sites."""
     pins = ([('clk', 1)] if seq else []) + inputs
     ports = [*_ports('input', pins), *_ports('output', outputs)]
@@ -23,9 +23,12 @@ def _step(skill, title, explain, prompt, hints, takeaway, inputs, outputs, rows,
         if starter.count(old) != 1:
             raise ValueError(f'{skill} · ambiguous edit to {old!r}')
         starter = starter.replace(old, replacement)
-    return dict(skill=skill, title=title, explain=explain, prompt=prompt, hints=hints,
-                takeaway=takeaway, inputs=inputs, outputs=outputs, rows=list(rows),
+    step = dict(skill=skill, title=title, explain=explain, prompt=prompt, hints=hints,
+                takeaway=takeaway, inputs=inputs, outputs=outputs, rows=list(rows), version=version,
                 seq=seq, hold=seq and hold, starter=starter, solution=solution)
+    if parameter_checks:
+        step['parameterChecks'] = parameter_checks
+    return step
 
 
 # S106 · Keep the history the promise actually needs.
@@ -195,9 +198,22 @@ def _monitors():
     ]
 
 
-# S107 · Exercise two instances whenever the width is part of the contract.
+# S107 · Exercise both the visible pair and independently sized instances.
 def _prefixes(x, width, test):
     return sum(test(x & (2 ** n - 1), n) << (n - 1) for n in range(1, width + 1))
+
+
+def _increment_check(width):
+    size = 1 << width
+    if width <= 9:
+        values = range(size)
+    else:
+        # Exercise every carry length and every walking one at a wider width.
+        values = sorted({(1 << i) - 1 for i in range(width + 1)}
+                        | {1 << i for i in range(width)} | {size - 2})
+    return dict(module='increment', width=width, inputs=[('x', width)],
+                outputs=[('y', width), ('carry', 1)],
+                rows=[(x, (x + 1) % size, (x + 1) // size) for x in values])
 
 
 def _wiring():
@@ -290,9 +306,11 @@ def _wiring():
         _step('S107.6', 'Build a reusable incrementer',
               'Use one design for a three-bit counter and a six-bit counter. A sum bit flips '
               'when a carry enters. A carry leaves only when both incoming bits are one.',
-              'Build a parameterised incrementer from generated cells. For a and b return the low bits of '
-              'the input plus one in ya and yb, and each carry in ca and cb. Predict both pairs when a=7 '
-              'and b=7.',
+              'Build `increment` with parameter `W`, W-bit input `x`, W-bit output `y` and one-bit output '
+              '`carry`. Use generated cells to add one. Put the low W bits in `y` and overflow in `carry`.\n\n'
+              'In `dut` connect `a` to a 3-bit instance driving `ya` and `ca`, and `b` to a 6-bit instance '
+              'driving `yb` and `cb`. Predict both results for `7 7`. The checker also instantiates '
+              '`increment` directly at widths 1, 5, 9 and 17.',
               ['First recover the carry chain. Then use the incoming carry for the sum in each cell.',
                'XOR makes the sum, AND makes the next carry. The carry beyond the final bit is c[W].'],
               '7 wraps to 0 in three bits and advances to 8 in six. An instance chooses a width at elaboration.',
@@ -319,7 +337,7 @@ def _wiring():
                   assign carry = c[W];
               endmodule
 
-              """)
+              """, version=2, parameter_checks=[_increment_check(w) for w in (1, 5, 9, 17)])
     ]
 
 
@@ -530,23 +548,62 @@ def _arithmetic_rows():
     yield 1, _word(0, 1, 0, 7), 1, 0
 
 
-def _loop_rows():
-    # Independent instruction-by-instruction predictions from the intended loop.
-    for limit in (3, 1, 5, 17, 31):
-        yield 1, limit, 0, 0, 0, 0
-        yield 0, limit, 2, limit, 0, 0
-        total = 0
-        for i in reversed(range(1, limit+1)):
-            total += i
-            yield 0, limit, 4, i, total, 0
-            yield 0, limit, 6, i-1, total, 0
-            yield 0, limit, 2 if i > 1 else 8, i-1, total, 0
-        for _ in range(3):
-            yield 0, limit, 8, 0, total, 1
-    yield 1, 4, 0, 0, 0, 0
-    yield 0, 4, 2, 4, 0, 0
-    yield 0, 4, 4, 4, 4, 0
-    yield 1, 4, 0, 0, 0, 0
+def _program_rows(program):
+    """Fetch using the reference PC. Compare the learner's PC at every edge."""
+    regs = [0] * 8
+    pc = 0
+    yield 1, _word(0, 1, 0, 7), 0, 0, 0, 0  # Reset wins over a write.
+    for _ in range(128):
+        op, d, s, imm = program[pc // 2]
+        if op not in (0, 1, 4, 5) or not -32 <= imm <= 31:
+            raise ValueError('Unsupported S109 instruction.')
+        inst = _word(op, d, s, imm)
+        if op == 5:
+            # Changing inst after HALT must leave both visible registers alone.
+            for word in (inst, _word(0, 1, 0, 7), _word(0, 2, 0, -1)):
+                yield 0, word, pc, regs[1], regs[2], 1
+            return
+        pc += 2
+        if op == 4:
+            if regs[d]:
+                pc += 2 * imm
+        elif d:
+            addend = imm if op == 0 else regs[d]
+            regs[d] = (regs[s] + addend) % 2**32
+        pc %= 2**16
+        yield 0, inst, pc, regs[1], regs[2], 0
+    raise ValueError('S109 test program did not halt.')
+
+
+def _cpu_rows():
+    # The lecture's loop, followed by a different instruction at the same PC.
+    halt = (5, 0, 0, 0)
+    loop = [(1, 2, 1, 0), (0, 1, 1, -1), (4, 1, 0, -3), halt]
+    yield from _program_rows([(0, 1, 0, 3), *loop])
+    yield from _program_rows([(0, 1, 0, 3), (0, 2, 1, -32), (1, 2, 2, 15),
+                              (0, 0, 2, 7), (4, 0, 2, 1), (0, 1, 0, 31), halt])
+    # Forward skip, countdown in r6, addition through r7 and a read of r0.
+    yield from _program_rows([(0, 6, 0, 4), (4, 6, 0, 1), halt, (0, 7, 0, -1),
+                              (1, 1, 7, 0), (0, 6, 6, -1), (4, 6, 7, -3),
+                              (0, 2, 1, 4), (5, 1, 2, -4)])
+    # Both displacement extremes. Branch on a negative register from word 1
+    # to 33 and from word 34 to 3. Read back r0 after an attempted ADD to it.
+    yield from _program_rows([(0, 3, 0, -1), (4, 3, 0, 31), halt, (0, 2, 1, 1),
+                              (1, 0, 2, 0), (0, 1, 0, 1), *([halt] * 27),
+                              (0, 1, 0, 31), (4, 3, 0, -32)])
+    # Read every register into the visible pair, including directly after
+    # reset. Double in place and vary ignored fields as well as operands.
+    reads = [(0, 1, i, 0) for i in range(3, 8)]
+    yield from _program_rows([*reads, *((0, i, 0, i) for i in range(8)),
+                              *((1, i, i, -7) for i in range(8)),
+                              *((1, 2, i, 9) for i in range(8)), *reads, halt])
+    for limit in (1, 5, 17, 31):
+        yield from _program_rows([(0, 1, 0, limit), *loop])
+    # Interrupt a live program before the decrement. Restart with HALT at PC 0.
+    yield 1, 0, 0, 0, 0, 0
+    yield 0, _word(0, 1, 0, 4), 2, 4, 0, 0
+    yield 0, _word(1, 2, 1, 0), 4, 4, 4, 0
+    yield from _program_rows([halt])
 
 
 _FIELDS = """
@@ -643,29 +700,24 @@ def _processor():
               assign next_pc = pc + 16'd2 + (take ? (disp << 1) : 0);
               """, [('(disp << 1)', 'disp')]),
         _step('S109.6', 'Run a program to HALT',
-              'The ROM loads r1 with limit (1 through 31), adds r1 into r2, decrements r1 '
-              'and branches back to the add while r1 is nonzero. At byte 8, HALT freezes the machine.',
-              'Reset clears all state. Execute one ROM word per edge. At byte 0 load counter with limit '
-              '(1–31), at 2 add counter to total, at 4 decrement counter, at 6 jump to 2 if counter is '
-              'nonzero. Otherwise advance by two. At 8 raise halted and freeze. Predict the first three '
-              'PCs for limit 3.',
-              ['Trace byte addresses 0, 2, 4, 6. At 6 the counter has already been decremented.',
-               'The taken target is pc+2 plus twice imm. Use low 16 bits. The HALT case is separate.'],
-              'With limit 3, r2 visits 3, 5 and 6. The register trace and the sequence of PCs both matter.',
-              [('rst', 1), ('limit', 5)], [('pc', 16), ('counter', 32), ('total', 32), ('halted', 1)],
-              _loop_rows(),
-              """
-    logic [15:0] inst;
-    always_comb begin
-        case (pc)
-            0: inst = {4'd0, 3'd1, 3'd0, 1'b0, limit};
-            2: inst = 16'h1440; // ADD r2,r1
-            4: inst = 16'h027f; // ADDI r1,r1,-1
-            6: inst = 16'h423d; // BNZ r1,-3
-            default: inst = 16'h5000; // HALT
-        endcase
-    end
-              """ + _FIELDS + """
+              'A separate program memory supplies `inst` before each rising edge. At byte 2 one '
+              'program adds r1 into r2. Another writes r1−32 into r2. Decode the word on the pins '
+              'to choose the action. The checker compares your next PC after every instruction.',
+              'Execute one word per rising edge. Read `op, d, s, imm` as 4, 3, 3 and 6 bits, high '
+              'first. Sign-extend `imm`. Op 0 writes `r[s]+imm` to r[d]. Op 1 writes `r[d]+r[s]` '
+              'to r[d]. Keep 32 bits. Ignore writes to r0 and unused fields.\n\n'
+              'Advance `pc` by 2 bytes. For op 4 add twice `imm` to that next address if r[d] is '
+              'nonzero. Keep 16 bits. Op 5 sets `halted` and holds the current PC and registers '
+              'until reset. Synchronous `rst` overrides everything and clears all eight registers, '
+              '`pc` and `halted`. Show r1 on `counter` and r2 on `total`.',
+              ['Try `1 0`, `0 0x0203` and `0 0x1440` on separate lines. After the ADD, both registers '
+               'read 3. A second ADD should make r2 equal 6.',
+               'The branch tests the register selected by d. At PC 6, word `0x423d` goes to 2 if r1 '
+               'is nonzero and 8 otherwise.'],
+              'For the first program r2 visits 3, 5 and 6. A second program begins with the same '
+              'load and then produces −29. The instruction selects the operation at each address.',
+              [('rst', 1), ('inst', 16)], [('pc', 16), ('counter', 32), ('total', 32), ('halted', 1)],
+              _cpu_rows(), _FIELDS + """
     assign counter = regs[1];
     assign total = regs[2];
     wire take = (op == 4) && (regs[d] != 0);
@@ -685,9 +737,9 @@ def _processor():
             end
         end
     end
-              """, [('(regs[d] != 0);', "1'b0; // test the counter"),
+              """, [('(regs[d] != 0);', "1'b0; // test the branch register"),
                     ("take ? target : pc + 16'd2;", "pc + 16'd2; // choose the address"),
-                    ('regs[d] + regs[s];', 'regs[s]; // add the old destination')], seq=True)
+                    ('regs[d] + regs[s];', 'regs[s]; // add the old destination')], seq=True, version=2)
     ]
 
 

@@ -153,7 +153,7 @@ You will run a loop on a processor you wired and keep a pipeline correct through
 - **Register zero** — Write an addressed register and observe the selected register after the edge. → A write to zero disappears and other registers retain their values.
 - **Arithmetic writeback** — Execute immediate and register adds using old operands. → A register can double itself and additions wrap at 32 bits.
 - **Branch in instruction units** — Select the next byte address from a branch test and a signed displacement. → A taken offset of −2 at byte 12 lands at byte 10.
-- **Fetch and retire** — Connect a small instruction ROM, arithmetic, branch and halt. → A countdown loop writes the expected sum and stops at the halt instruction.
+- **Execute a program** — Decode words supplied by an external instruction ROM. → The PC and registers follow several programs through arithmetic, branches and halt.
 
 **Challenge** Trace the PC, counter and running sum after each edge of the loop. Compare the retired instructions with the same arithmetic subset in H103.
 

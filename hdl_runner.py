@@ -102,7 +102,7 @@ def _connections(ports, bus):
         yield f'.{name}({bus}[{offset} +: {width}])'
 
 
-def _bench(top, inputs, outputs, seq, hold, n):
+def _bench(top, inputs, outputs, seq, hold, n, subject='dut'):
     # One row per observation, in port order from the high bit down.
     ports = [*_connections(inputs, 'drive'), *_connections(outputs, 'sense')]
     if seq:
@@ -116,7 +116,7 @@ def _bench(top, inputs, outputs, seq, hold, n):
     reg [{ho}:0] before_edge;
     reg clock;
     integer i, fd;
-    dut design_under_test({', '.join(ports)});
+    {subject} design_under_test({', '.join(ports)});
     initial begin
         $readmemb("/inputs", vectors);
         fd = $fopen("/samples", "w");
@@ -158,10 +158,10 @@ def _stage(tools, work, top, compile_stage):
     return grader._run(command + limits + ['/tool', *args], '', 6 if compile_stage else 4)
 
 
-def _simulate(tools, work, source, inputs, outputs, seq, hold, rows, report):
+def _simulate(tools, work, source, inputs, outputs, seq, hold, rows, report, subject='dut'):
     top = 'bench_' + secrets.token_hex(8)
     (work/'solution.sv').write_text(source + '\n', encoding='utf8')
-    (work/'bench.sv').write_text(_bench(top, inputs, outputs, seq, hold, len(rows)))
+    (work/'bench.sv').write_text(_bench(top, inputs, outputs, seq, hold, len(rows), subject))
     with (work/'inputs').open('w') as f:
         for row in rows:
             bits = ''.join(f'{int(x):0{w}b}' for x, (_, w) in zip(row, inputs))
@@ -266,6 +266,46 @@ def _summarize(inputs, outputs, seq, hold, rows, samples, report, compare):
               expected=_show(outputs, r['expected']), ok=r['ok'], reason=reason))
 
 
+def _parameter_checks(task):
+    """Extra elaborations of combinational helpers, frozen with the exercise."""
+    checks = task.get('parameterChecks', [])
+    if not isinstance(checks, list) or len(checks) > 4:
+        raise ValueError
+    for check in checks:
+        name, width = check['module'], check['width']
+        if (not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name) or
+                type(width) is not int or not 1 <= width <= 32):
+            raise ValueError
+        inputs, outputs, rows = check['inputs'], check['outputs'], check['rows']
+        validate(inputs, outputs, False, rows)
+        yield f'{name} #(.W({width}))', inputs, outputs, rows
+
+
+def _check_helper(tools, source, subject, inputs, outputs, rows):
+    """Return the failing instance's trace and count, or None on success."""
+    report = dict(error='', diagnostics='', ok=False, total=len(rows), passed=0, results=[])
+    with tempfile.TemporaryDirectory(prefix='mastery-sv-') as tmp:
+        samples = _simulate(tools, Path(tmp), source, inputs, outputs, False, False,
+                            rows, report, subject)
+    if not samples:
+        if report.get('unavailable'):
+            return report
+        if report['error'].startswith(('Compilation failed', 'Match the width')):
+            def ports(pins):
+                return ', '.join(f'{name}[{w-1}:0]' if w > 1 else name for name, w in pins)
+            report['error'] = (f'dut passed. Define the helper {subject} with inputs '
+                               f'{ports(inputs)} and outputs {ports(outputs)}.')
+        else:
+            report['error'] = f'Check {subject}. ' + report['error']
+        return report
+    _summarize(inputs, outputs, False, False, rows, samples, report, True)
+    if not report['ok']:
+        failed = report['results'][-1]
+        failed['label'] = f'{subject} · ' + failed['label']
+        failed['reason'] = f'dut passed. Check {subject} separately. ' + failed['reason']
+        return report
+
+
 def assess(task, source, stdin=None):
     """Grade all authored vectors or simulate custom rows without earning credit."""
     compare = stdin is None
@@ -279,6 +319,7 @@ def assess(task, source, stdin=None):
         seq = bool(task.get('seq'))
         hold = compare and seq and bool(task.get('hold'))
         validate(inputs, outputs, seq, rows)
+        checks = list(_parameter_checks(task)) if compare else []
     except (KeyError, TypeError, ValueError):
         return dict(report, error='Check the configured SystemVerilog ports and unsigned test vectors.',
                     unavailable=True)
@@ -305,8 +346,16 @@ def assess(task, source, stdin=None):
             samples = _simulate(tools, Path(tmp), source, inputs, outputs, seq, hold, rows, report)
             if samples:
                 _summarize(inputs, outputs, seq, hold, rows, samples, report, compare)
+        if not report.get('ok'):
+            return report
+        for check in checks:
+            failure = _check_helper(tools, source, *check)
+            if failure:
+                return failure
     except (OSError, subprocess.SubprocessError) as exc:
         report.update(error=_SANDBOX, unavailable=True, diagnostics=str(exc)[:grader._DIAGNOSTICS])
+        if compare:
+            report.update(ok=False, passed=0)
     finally:
         grader._SLOT.release()
     return report

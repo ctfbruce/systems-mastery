@@ -3445,7 +3445,7 @@
   },
   "S109.6": {
     "id": "s109-fetch-and-retire",
-    "name": "Fetch and retire"
+    "name": "Execute a program"
   },
   "S110.1": {
     "id": "s110-valid-work",
