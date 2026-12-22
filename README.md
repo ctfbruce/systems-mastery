@@ -22,6 +22,14 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 ![Systems Mastery on the Today page](web/preview.png)
 
+## Follow the course tree
+
+Choose **[Course tree](http://127.0.0.1:8731/#path)** on Today or Skill map. The 15 stages number **135 core levels** across the five disciplines, including seven kernel models. Each group explains why the topics go together. The next suggested level follows your saved progress. You can open any level and stay within one discipline if you prefer.
+
+The first four levels alternate C with a syscall dispatcher and shared file offsets. Try shell arguments and CPU placement next, then pointers, scheduling and a one-pass algorithm. Search for a later goal and choose **Trace prerequisites** to see the recommended order for just that goal, for example [the Linux performance investigation](http://127.0.0.1:8731/#path/to-L137).
+
+Each mini-project advances its level. The optional chapter checks and independent work help you decide whether you can rebuild the design yourself. The [curriculum audits](docs/audits/README.md) explain what the tests establish, where the difficulty rises and how to test yourself on unfamiliar work.
+
 ## Learn by doing
 
 The guided editor has **224 graded steps**, including **41 mini-projects**. Each unit starts with small edits and ends with a program or circuit that combines them. Select **Start from scratch** to retry with a blank editor. Earlier passes and copies remain in your history.
@@ -41,6 +49,14 @@ In [the first circuit](http://127.0.0.1:8731/#steps/step-s101-1), use **Try sign
 The [23 revised C chapters](lectures/c/) connect each guided unit to a larger build. In [C123](http://127.0.0.1:8731/#lecture/C123) the guided exercise supplies a producer thread and a queue. For the independent project you write the complete program. Compare a sequential reference with a bounded, threaded processor reading binary records from a pipe. Show that they produce the same ordered decisions, account for an incomplete final record, test shutdown with blocked workers and measure latency under load. Use the trace to explain who owns each record and why shutdown cannot leave a worker waiting indefinitely.
 
 The [SystemVerilog syllabus](syllabi/systemverilog.md) covers register-transfer level (RTL) design and introductory verification. [S111](http://127.0.0.1:8731/#lecture/S111) uses a reference model, a scoreboard and coverage to catch a faulty predictor. A passing simulation checks the supplied inputs and timing points. Advanced verification methodologies, formal proofs, synthesis and timing closure require separate work.
+
+## Use the optional CPU course
+
+The [CPU workspace](http://127.0.0.1:8731/#cpu) reads a separate CPU64 checkout and needs Python 3.11+. The default location is `../cpu64-course`. To choose another checkout, start with `MASTERY_CPU_COURSE=/path/to/cpu64-course ./mastery`. The checkout supplies the original grader and handouts. Its source files, including any existing edits, provide your starting point. The app saves subsequent edits and results in your local profile and leaves the checkout unchanged.
+
+Open [level 1](http://127.0.0.1:8731/#cpu/1) to read the theory, inspect the testbench and edit the circuit. Use **Run case** (Ctrl+Enter) to investigate, **Check part** for a helper or **Check level** (Ctrl+Shift+Enter) for the whole level. Only a whole-level quick pass using your own prerequisites advances the level. Changing a dependency preserves history and can make a previous result out of date.
+
+Install Poppler (`poppler-utils`) for page previews. The PDF and text remain accessible without it. Early labs use Icarus Verilog. Some later labs need Verilator, `g++`, Make, Perl or RISC-V binutils. On Debian or Ubuntu, `./tools/install-cpu-tools` installs Verilator and RISC-V binutils for your user. **Local tools** in the outline reports availability. The website runs the original quick checks in isolation. Some advanced checks depend on extra images or services. Full builds and long boots run separately. All 54 CPU levels are optional in the course tree.
 
 ## Try first
 
@@ -168,11 +184,13 @@ python3 -B -m unittest discover -s tests -v
 node tests/traces.cjs
 SM_ALL_LECTURES=1 node tests/platform.cjs
 SM_ALL_STEPS=1 node tests/steps.cjs
+node tests/progression.cjs
+node tests/cpu.cjs
 node tests/pathways.cjs
 python3 -B map/build.py
 ```
 
-The tests compile worked programs and starters, check resource limits, exercise the CLI and HTTP API, and advance a temporary learner’s calendar. Validation reports skipped circuit checks if Icarus is unavailable. The optional guest lab needs a [configured disposable guest](docs/platform.md#execution).
+The tests compile worked programs and starters, check resource limits, exercise the CLI and HTTP API, and advance a temporary learner’s calendar. Validation reports skipped circuit checks if Icarus is unavailable. The optional guest lab needs a [configured disposable guest](docs/platform.md#execution). The CPU browser test skips when the separate checkout is unavailable.
 
 Browser tests require Playwright and Chromium. Set `CHROMIUM_PATH` to use an existing browser executable. To exercise the original week, run `node tests/browser.cjs`, `SM_NEGATIVE=1 node tests/browser.cjs` and `SM_WORKSHOPS=1 node tests/browser.cjs`. See [implementation status](docs/status.md) for the verification scope.
 
