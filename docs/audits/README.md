@@ -1,4 +1,6 @@
-# Can you get from a first edit to independent systems work?
+# Initial curriculum review
+
+**[Read the follow-up audit](recheck/README.md)** for current results. This page records the original findings before we expanded the exercises, added independent builds and tested the revised graders.
 
 **Yes, if you take the independent builds seriously.** The early C and SystemVerilog work is approachable. The later projects reach advanced material. The main weakness is the jump between finishing a partly written function and designing the whole program or circuit yourself.
 
@@ -21,10 +23,10 @@ Open the [Skill map](http://127.0.0.1:8731/#map) and look for the outlined star.
 
 - **Teach the syntax before the exercise needs it.** Use branches for a syscall dispatcher. Share a file offset after arrays. Try shell arguments before asking for a report on a real machine. Introduce pointers before writing the scan, and masks before coding Unix permission checks.
 - **Bring the same prediction back under harder conditions.** Trace a descriptor offset in K102, then check it on a real file in L106. Predict a schedule in K103 and compare it with actual runnable delay in L117. Reuse a C queue trace to test simultaneous input and output in S108.
-- **Separate coverage from mastery.** A mini-project can advance the core route. Review the corresponding chapter check, the independent goal and the questions at difficult transitions. The open-ended questions provide practice. They award no automatic evidence. Kernel models and CPU results stay separate from Linux credit.
+- **Separate coverage from mastery.** At the time of this review, a mini-project could advance the core route. C and SystemVerilog now require a further build. Kernel models and CPU results stay separate from Linux credit.
 - **Keep a route open for specialists.** A student concentrating on RTL can open [S101](http://127.0.0.1:8731/#steps/step-s101-1) directly. The main order is a recommendation. A machine without the companion checkout can use the entire core route.
 
-The individual reviews document the state found during the audit. The recommended order incorporates the earlier kernel models. The [43 additional practice questions](../../progression_advice.py) offer further checks at difficult transitions. The CPU editor also exposes the companion material and interspersed level 40 checks flagged during review. The underlying assessment gaps above still matter.
+The recommended order incorporates the earlier kernel models. The [additional practice questions](../../progression_advice.py) offer further checks at difficult transitions. The CPU editor also exposes the companion material and interspersed level 40 checks flagged during review. The [recheck](recheck/README.md) distinguishes fixed defects from the questions that still require a demonstration.
 
 ## What would establish independence?
 

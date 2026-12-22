@@ -28,18 +28,20 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 Open the [Skill map](http://127.0.0.1:8731/#map). An outlined star marks the skill for your next recommended lesson. Choose **Next lesson** to open its explanation, editor and grader. Select the starred skill to see the topic and related exercises. You can explore any discipline at any time.
 
-The **318 core lessons** include 224 guided C, kernel and SystemVerilog exercises and 94 Linux, hardware and algorithms labs. A project pass lets you move on. Earlier lessons you skipped stay unchecked. The [curriculum audits](docs/audits/README.md) explain what the tests establish and how to check yourself on unfamiliar work.
+The **352 core lessons** include 224 guided and supported exercises, 34 independent builds and 94 Linux, hardware and algorithms labs. The **[CPU course](http://127.0.0.1:8731/#cpu)** has its own entry in the main navigation, a sixth path on the map and separate progress for its 54 levels. The [curriculum recheck](docs/audits/recheck/README.md) explains what a pass demonstrates in each discipline.
 
 ![A star marks the next recommended skill](map/preview.png)
 
 ## Learn by doing
 
-The guided editor has **224 graded steps**, including **41 mini-projects**. Each unit starts with small edits and ends with a program or circuit that combines them. Select **Start from scratch** to retry with a blank editor. Earlier passes and copies remain in your history.
+Start with small edits, write a larger piece of a program or circuit and combine the pieces in a supported mini-project. Each of the 23 C and 11 SystemVerilog units then asks you to build from a specification. The C editor starts empty. A circuit starts with its public ports. Kernel labs finish with a working model. Earlier lessons you skipped stay unchecked.
 
-| Route | Steps | Mini-projects | What you build |
+Seven days after a build passes, [Review](http://127.0.0.1:8731/#review) offers a different problem. Open it blind and solve it without hints for evidence that you can use the skill in a new situation. You can test, debug and resume the same attempt. Previewing the problem early or revealing help makes it practice.
+
+| Route | Practice steps including mini-projects | Independent builds | What you build |
 |---|---:|---:|---|
 | [C programming](http://127.0.0.1:8731/#steps/c) | 123 | 23 | Count runnable tasks. Progress through byte buffers, memory ownership, POSIX I/O, threads and a live ledger. |
-| [Kernel labs](http://127.0.0.1:8731/#steps/kernel) | 35 | 7 | Implement a syscall dispatcher, shared file offsets, a scheduler, a frame allocator, a two-level page walk, device completions and an ELF segment loader. |
+| [Kernel labs](http://127.0.0.1:8731/#steps/kernel) | 35 | 0 | Implement a syscall dispatcher, shared file offsets, a scheduler, a frame allocator, a two-level page walk, device completions and an ELF segment loader. |
 | [SystemVerilog](http://127.0.0.1:8731/#steps/sv) | 66 | 11 | Connect a wire, build an ALU, timer, UART and FIFO, run instructions on a small processor, handle pipeline stalls and check a branch predictor. |
 
 The C outline interleaves the seven kernel labs with the first six C units. The table counts them separately. They model kernel decisions in ordinary C and require neither root privileges nor a guest kernel. Try [waking two tasks with one slot left](http://127.0.0.1:8731/#steps/step-c101-6) using **Try input**. Then [identify a system call](http://127.0.0.1:8731/#steps/step-k101-1) and [build the dispatcher](http://127.0.0.1:8731/#steps/step-k101-5).
@@ -48,11 +50,15 @@ In [the first circuit](http://127.0.0.1:8731/#steps/step-s101-1), use **Try sign
 
 ## Go beyond the guided steps
 
-The [23 revised C chapters](lectures/c/) connect each guided unit to a larger build. In [C123](http://127.0.0.1:8731/#lecture/C123) the guided exercise supplies a producer thread and a queue. For the independent project you write the complete program. Compare a sequential reference with a bounded, threaded processor reading binary records from a pipe. Show that they produce the same ordered decisions, account for an incomplete final record, test shutdown with blocked workers and measure latency under load. Use the trace to explain who owns each record and why shutdown cannot leave a worker waiting indefinitely.
+In [C123](http://127.0.0.1:8731/#lecture/C123), first check the ledger, then [write both workers](http://127.0.0.1:8731/#steps/build-c123) and coordinate a shared slot. The grader supplies decoding and thread creation. It checks the ledger, ordered delivery, partial records, draining and cancellation with the producer waiting for input or room. For the larger chapter project, write the entire program including I/O, [compare it with a sequential reference](lectures/c/check_pipeline.py) and measure latency under load. Explain who owns each record and why shutdown cannot leave a worker waiting indefinitely.
 
 The [SystemVerilog syllabus](syllabi/systemverilog.md) covers register-transfer level (RTL) design and introductory verification. [S111](http://127.0.0.1:8731/#lecture/S111) uses a reference model, a scoreboard and coverage to catch a faulty predictor. A passing simulation checks the supplied inputs and timing points. Advanced verification methodologies, formal proofs, synthesis and timing closure require separate work.
 
-## Use the optional CPU course
+## Build a 64-bit RISC-V CPU
+
+Choose **[CPU course](http://127.0.0.1:8731/#cpu)** beside **Skill map**. The six chapters take you from NAND gates to a multicore processor and virtualization. Select a chapter, resume a level or search for a filename or test case. On the map, each numbered CPU circle opens its level directly. Before level 09, try the short branch trace to practise the new addressing rules.
+
+![CPU course with six chapters, level progress and a searchable outline](docs/cpu-course.png)
 
 The [CPU workspace](http://127.0.0.1:8731/#cpu) reads a separate CPU64 checkout and needs Python 3.11+. The default location is `../cpu64-course`. To choose another checkout, start with `MASTERY_CPU_COURSE=/path/to/cpu64-course ./mastery`. The checkout supplies the original grader and handouts. Its source files, including any existing edits, provide your starting point. The app saves subsequent edits and results in your local profile and leaves the checkout unchanged.
 

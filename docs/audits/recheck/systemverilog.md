@@ -6,7 +6,7 @@
 
 The path has 32 Guided and 34 Supported steps. [S101](../../../lectures/systemverilog/S101.md) explains one connection and a truth table. By S105 the learner supplies most of a serial transmitter’s state transitions. In S108 they must preserve queue order when a full queue accepts and removes a byte together.
 
-**Medium priority · Bridge the jump in S109.** The supported processor supplies instruction decoding, registers and reset. Three changed lines finish it. The Build provides only ports. Before that jump, trace a taken branch in [H103](../../../lectures/hardware/H103.md), then draw the two register reads, write enable and next address from memory.
+**S109 follow-up.** Three changed lines used to finish the supported processor. The [new starter](../../../guided/sv_support.py) supplies decoding, register storage, reset and readouts. The learner writes the instruction execution logic. A worked branch explains why an offset of −3 at byte 6 goes to byte 2 when taken. The independent build provides only ports. The revised starter compiled, reset correctly and then showed a visible mismatch. The reference, independent build and blind follow-up passed.
 
 Each of the [11 Builds](../../../guided/builds.py) repeats its project’s specification and tests. Passing the supported S105 project made the route recommend its Build. Using a hint on the Build still completed the unit, with assistance recorded. All eleven passes scheduled [changed problems](../../../guided/sv_returns.py) seven days later. Ten fresh blind passes without hints earned transfer credit. The S111 variation completed with a hint earned none. Report those results separately from route completion.
 

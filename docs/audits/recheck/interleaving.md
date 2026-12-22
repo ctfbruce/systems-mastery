@@ -13,4 +13,4 @@
 
 These runs test routing and assessment. The following times are author estimates. C103 goes from seven minutes to 45 for five functions. Ask learners to preserve both outputs when the last digit is invalid. C117 goes from 15 minutes to 50 for a blocking mailbox. Trace a close while a sender waits on a full slot before implementing it.
 
-A pass in [C123](../../../lectures/c/C123.md) tests the ledger inside a supplied pipeline. Run [the pipeline checker](../../../lectures/c/check_pipeline.py) against learners’ own sequential and threaded programs before claiming they can design the queue and shutdown protocol.
+After the route replay, the [C123 build](../../../guided/pipeline_build.py) expanded from the ledger to include the producer and consumer. The [S109 starter](../../../guided/sv_support.py) now leaves execution to the learner. Both projects, both builds and both blind returns passed a separate replay seven simulated days apart. The full [pipeline checker](../../../lectures/c/check_pipeline.py) can compare a learner’s own sequential and threaded programs including the I/O.

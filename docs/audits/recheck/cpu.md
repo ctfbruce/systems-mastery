@@ -8,7 +8,7 @@ The six chapters now have their own navigation and progress counts. I checked al
 
 The [recommended order](../../../progression_plan.py) places gates after S102, clocked components after S108, the first processor after S109 and the five-stage pipeline after S111. Direct entry skips those preparation cues. If a learner stalls at level 7, try the two-slot queue in S108 first. Then draw the four-slot version and predict what leaves when a full queue accepts another word on the same edge.
 
-The biggest early jump comes at level 9. S109's teaching machine has 16-bit instructions and 32-bit registers. This core starts with 32-bit instructions and 64-bit registers. Before coding, redraw the instruction fields and trace a taken branch through the new machine.
+The biggest early jump comes at level 9. S109's teaching machine has 16-bit instructions and 32-bit registers. This core starts with 32-bit instructions and 64-bit registers. Open **Building a core → Before level 09 · Trace a branch** to practise the new PC rule. The browser test checked feedback for the taken target, fall-through and wrong base address. This optional exercise leaves level progress unchanged.
 
 Two obstacles from the [first audit](../cpu.md) are resolved. Level 14 now exposes the pipeline records and helper ports beside the editor. At 40, **Build order** interleaves five helpers with 17 checks of the combined queue. After the first two helpers, a learner can test admission before tackling memory transfers. The advanced question is why cancelling a load can leave its slot unavailable until a late reply arrives.
 

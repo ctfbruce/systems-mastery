@@ -7,7 +7,7 @@
 The [first audit](../c.md) found that 87 of 100 exercises outside the mini-projects needed only a single line changed or moved to match the worked answer. Repeating that comparison gave **52 of 100**. The [56 expanded starters](../../../guided/c_support.py) cover 42 exercises and 14 mini-projects. By C104 the learner writes the decoder body, including the decision to leave the output untouched after invalid input.
 
 - **Medium, improved.** C101 now explains who calls the function. C102 explains caller-owned arrays and unsigned indices. C103 suggests an order for its five functions. The jump from seven minutes on a sample-rate parser to a 45-minute parser build is still steep. Test one number first, then reject `A,07,12X` without changing either output.
-- **Medium, open.** C114 moves from a keyboard queue to collision handling and deletion. The [practice question](../../../progression_advice.py) helps. A graded intermediate step could ask the learner to find key 12 after inserting 2, 7 and 12 and deleting 2. Stopping at the deleted slot loses the key.
+- **Medium, improved.** The C114 build now opens with a prediction. Insert 2, 7 and 12, delete 2, then find and update 12. Stopping at the deleted slot loses the key. This warm-up is ungraded.
 
 ## What changed in the checks
 
@@ -24,4 +24,6 @@ I ran all 123 guided answers, 23 [builds](../../../guided/builds.py) and 23 chan
 
 After seven simulated days all 23 previously unseen blind problems earned transfer credit on successful unassisted submission. An early look or a hint on the changed task prevented that credit. Correcting a failed attempt in the same blind draft still earned it. This measures independent problem solving with feedback. It cannot establish first-try accuracy or how often beginners succeed.
 
-**High, open for advanced assessment.** C118’s changed task checks a stable ring snapshot. C123’s build tests ledger decisions in a supplied pipeline and the changed task checks sequential shutdown. Ask the learner to write the queue and workers, justify both handoffs, compare transcripts with the [pipeline checker](../../../lectures/c/check_pipeline.py) and close with a worker blocked. The automated results support substantial intermediate C work. Race freedom, performance and production readiness need separate evidence.
+**C123 follow-up.** The original exercise supplied both workers. The [revised build](../../../guided/pipeline_build.py) requires the ledger, producer and consumer. The grader provides a single shared slot, thread creation and input decoding. It tests five stages including cancellation with the producer waiting for data or for space. The reference passed 12 consecutive runs. Implementations that dropped the final record, drained after cancellation or forgot prior balances each failed.
+
+**Open for advanced assessment.** C118’s changed task checks a stable ring snapshot. C123’s changed task checks sequential shutdown. Ask the learner to justify both handoffs and compare their own complete programs with the [pipeline checker](../../../lectures/c/check_pipeline.py). Race freedom, performance and production readiness need separate evidence.
