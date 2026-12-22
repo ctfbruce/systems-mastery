@@ -127,6 +127,15 @@ let browser,p;
   assert.equal(await p.locator('.cpuGroup:visible').getAttribute('id'),'cpuGroup'+i);
   assert.ok(await p.locator('.cpuLevel:visible').count());
  }
+ await act('cpuGroup/1');
+ await p.click('.cpuWarmup summary');
+ for(const [choice,response] of [[1,/branch address/],[2,/registers differ/],[0,/Correct.*0x1000/]]){
+  await act('cpuTrace/'+choice);
+  assert.match(await p.innerText('#cpuTraceFeedback'),response);
+ }
+ assert.deepEqual((await cpu()).passed,[]);
+ await p.fill('#cpuSearch','level 09');
+ await p.locator('.cpuWarmup').waitFor({state:'hidden'});
  await p.fill('#cpuSearch','missing-lesson-pattern');
  await p.waitForSelector('#cpuEmpty');
  // A level can begin on a helper even when the case belongs to Main.
@@ -175,6 +184,7 @@ let browser,p;
  assert.equal(await p.inputValue('#cpuCases'),'inversion');
  if(first.theory.renderable){
   await page('1',1);
+  assert.equal(await p.locator('.cpuLoading').count(),0);
   assert.ok(await p.locator('[data-action="cpuPrev"]').isDisabled());
   await act('cpuNext');await page('1',2);
   await act('cpuZoom');await page('1',2);await fit();

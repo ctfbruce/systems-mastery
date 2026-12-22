@@ -45,7 +45,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     </g>
     <g id="wires">${repeat(12,i=>{
      const x=17+i*13,y=-(23+(i%4)*12),bend=i<6?-24:24,stop=y-25-(i%5)*17;
-     return `<g transform="translate(${x} 0)" stroke="${i===2||i===10?'#f9ae70':'#5aafa0'}" opacity="${i===2||i===10?.96:.52}">
+     return `<g transform="translate(${x} 0)" stroke="${i===2||i===10?'#f9ae70':'#5aafa0'}" opacity="${(i===2||i===10) ? .96 : .52}">
       <path d="M0 0V${y}l${bend} -24V${stop}" stroke-width="1.2" fill="none"/>
       <circle cx="${bend}" cy="${stop}" r="2.2" fill="#103c3e"/></g>`;
     })}</g>
@@ -90,6 +90,17 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    ${passed?'<span class="cpuStatus">Passed</span>':active?'<span class="cpuStatus">Up next</span>':''}
    ${icon(active?'arrow':'right',17)}</a>`;
  }
+ function branchTrace(){
+  return `<details class="cpuWarmup">
+   <summary>Before level 09 · Trace a branch</summary>
+   <p>RV64I has 32 registers of 64 bits each. Here, every instruction takes four bytes.
+    A taken branch adds a signed byte offset to the address of the branch itself.</p>
+   <p>At <code>0x1008</code>, the instruction <code>bne x3, x0, −8</code> branches if its registers differ.
+    With <code>x3 = 1</code> and <code>x0 = 0</code>, which address comes next?</p>
+   <div class="actions">${['0x1000','0x1004','0x100C'].map((pc,i)=>button('cpuTrace/'+i,pc)).join('')}</div>
+   <p id="cpuTraceFeedback" role="status">Optional practice · No effect on level progress.</p>
+  </details>`;
+ }
  function outline(){
   const l=course.levels.find(l=>l.files.some(f=>f.id===course.resume))||course.levels[0];
   const total=course.levels.length,n=completed(course.levels),parts=groups();
@@ -118,6 +129,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     ${parts.map(({title,list},i)=>`<section class="cpuGroup panel" id="cpuGroup${i}" ${i===selectedChapter?'':'hidden'}>
      <div class="cpuHeading"><div class="eyebrow">Chapter ${num(i+1)}</div><h3>${esc(title)}</h3><p>${esc(chapters[i]?.[1])}</p>
       <div class="cpuSegments" aria-label="${completed(list)} of ${list.length} levels passed">${list.map(x=>`<i class="${done(x.id)?'passed':l===x?'active':''}"></i>`).join('')}</div></div>
+     ${i===1?branchTrace():''}
      ${list.map(level=>levelRow(level,l)).join('')}
      ${i+1<parts.length?button('cpuGroup/'+(i+1),'Next chapter · '+esc(parts[i+1].title)+' '+icon('arrow'),'cpuContinue subtle'):''}
     </section>`).join('')}</div>
@@ -159,7 +171,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    }
    $$('.cpuGroup').forEach((g,i)=>g.hidden=query?!g.querySelector('.cpuLevel:not([hidden])'):i!==selectedChapter);
    $$('.cpuJumpTo').forEach((b,i)=>b.setAttribute('aria-pressed',String(!query&&i===selectedChapter)));
-   $$('.cpuContinue').forEach(b=>b.hidden=!!query);
+   $$('.cpuContinue,.cpuWarmup').forEach(b=>b.hidden=!!query);
    $('#cpuEmpty').hidden=!!$('.cpuLevel:not([hidden])');
   };
   const b=$('.cpuJumpTo[aria-pressed=true]');
@@ -269,7 +281,8 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    ${t.pdf?pdf(t.pdf,'PDF','cpuMini'):''}</div></div>
    <div id="cpuPaper" class="cpuPaper ${zoom?'zoomed':''}" tabindex="0" role="region" aria-label="Course handout">
    ${text?`<article id="cpuText" class="cpuText">${t.error?`<p class="callout">${esc(t.error)}</p>`:''}${renderText(t.text,level.files.find(f=>f.id===sheetId).sheet)}</article>`:
-      `<img id="cpuPage" src="/api/cpu/page/${esc(t.pdf)}/${p}" alt="${esc(file.title)}, page ${p} of ${t.pages}. Use Text for a readable transcript.">`}
+      `<div class="cpuLoading" role="status"><i class="cpuSpinner"></i>Loading page ${p} of ${t.pages}…</div>
+       <img id="cpuPage" src="/api/cpu/page/${esc(t.pdf)}/${p}" alt="${esc(file.title)}, page ${p} of ${t.pages}. Use Text for a readable transcript.">`}
    </div>`;
  }
  function bindPage(){
@@ -277,13 +290,14 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   if(picker)picker.onchange=()=>readCompanion(picker.value);
   const img=$('#cpuPage');
   if(!img)return;
+  img.onload=()=>img.parentElement?.querySelector('.cpuLoading')?.remove();
   img.onerror=()=>{
    if(img!==$('#cpuPage'))return;
    view.keyText=true;
    refreshSheet();
    toast('Page preview unavailable. Showing the text instead.');
   };
-  if(img.complete&&!img.naturalWidth)img.onerror();
+  if(img.complete)img.naturalWidth?img.onload():img.onerror();
  }
  function refreshSheet(){
   $('#cpuSheet').innerHTML=sheet();
@@ -526,6 +540,13 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   if(tab)tab.parentElement.scrollLeft=Math.max(0,tab.offsetLeft-tab.parentElement.offsetLeft-80);
  };
  Object.assign(actionHandlers,{
+  cpuTrace:id=>{
+   $('#cpuTraceFeedback').textContent=[
+    'Correct. The registers differ, so the next PC is 0x1008 − 8 = 0x1000. If x3 were zero, the branch would fall through to 0x100C.',
+    'That would be 0x100C − 8. Start at the branch address, 0x1008, before adding the offset.',
+    'That is the next instruction in memory. The registers differ, so take the branch instead. Where does the offset of −8 lead?'
+   ][id];
+  },
   cpuGroup:id=>{
    selectedChapter=Number(id);
    const search=$('#cpuSearch');search.value='';search.oninput();

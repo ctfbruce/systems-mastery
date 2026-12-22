@@ -53,6 +53,11 @@ header #navigation{gap:clamp(8px,1.1vw,16px)}
 .cpuHeading{padding:24px 26px 20px;background:linear-gradient(110deg,#fff,#f3f8f6)}
 .cpuHeading h3{margin:5px 0 4px;font-size:23px}
 .cpuHeading p{color:var(--grey);font-size:15px}
+.cpuWarmup{background:#f4faf7;border-top:1px solid var(--line);padding:0 clamp(17px,2vw,26px);font-size:15px}
+.cpuWarmup summary{color:var(--teal);padding:14px 0;font-weight:600}
+.cpuWarmup p{max-width:70ch;margin:0 0 12px}
+.cpuWarmup .actions{font-family:var(--mono);flex-wrap:wrap;gap:8px}
+.cpuWarmup #cpuTraceFeedback{color:var(--grey);margin:12px 0 0;padding-bottom:15px}
 .cpuSegments{display:flex;gap:5px;margin-top:17px}
 .cpuSegments i{flex:1;height:4px;border-radius:3px;background:#dfe9e6}
 .cpuSegments .passed{background:#12846a}
@@ -109,6 +114,7 @@ header #navigation{gap:clamp(8px,1.1vw,16px)}
 .cpuPager [data-action="cpuPrev"] svg{transform:rotate(180deg)}
 .cpuPager span{white-space:nowrap;font:12px var(--mono);margin:0 3px}
 .cpuPaper{flex:1;min-height:0;overflow:auto;position:relative;background:#ebf1f0}
+.cpuLoading{display:flex;align-items:center;justify-content:center;gap:10px;padding:42px 12px;color:var(--grey);font-size:14px}
 #cpuPage{display:block;width:100%;height:auto;max-width:none;margin:auto;background:white}
 .cpuPaper.zoomed #cpuPage{width:158%;min-width:680px}
 .cpuText{padding:22px 25px;color:#263e40;line-height:1.62;background:white;overflow-wrap:anywhere}
