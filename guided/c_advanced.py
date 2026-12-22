@@ -4,7 +4,7 @@ from textwrap import dedent
 
 
 def _step(skill, title, explain, prompt, code, initial, answer, hints, takeaway,
-          harness, cases, *, threads=False):
+          harness, cases, *, threads=False, **extras):
     """Keep the scaffold identical on both sides of the learner's edit."""
     def render(edit):
         line = next(s for s in code.splitlines() if '@edit@' in s)
@@ -15,7 +15,7 @@ def _step(skill, title, explain, prompt, code, initial, answer, hints, takeaway,
     step = dict(skill=skill, title=title, explain=explain, prompt=prompt,
                 starter=render(initial), solution=render(answer), hints=hints,
                 takeaway=takeaway, harness='#include <stdio.h>\n' + harness.strip() + '\n',
-                cases=cases)
+                cases=cases, **extras)
     if threads:
         step['environment'] = 'threads'
     return step
@@ -208,12 +208,68 @@ int main(void) {
 ]
 
 
+# Run one scripted peer at a time. Record the actual object and order passed
+# to the C17 operations, even when a learner uses helper functions or aliases.
+# Define our wrappers before redirecting the public macros so each argument
+# is evaluated once and the underlying operations still go to <stdatomic.h>.
+_FETCH_ADD = r"""
+#include <stdatomic.h>
+static _Atomic unsigned *ticket_counter;
+static unsigned increments;
+static inline unsigned issue_add(volatile _Atomic unsigned *p, unsigned n, memory_order order) {
+    if (p == ticket_counter && n == 1) ++increments;
+    return atomic_fetch_add_explicit(p, n, order);
+}
+#undef atomic_fetch_add_explicit
+#undef atomic_fetch_add
+#define atomic_fetch_add_explicit(p, n, order) issue_add((p), (n), (order))
+#define atomic_fetch_add(p, n) issue_add((p), (n), memory_order_seq_cst)
+"""
+
+_TRACE_ATOMICS = r"""
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+typedef @type@ trace_value;
+static void trace_access(const volatile void *p, int store, trace_value v, memory_order order);
+static void trace_error(const char *message) {
+    puts(message);
+    exit(0);
+}
+static inline trace_value trace_load(const volatile _Atomic trace_value *p, memory_order order) {
+    if (order != memory_order_relaxed && order != memory_order_consume &&
+        order != memory_order_acquire && order != memory_order_seq_cst)
+        trace_error("Invalid order for an atomic load.");
+    trace_value v = atomic_load_explicit(p, order);
+    trace_access(p, 0, v, order);
+    return v;
+}
+static inline void trace_store(volatile _Atomic trace_value *p, trace_value v, memory_order order) {
+    if (order != memory_order_relaxed && order != memory_order_release && order != memory_order_seq_cst)
+        trace_error("Invalid order for an atomic store.");
+    atomic_store_explicit(p, v, order);
+    trace_access(p, 1, v, order);
+}
+#undef atomic_load_explicit
+#undef atomic_store_explicit
+#undef atomic_load
+#undef atomic_store
+#define atomic_load_explicit(p, order) trace_load((p), (order))
+#define atomic_store_explicit(p, v, order) trace_store((p), (v), (order))
+#define atomic_load(p) trace_load((p), memory_order_seq_cst)
+#define atomic_store(p, v) trace_store((p), (v), memory_order_seq_cst)
+"""
+
+_ACCESS_API = ('Use `atomic_load` and `atomic_store` or their `_explicit` forms so the checker can observe '
+               'the handoff. Sequentially consistent operations also work. ')
+
+
 _ATOMICS = [
     _step(
         'C118.1', 'Sell two tickets',
         'Two CPUs can both read 7 before either writes 8. An atomic fetch-add claims the old number '
         'and changes the counter in one operation. Relaxed ordering is enough when we only need unique numbers.',
-        'Issue one ticket with `atomic_fetch_add_explicit`. Return the old number and advance by one. '
+        'Issue one ticket with `atomic_fetch_add_explicit` or `atomic_fetch_add`. Return the old number and advance by one. '
         'Input sets the first ticket. We print two issued numbers and the next available number.',
         """
 #include <stdatomic.h>
@@ -231,19 +287,22 @@ int main(void) {
     unsigned n;
     if (scanf("%u", &n) != 1) return 1;
     _Atomic unsigned counter = n;
+    ticket_counter = &counter;
     unsigned a = issue(&counter);
+    if (increments != 1) { puts("Use a single fetch-add of one on the shared counter."); return 0; }
     unsigned b = issue(&counter);
+    if (increments != 2) { puts("Each call needs a fetch-add of one on the shared counter."); return 0; }
     printf("%u %u %u\n", a, b, atomic_load(&counter));
 }
 """,
         [('Counter at seven', '7', '7 8 9'), ('First two', '0', '0 1 2'),
-         ('Three digits', '99', '99 100 101')]),
+         ('Three digits', '99', '99 100 101')], version=2, prelude=_FETCH_ADD),
     _step(
         'C118.2', 'Ring the bell last',
         'A network worker writes a packet length, then raises a ready flag. A release store on the flag '
         'can publish earlier writes to an acquiring reader. The supplied `announce` records the length at that instant.',
         'Move the release announcement after the payload write. Input is the new length. '
-        'We print the payload seen at announcement and which ordering was requested.',
+        'We print the payload at announcement and `release` for either release or sequentially consistent ordering.',
         """
 #include <stdatomic.h>
 struct slot { int length; _Atomic int ready; };
@@ -265,8 +324,9 @@ void publish(struct slot *s, int n) {
         'An acquire load that observes this release orders the earlier payload write before the reader’s later access.',
         r"""
 void announce(struct slot *s, memory_order order) {
-    printf("%d %s\n", s->length, order == memory_order_release ? "release" : "other");
-    if (order == memory_order_release)
+    int releases = order == memory_order_release || order == memory_order_seq_cst;
+    printf("%d %s\n", s->length, releases ? "release" : "other");
+    if (releases)
         atomic_store_explicit(&s->ready, 1, order);
 }
 int main(void) {
@@ -278,12 +338,13 @@ int main(void) {
 }
 """,
         [('Short packet', '48', '48 release'), ('Empty payload', '0', '0 release'),
-         ('Large packet', '4096', '4096 release')]),
+         ('Large packet', '4096', '4096 release')], version=2),
     _step(
         'C118.3', 'Give the slot back',
         'After publication the producer must wait for permission to reuse the slot. The consumer can '
         'give permission by clearing ready with a release store after it copies the value. The producer must acquire that zero.',
-        'Complete `read_once` by acknowledging a successful read. Input is `ready length`. '
+        'Acquire a set flag, copy the value and release the slot by clearing the flag. ' +
+        _ACCESS_API + 'Input is `ready length`. '
         'Two reads start with outputs of −1. We print each status and output, then the final flag.',
         """
 #include <stdatomic.h>
@@ -300,16 +361,42 @@ int read_once(struct slot *s, int *out) {
         'atomic_store_explicit(&s->ready, 0, memory_order_release);',
         ['The second call must see an empty slot even when the length was zero.',
          'Use `atomic_store_explicit` on the ready flag with value 0 and `memory_order_release`.'],
-        'Publication and reuse need two ordering arguments. These scripted reads check the flag protocol. '
-        'Explain separately why a concurrent overwrite is safe.',
+        'The simulated producer makes the length visible on acquisition and reuses the slot on release. '
+        'Explain why the real producer must acquire the cleared flag before overwriting the length.',
         r"""
+static struct slot *observed;
+static int payload, acquired, acknowledged;
+static void trace_access(const volatile void *p, int store, int v, memory_order order) {
+    if (!observed || p != &observed->ready) return;
+    if (!store) {
+        if (v && (order == memory_order_acquire || order == memory_order_seq_cst)) {
+            observed->length = payload;
+            acquired = 1;
+        }
+        return;
+    }
+    if (!acquired) trace_error("Acquire the set ready flag before acknowledging.");
+    if (order != memory_order_release && order != memory_order_seq_cst)
+        trace_error("Clear ready with a release store so the producer can reuse the slot.");
+    if (v != 0 || acknowledged) trace_error("Clear ready once after copying the payload.");
+    acknowledged = 1;
+    observed->length = !payload;  /* Model immediate reuse. A saved local copy remains valid. */
+}
 int main(void) {
     int ready, n;
     if (scanf("%d%d", &ready, &n) != 2) return 1;
-    struct slot s = { .length = n, .ready = ready };
+    struct slot s = { .length = !n, .ready = ready };
+    payload = n;
     for (int i = 0; i < 2; ++i) {
         int out = -1;
+        int available = s.ready;
+        observed = &s;
+        acquired = acknowledged = 0;
         int ok = read_once(&s, &out);
+        observed = NULL;
+        if (available && !acquired) trace_error("Load ready with acquire ordering before reading the payload.");
+        if (available && !acknowledged) trace_error("Use an atomic release store to clear ready after the copy.");
+        if (available && out != n) trace_error("Copy the payload after acquisition and before releasing the slot.");
         printf("%d %d\n", ok, out);
     }
     printf("ready %d\n", atomic_load(&s.ready));
@@ -317,7 +404,7 @@ int main(void) {
 """,
         [('Read only once', '1 12', '1 12\n0 -1\nready 0'),
          ('Empty slot', '0 7', '0 -1\n0 -1\nready 0'),
-         ('Zero length', '1 0', '1 0\n0 -1\nready 0')]),
+         ('Zero length', '1 0', '1 0\n0 -1\nready 0')], version=2, prelude=_TRACE_ATOMICS.replace('@type@', 'int')),
     _step(
         'C118.4', 'Keep one place empty',
         'A three-slot ring uses `head` for the next read and `tail` for the next write. '
@@ -345,8 +432,9 @@ int main(void) {
         'C118.5', 'Publish a burst',
         'Build the producer side of a three-slot ring. Only this producer changes tail. '
         'The supplied consumer reads the payload before releasing head. Acquiring head lets us reuse the freed storage.',
-        'Finish `offer`. Reject a full ring with 0. Otherwise write into the old tail slot, release the new tail '
-        'and return 1. Each digit tries a push. A dash pops. We print each outcome in order.',
+        'Finish `offer`. Reject a full ring with 0. Otherwise acquire head before writing the old tail slot, '
+        'release the new tail and return 1. ' +
+        _ACCESS_API + 'Each digit tries a push. A dash pops. We print each outcome in order.',
         """
 #include <stdatomic.h>
 struct ring { int data[3]; _Atomic unsigned head, tail; };
@@ -369,15 +457,58 @@ int offer(struct ring *q, int value) {
         """,
         ['For `123-`, the first two digits enter. The third has to wait. The first pop must return 1.',
          'Write `q->data[t]` before `atomic_store_explicit(&q->tail, next, memory_order_release)`.'],
-        'The traces check order through wraparound. To defend concurrency, point to both release/acquire pairs '
-        'and name the single writer of each cursor.',
+        'The driver checks the requested memory orders and samples the slot at publication. '
+        'For a concurrent ring, explain both release/acquire pairs and name the single writer of each cursor.',
         r"""
+static struct ring *observed;
+static unsigned slot_index, next_tail;
+static int payload, acquired, published;
+static void trace_access(const volatile void *p, int store, unsigned v, memory_order order) {
+    if (!observed) return;
+    if (!store) {
+        if (p == &observed->head && (order == memory_order_acquire || order == memory_order_seq_cst)) {
+            if (!acquired && observed->data[slot_index] != -1)
+                trace_error("Acquire head before writing the slot.");
+            acquired = 1;
+        }
+        return;
+    }
+    if (p == &observed->head) trace_error("Only the consumer may update head.");
+    if (p != &observed->tail) return;
+    if (!acquired) trace_error("Load head with acquire ordering before reusing a slot.");
+    if (order != memory_order_release && order != memory_order_seq_cst)
+        trace_error("Publish tail with a release store so the consumer sees the payload.");
+    if (published || v != next_tail || v == observed->head)
+        trace_error("Publish exactly one new tail and only when space is available.");
+    if (observed->data[slot_index] != payload) trace_error("Write the payload before publishing tail.");
+    published = 1;
+}
+
+static int checked_offer(struct ring *q, int value) {
+    unsigned initial_head = q->head;
+    slot_index = q->tail;
+    if (initial_head >= 3 || slot_index >= 3) trace_error("Keep both positions within the ring.");
+    next_tail = (slot_index + 1) % 3;
+    payload = value;
+    q->data[slot_index] = -1; /* Tail is always unused. Every offered digit differs from this marker. */
+    observed = q;
+    acquired = published = 0;
+    int ok = offer(q, value);
+    observed = NULL;
+    if (ok != 0 && ok != 1) trace_error("Return 1 on success or 0 when full.");
+    if (ok && !published) trace_error("Use an atomic release store to publish the new tail.");
+    if (!ok && (published || q->data[slot_index] != -1)) trace_error("Do not change the ring on failure.");
+    if (q->head != initial_head || q->tail != (ok ? next_tail : slot_index))
+        trace_error("Only a successful offer advances tail. Leave head untouched.");
+    return ok;
+}
+
 int main(void) {
     struct ring q = {0};
     char c;
     while (scanf(" %c", &c) == 1) {
         if (c >= '0' && c <= '9') {
-            puts(offer(&q, c - '0') ? "in" : "full");
+            puts(checked_offer(&q, c - '0') ? "in" : "full");
         } else if (c == '-') {
             unsigned h = atomic_load_explicit(&q.head, memory_order_relaxed);
             if (h == atomic_load_explicit(&q.tail, memory_order_acquire)) {
@@ -394,7 +525,8 @@ int main(void) {
         [('Backpressure', '123---', 'in\nin\nfull\nout 1\nout 2\nempty'),
          ('Two wraps', '12-3-4-5-6--', 'in\nin\nout 1\nin\nout 2\nin\nout 3\nin\nout 4\nin\nout 5\nout 6'),
          ('Zero is data', '-0--', 'empty\nin\nout 0\nempty'),
-         ('Full after wrap', '67-89--', 'in\nin\nout 6\nin\nfull\nout 7\nout 8')]),
+         ('Full after wrap', '67-89--', 'in\nin\nout 6\nin\nfull\nout 7\nout 8')],
+        version=2, prelude=_TRACE_ATOMICS.replace('@type@', 'unsigned')),
 ]
 
 
