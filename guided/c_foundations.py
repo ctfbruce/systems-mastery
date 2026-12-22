@@ -1,4 +1,4 @@
-"""Guide a music player from its first ready task to a table of beats."""
+"""Model kernel task accounting, driver messages and multichannel sample storage."""
 
 from struct import calcsize
 from textwrap import dedent
@@ -18,14 +18,14 @@ _LIMIT = _main(r"""
 """)
 
 UNITS = [
-    dict(topic='C101', title='Who gets to run?',
-         intro='Your music player and your editor both want a turn on the processor. '
-               'Build a tiny model of the kernel keeping count of tasks ready to run.',
+    dict(topic='C101', title='Track runnable tasks',
+         intro='A task is a unit of work that the operating system can schedule on a CPU. '
+               'Model how a kernel tracks the number of tasks waiting for CPU time.',
          lessons=[
-             _step('C101.1', 'Wake up three tasks',
-                   'The kernel is the part of the operating system that decides which task runs next. '
-                   'A ready task can run as soon as it gets a turn. Our model starts at `main`. '
-                   'The line `int ready = 0;` creates a whole number called `ready` and starts it at zero.',
+             _step('C101.1', 'Initialize a ready count',
+                   'The kernel manages the CPU and other hardware. Its scheduler selects the next task to run. '
+                   'A ready task can run as soon as a CPU is available. This C program starts at `main`. '
+                   'The line `int ready = 0;` creates a variable named `ready`. It stores an integer (a whole number), initially zero.',
                    'Three tasks are ready. Change the starting number so the program prints `Ready = 3`.',
                    r"""
                    #include <stdio.h>
@@ -37,32 +37,32 @@ UNITS = [
                    }
                    """, '0', '3',
                    [('Three tasks waiting', '', 'Ready = 3')],
-                   'Read the line beginning with `int ready`. Change just one digit.',
+                   'The number after `=` sets the value that `printf` will display.',
                    'Make that line `int ready = 3;`. Keep `return 0;` for a successful exit.',
                    r'`printf` fills `%d` with the integer you give it. `\n` ends the line. '
-                   'You just compiled and ran a complete C program.'),
+                   'The value returned by `main` reports whether the program finished successfully.'),
 
-             _step('C101.3', 'What if two more wake up?',
-                   'A function is a named piece of code. Calling `next_count(3, 2)` gives it two '
-                   'numbers, `ready` and `change`. The line with `=` calculates a proposal. '
+             _step('C101.3', 'Apply a change to the count',
+                   'A function groups instructions under a name. Calling `next_count(3, 2)` supplies two '
+                   'inputs. Inside the function, `ready` is 3 and `change` is 2. The assignment stores a proposed count. '
                    'The line with `return` sends that number back.',
                    'Fix the arithmetic. Add the change to the current count. A change of −1 means '
-                   'one task went to sleep. The checker calls your function and prints its result.',
+                   'one task blocked while waiting for a resource. The checker calls your function and prints its result.',
                    """
                    int next_count(int ready, int change) {
                        int proposed = ready @@ change;
                        return proposed;
                    }
                    """, '-', '+',
-                   [('Two wake up', '3 2', '5'), ('One sleeps', '3 -1', '2'),
-                    ('Quiet moment', '4 0', '4'), ('Start idle', '0 3', '3')],
-                   'Read `3 - 2` aloud. Which sign would give five?',
-                   'Use `ready + change`. Adding a negative number already handles sleep.',
-                   'A proposal is a separate number. That gives us a chance to check it before changing anything.',
+                   [('Two tasks become ready', '3 2', '5'), ('One task blocks', '3 -1', '2'),
+                    ('No change', '4 0', '4'), ('Initially idle', '0 3', '3')],
+                   'With 3 tasks ready, 2 more becoming ready should increase the count to 5. Check the operator between the inputs.',
+                   'Use `ready + change`. A negative change then decreases the count.',
+                   'Keeping the proposed count separate lets the scheduler check it before updating the stored count.',
                    _CHANGE),
 
-             _step('C101.4', 'The very last spot',
-                   'Our model has four slots. At three ready tasks a group of two must wait, '
+             _step('C101.4', 'Allow an exact fit',
+                   'The ready queue holds tasks waiting for CPU time. In this model it has four slots. If three are occupied, two tasks exceed capacity, '
                    'but a single task still fits. `if` runs its block only when the test is true. '
                    'A `return` ends this call immediately.',
                    'Repair the comparison so a group that exactly fills the four slots can enter. '
@@ -76,18 +76,18 @@ UNITS = [
                        return ready;
                    }
                    """, '<', '<=',
-                   [('One slot left', '3 1', '4'), ('Keep the pair together', '3 2', '3'),
+                   [('One slot left', '3 1', '4'), ('Reject the whole group', '3 2', '3'),
                     ('Room to spare', '0 2', '2'), ('Already full', '4 1', '4'),
                     ('Fill from empty', '0 4', '4')],
-                   'The symbol `<` means strictly less than. Try the proposal 4 on paper.',
-                   'The spelling for less than or equal to is `<=`.',
+                   'The operator `<` means strictly less than. For a proposed count of 4, the condition `4 < 4` is false.',
+                   'Use `<=` to include the limit itself.',
                    'An exact fit and one extra task tell us different things about the boundary.',
                    _CHANGE),
 
-             _step('C101.6', 'Give the rule a name',
-                   'Now a task can go to sleep and leave the count. Put the rule in `allowed` so any caller can ask '
-                   'a yes-or-no question. A comparison gives 1 for true and 0 for false. '
-                   '`a && b` asks for both conditions to hold.',
+             _step('C101.6', 'Check both queue limits',
+                   'A task that has to wait for a disk read leaves the ready queue. The function `allowed` checks '
+                   'whether a change is valid. A comparison gives 1 for true and 0 for false. '
+                   'The operator `&&` requires both conditions to hold.',
                    'Return 1 exactly when the proposal is between zero and `capacity`, including both ends. '
                    'Inputs are small integers between −100 and 100.',
                    """
@@ -96,7 +96,7 @@ UNITS = [
                        return @@;
                    }
                    """, 'proposed <= capacity', 'proposed >= 0 && proposed <= capacity',
-                   [('Too many sleepers', '1 -2 4', '0'), ('All asleep', '3 -3 5', '1'),
+                   [('Negative count', '1 -2 4', '0'), ('Queue becomes empty', '3 -3 5', '1'),
                     ('No change', '0 0 2', '1'), ('Exactly full', '4 1 5', '1'),
                     ('Over capacity', '4 2 5', '0'), ('One left', '2 -1 8', '1')],
                    'Keep the comparison with `capacity`. Add a separate comparison with zero.',
@@ -104,9 +104,9 @@ UNITS = [
                    'The caller can make the decision using copies of the inputs. It still owns the count.',
                    _LIMIT),
 
-             _step('C101.8', 'Listen for every wake-up',
-                   '`while` repeats its block as long as the test succeeds. The supplied `scanf` reads '
-                   'one integer into `woken`. `== 1` means one value was read, even when that value was zero.',
+             _step('C101.8', 'Accumulate wake-up events',
+                   'A wake-up makes a blocked task ready again. `while` repeats its block while its test succeeds. `scanf` reads '
+                   'one integer. `&woken` gives it the address where it should store the value. `== 1` checks that it read one integer.',
                    'Count all wake-ups in the input. For `2 0 3` the running count should go 2, 2, 5. '
                    'Change just the assignment inside the loop. There is no capacity limit in this step.',
                    r"""
@@ -126,12 +126,12 @@ UNITS = [
                     ('Ends in zero', '1 2 3 0', '6'), ('Across lines', '1\n1\n1', '3')],
                    'What happens to the old count when you put only `woken` on the right?',
                    'Use `ready = ready + woken;`. C finishes the calculation before storing the answer.',
-                   'The loop ends when the reader can no longer read a number. A zero is a perfectly good number.'),
+                   'The loop ends when `scanf` cannot read another integer. An input of zero records a batch with no wake-ups.'),
 
-             _step('C101.8', 'Keep a ready count through a burst',
-                   'One last shift at the controls. A positive change wakes tasks and a negative one '
-                   'puts them to sleep. Our four-slot model refuses impossible changes as a whole. '
-                   'For `3 2 -1` it keeps 3, refuses the pair, then drops to 2.',
+             _step('C101.8', 'Process a scheduler event stream',
+                   'A positive change adds tasks to the ready queue. A negative change removes tasks '
+                   'that have blocked. The four-slot queue rejects an entire change if it would exceed either limit. '
+                   'For `3 2 -1` it keeps 3, rejects the second change, then drops to 2.',
                    'Complete the loop. Call `allowed(ready, change, 4)` for each change. '
                    'If accepted, add the change. Use `else` to count one refusal otherwise. Print final ready tasks '
                    'and refusals, so the example should print `2 1`.',
@@ -153,7 +153,7 @@ UNITS = [
                        printf("%d %d\n", ready, refused);
                        return 0;
                    }
-                   """, '/* Decide what changes this turn. */',
+                   """, '/* Update the count or record one rejection. */',
                    """
                    if (allowed(ready, change, 4)) {
                        ready = ready + change;
@@ -161,12 +161,12 @@ UNITS = [
                        refused = refused + 1;
                    }
                    """,
-                   [('Refuse, then sleep', '3 2 -1', '2 1'), ('All quiet', '', '0 0'),
+                   [('Reject, then remove', '3 2 -1', '2 1'), ('No input', '', '0 0'),
                     ('Both edges', '4 -4', '0 0'), ('Two refusals', '2 3 -3 1', '3 2'),
-                    ('Sleep from idle', '-1 0 2 0 2', '4 1'), ('Room again', '4 1 -2 2', '4 1')],
-                   'Use `if (allowed(ready, change, 4)) { ... } else { ... }`. Only one block runs each turn.',
+                    ('Remove from empty queue', '-1 0 2 0 2', '4 1'), ('Room again', '4 1 -2 2', '4 1')],
+                   'Use `if (allowed(ready, change, 4)) { ... } else { ... }`. Exactly one block runs per input.',
                    'Put `ready = ready + change;` in the first block and `refused = refused + 1;` in the second.',
-                   'You built a stream processor with a rule that stays true after every event. '
+                   'An invariant is a condition that stays true after every update. '
                    'The count always lies between zero and four, even when several changes in a row fail.'),
          ]),
 ]
@@ -189,14 +189,14 @@ _USED = _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C102', title='Catch events in a buffer',
-    intro='Task 17 wakes up, then task 52. Remember their order in an array and use the same trick '
-          'to catch a burst of sound-device events without writing past the end.',
+    topic='C102', title='Buffer scheduler events',
+    intro='A scheduler trace is a record of task activity in time order. Store task IDs in an array, then record '
+          'a burst of events within a fixed memory limit.',
     lessons=[
-        _step('C102.1', 'Who came first?',
-              'A task ID is a number we use as a name. The array `ids` holds four IDs in arrival order. '
+        _step('C102.1', 'Convert positions to array indices',
+              'A task ID identifies a task by number. An array stores values of one type in consecutive slots. '
               'C numbers slots from zero, so `ids[0]` holds 17 and `ids[3]` holds 63.',
-              'The starter reads the line backwards. Turn a position from 1 to 4 into the matching '
+              'The starter indexes the array in reverse order. Turn a position from 1 to 4 into the matching '
               'array index. The second arrival should be task 52.',
               """
               int task_at(int position) {
@@ -206,14 +206,14 @@ UNITS.append(dict(
               """, '4 - position', 'position - 1',
               [('First arrival', '1', '17'), ('Second arrival', '2', '52'),
                ('Third arrival', '3', '9'), ('Fourth arrival', '4', '63')],
-              'Match the two rows in your head. Positions 1, 2, 3, 4 sit above indices 0, 1, 2, 3.',
+              'Positions 1, 2, 3, 4 correspond to indices 0, 1, 2, 3.',
               'Subtract one from the position inside the brackets.',
               'An array of four elements has a last index of three. Index four would already be outside.',
               _POSITION),
 
-        _step('C102.2', 'Ghosts in the spare slots',
+        _step('C102.2', 'Distinguish live entries from stale data',
               'An array can hold old data. If only the first two slots are in use, reading 9 from '
-              'the third slot would bring back a task that already left. `used` tells us how many IDs are live.',
+              'the third slot would report a task that already left. `used` counts the active entries.',
               'Check a zero-based `index` against the live length. Return −1 for any missing entry. '
               'The input gives `used` first and `index` second.',
               """
@@ -233,11 +233,11 @@ UNITS.append(dict(
               'Capacity tells you how many entries could fit. Length tells you which ones belong to this run.',
               _ID_LIST),
 
-        _step('C102.3', 'Walk the live part',
-              'Here 1 means wake and 0 means sleep. A `for` loop puts three instructions together. '
-              'Start `i` at zero, test it before each turn, then use `i++` to add one after the turn.',
+        _step('C102.3', 'Iterate over active entries',
+              'The trace uses 1 for a wake-up and 0 for a task blocking. A `for` loop has three control expressions. '
+              'Initialize `i` to zero, test it before each iteration, then increment it with `i++` after each iteration.',
               'Count the wake events in just the first `used` slots. With 2 recorded events, '
-              'you should see one wake and one sleep. Replace the loop test.',
+              'you should see one wake-up and one block. Replace the loop test.',
               """
               int wakeups(int used) {
                   int events[5] = {1, 0, 1, 1, 0};
@@ -257,8 +257,8 @@ UNITS.append(dict(
               'A range starting at 0 and stopping just before `used` has exactly `used` slots.',
               _USED),
 
-        _step('C102.6', 'Hear one byte at a time',
-              'Our device sends `W` for wake and `S` for sleep. `getchar()` returns a byte as an `int` '
+        _step('C102.6', 'Read a byte stream',
+              'The trace uses `W` for wake-up and `S` for sleep. `getchar()` returns a byte as an `int` '
               'or a separate end marker called `EOF`. Keep the result in an `int` so you can spot the marker.',
               'Count only wake events, ignoring all other bytes. A single character in C uses single quotes. '
               'For `WSW` the count is 2.',
@@ -277,15 +277,15 @@ UNITS.append(dict(
                   return 0;
               }
               """, "c == 'S'", "c == 'W'",
-              [('Two wakes', 'WSW', '2'), ('Silent wire', '', '0'), ('Many sleeps', 'SSS', '0'),
+              [('Two wakes', 'WSW', '2'), ('Empty stream', '', '0'), ('Only sleep events', 'SSS', '0'),
                ('Other bytes', 'W0?wW', '2'), ('Newline in a recording', 'W\nW', '2')],
               'The outer test reads and saves a byte, then asks whether it differs from `EOF`.',
-              'Inside the loop compare `c == \'W\'`. The two equals signs ask a question.',
+              'Inside the loop compare `c == \'W\'`. The operator `==` tests equality.',
               'The test for end of input and the test for an interesting event do separate jobs.'),
 
-        _step('C102.4', 'Leave a place for silence',
+        _step('C102.4', 'Preserve empty time slots',
               'A comma now separates time slots in a recording. `W,,S` has three slots. '
-              'The middle one is silent. A recording with no bytes still describes one silent slot.',
+              'The middle slot has no events. By convention, this format treats empty input as one empty slot.',
               'Count slots including empty ones. The comma check is ready. Decide how many slots '
               'exist before the first comma arrives.',
               r"""
@@ -301,9 +301,9 @@ UNITS.append(dict(
                   return 0;
               }
               """, '0', '1',
-              [('Quiet middle', 'W,,S', '3'), ('No bytes', '', '1'), ('Empty at both ends', ',W,', '3'),
-               ('All silent', ',,,', '4'), ('Several events together', 'WWSS', '1')],
-              'Draw the single comma in `,`. How many spaces are on its two sides?',
+              [('Empty middle slot', 'W,,S', '3'), ('No bytes', '', '1'), ('Empty at both ends', ',W,', '3'),
+               ('All slots empty', ',,,', '4'), ('Several events together', 'WWSS', '1')],
+              'The input `,` describes two empty slots, one on each side of the comma.',
               'Start with one slot. Each comma opens exactly one more.',
               'Counting separators works even when there is no character inside a slot.'),
 
@@ -354,7 +354,7 @@ _WAKE_ONE = _main(r"""
     wake_one(&ready);
     printf("%d\n", ready);
 """)
-_VOLUME = _main(r"""
+_SAMPLE_SUM = _main(r"""
     int samples[] = {6, 0, 9, 5, 77};
     size_t n;
     if (scanf("%zu", &n) != 1 || n > 4) return 1;
@@ -398,11 +398,11 @@ _PARSE = '#include <string.h>\n' + _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C103', title='Change a setting safely',
-    intro='A player asks its audio driver to change the sample rate. Read just the requested bytes '
+    topic='C103', title='Validate a device sample rate',
+    intro='A device driver controls hardware. Its sample rate sets how many readings it takes per second. Parse the requested rate '
           'and keep the current rate intact if even the last digit is wrong.',
     lessons=[
-        _step('C103.1', 'Reach back to the caller',
+        _step('C103.1', 'Update the caller’s counter',
               'A function gets copies of its arguments. Passing `&ready` copies the address of `ready`. '
               'The parameter `int *p` holds that address. Inside the function `*p` means the integer there.',
               'The checker calls `wake_one(&ready)`, then prints its own count. Make the value '
@@ -412,13 +412,13 @@ UNITS.append(dict(
                   @@
               }
               """, '*p = *p + 0;', '*p = *p + 1;',
-              [('From rest', '0', '1'), ('Already busy', '7', '8'), ('One more', '19', '20')],
+              [('Initially idle', '0', '1'), ('Nonempty queue', '7', '8'), ('One more', '19', '20')],
               'The word `void` says this function returns no value. Its effect must be visible through `*p`.',
               'Read `*p` on the right, add 1 and store the result back through `*p` on the left.',
               'The pointer itself was copied. Both sides of the call can still reach the same integer.',
               _WAKE_ONE),
 
-        _step('C103.3', 'Borrow a few samples',
+        _step('C103.3', 'Pass a buffer and its length',
               'Pass an array to a function and it receives a pointer to the first element. '
               '`const` promises read-only access through that pointer. `size_t` is C’s type for sizes '
               'and counts. We supply the count separately.',
@@ -437,12 +437,12 @@ UNITS.append(dict(
               """, 'p[i]', 'sum + p[i]',
               [('Three samples', '3', '15'), ('Empty prefix', '0', '0'), ('One sample', '1', '6'),
                ('A zero sample', '2', '6'), ('Full recording', '4', '20')],
-              'Use `p[i]` just as you did with an array. Keep the running sum from earlier turns.',
+              'Use `p[i]` just as you did with an array. Include the sum from earlier iterations.',
               'Use `sum = sum + p[i];`. A zero sample leaves the sum unchanged.',
               'The same pointer can describe a short or a long recording. The count makes the view precise.',
-              _VOLUME),
+              _SAMPLE_SUM),
 
-        _step('C103.4', 'Hand back the first match',
+        _step('C103.4', 'Return the first matching address',
               'If `p` points to the first byte, `p + 2` points two bytes further along. '
               '`NULL` means there is no result. Our bytes are `87, 0, 83, 87`. '
               'Here 87 stands for W and 83 for S.',
@@ -493,8 +493,8 @@ UNITS.append(dict(
               'The count tells us where to stop, so letters after the last requested digit can stay in place.',
               _DIGITS),
 
-        _step('C103.6', 'Spot one digit too many',
-              'The device stores an unsigned 16-bit value, at most 65535. Its last decimal digit '
+        _step('C103.6', 'Check the 16-bit limit',
+              'An unsigned 16-bit value ranges from 0 to 65535. Its last decimal digit '
               'is 5 and the prefix is 6553. Smaller prefixes can take any digit. Larger prefixes are too big.',
               'Return 1 if appending `digit` to `value` stays within 65535. '
               'Handle the tie when the prefix equals 6553. Both inputs are nonnegative.',
@@ -510,14 +510,14 @@ UNITS.append(dict(
                ('Tie, low digit', '6553 0', '1'), ('Maximum old value', '65535 1', '0')],
               'With prefix 6553, list the last digits that still fit. Include the maximum itself.',
               'Use `digit <= 5` for the tied prefix.',
-              'The two landmarks are `65535 / 10` and `65535 % 10`. Integer division gives the prefix '
+              'The two limits are `65535 / 10` and `65535 % 10`. Integer division gives the prefix '
               'and the remainder gives the last digit. Neither check needs a potentially oversized product.',
               _FITS),
 
         _step('C103.7', 'Protect the current sample rate',
               'Combine the digit loop and the range check. `uint16_t` stores values from 0 through '
-              '65535. The caller starts with 91 in its output slot. For this model every value in range '
-              'is legal, including zero.',
+              '65535. The caller starts with 91 in its output slot. Every value in range, including zero, '
+              'passes the numeric check. Hardware-specific restrictions come later.',
               'Reject empty input, bad digits or values above 65535 by returning 0 and leaving `*out` alone. '
               'Use only the given length. On success store the number and return 1. The printout shows '
               'success and the final slot.',
@@ -575,11 +575,11 @@ def _numbers(call, args, kind='unsigned', result='%u'):
     """)
 
 
-_NOTE = _main(r"""
+_FRAME = _main(r"""
     unsigned channel, sample;
     if (scanf("%u%u", &channel, &sample) != 2) return 1;
-    struct Note note = make_note(channel, sample);
-    printf("%u %u\n", note.channel, note.sample);
+    struct Frame frame = make_frame(channel, sample);
+    printf("%u %u\n", frame.channel, frame.sample);
 """)
 _DECODE = _main(r"""
     size_t n;
@@ -588,61 +588,61 @@ _DECODE = _main(r"""
     for (size_t i = 0; i < n; i++) {
         if (scanf("%hhu", &p[i]) != 1) return 1;
     }
-    struct Note note = {9, 8, 7, 6};
-    int ok = decode(p, n, &note);
-    printf("%d %u %u %u %u\n", ok, note.kind, note.channel, note.priority, note.sample);
+    struct Frame frame = {9, 8, 7, 6};
+    int ok = decode(p, n, &frame);
+    printf("%d %u %u %u %u\n", ok, frame.kind, frame.channel, frame.priority, frame.sample);
 """)
 
 UNITS.append(dict(
-    topic='C104', title='Decode a sound card message',
-    intro='Send a note from a music player to a toy sound card. Four bytes carry the command, '
-          'channel, priority and sample value. We will draw the boundary between each pair of fields.',
+    topic='C104', title='Decode a driver command',
+    intro='An audio interface receives a four-byte control message. Decode its command, '
+          'channel, priority and sample value into named fields a driver can use.',
     lessons=[
-        _step('C104.1', 'Keep a note together',
+        _step('C104.1', 'Group related fields in a structure',
               '`struct` groups values into one object with named fields. A dot selects a field. '
-              'Here `n.channel` holds the output channel and `n.sample` holds the sound level.',
-              'Fix the two assignments so the note keeps its values in the right fields. '
+              'Here `n.channel` holds the output channel and `n.sample` holds the sample value.',
+              'Fix the two assignments so the structure stores both values in the right fields. '
               'The checker prints the resulting channel and sample.',
               """
-              struct Note {
+              struct Frame {
                   unsigned channel;
                   unsigned sample;
               };
 
-              struct Note make_note(unsigned channel, unsigned sample) {
-                  struct Note n;
+              struct Frame make_frame(unsigned channel, unsigned sample) {
+                  struct Frame n;
                   @@
                   return n;
               }
               """, 'n.channel = sample;\nn.sample = channel;', 'n.channel = channel;\nn.sample = sample;',
-              [('Play on channel 2', '2 500', '2 500'), ('Silent channel', '12 0', '12 0'),
+              [('Channel 2', '2 500', '2 500'), ('Zero level', '12 0', '12 0'),
                ('Both limits', '31 65535', '31 65535')],
               'Read `n.channel = sample;` as “store the sample in the channel field”.',
               'Use `n.channel = channel;`, then set `n.sample` from the other argument.',
               'Returning the structure carries both values to the caller in one operation.',
-              _NOTE),
+              _FRAME),
 
         _step('C104.2', 'Name the commands',
-              'Our device knows two instructions. `enum` gives each number a meaningful name. '
-              'With `PLAY = 1` and `MUTE = 2` you can read a device rule aloud.',
-              'Accept PLAY or MUTE and reject every other code. Use the names in the expression. '
+              'An enumeration, written `enum`, gives names to integer constants. '
+              'This interface uses command 1 to set an output level and command 2 to set its upper limit.',
+              'Accept `SET_LEVEL` or `SET_LIMIT` and reject every other code. Use the names in the expression. '
               'Return 1 for a known command and 0 otherwise.',
               """
-              enum Command { PLAY = 1, MUTE = 2 };
+              enum Command { SET_LEVEL = 1, SET_LIMIT = 2 };
 
               int known(unsigned kind) {
                   return @@;
               }
-              """, 'kind == PLAY', 'kind == PLAY || kind == MUTE',
-              [('Mute', '2', '1'), ('Play', '1', '1'), ('No command', '0', '0'),
+              """, 'kind == SET_LEVEL', 'kind == SET_LEVEL || kind == SET_LIMIT',
+              [('Set limit', '2', '1'), ('Set level', '1', '1'), ('No command', '0', '0'),
                ('Next number', '3', '0'), ('All bits high', '255', '0')],
               'Either comparison can make the result true. Which operator combined alternatives in the digit check?',
-              'Use `||` between `kind == PLAY` and `kind == MUTE`.',
+              'Use `||` between `kind == SET_LEVEL` and `kind == SET_LIMIT`.',
               'Naming a command helps the reader. Checking it is still necessary when the byte arrives from outside.',
               _numbers('known', 'kind', result='%d')),
 
-        _step('C104.5', 'Uncover the channel',
-              'The second byte uses its lowest five bits for a channel. The number 31 is binary '
+        _step('C104.5', 'Mask the channel bits',
+              'A bit is a binary digit, 0 or 1. A byte here has eight bits. The five low bits of the second byte select a channel. The number 31 is binary '
               '`00011111`. The bitwise operator `&` keeps a 1 only where both numbers have a 1. '
               'The suffix `u` marks an unsigned constant.',
               'Keep the low five bits of `packed`. For 35, binary `00100011`, the channel is 3. '
@@ -653,13 +653,13 @@ UNITS.append(dict(
               }
               """, '255u', '31u',
               [('Priority one', '35', '3'), ('High bits only', '224', '0'),
-               ('Largest channel', '31', '31'), ('All bits', '255', '31'), ('Silence', '0', '0')],
+               ('Largest channel', '31', '31'), ('All bits', '255', '31'), ('All bits clear', '0', '0')],
               'Draw `00100011` over `00011111` and keep the columns where both entries are 1.',
               'The five low bit weights add to `16 + 8 + 4 + 2 + 1`. Use their sum as the mask.',
               'A mask keeps selected bits. Here it lets all eight priorities share the same 32 channels.',
               _numbers('channel', 'packed')),
 
-        _step('C104.5', 'Lift out the priority',
+        _step('C104.5', 'Extract the priority bits',
               'Now read the three bits above the channel. For an unsigned number `x >> 1` slides '
               'each bit one place to the right and drops the bottom bit. A zero enters at the top.',
               'Shift the packed byte right far enough to leave only its top three bits. '
@@ -676,7 +676,7 @@ UNITS.append(dict(
               'Moving the boundary by one position would mix a channel bit into the priority.',
               _numbers('priority', 'packed')),
 
-        _step('C104.6', 'Put two bytes in order',
+        _step('C104.6', 'Decode a little-endian sample',
               'The last two bytes store a sample in little-endian order, low byte first. '
               '`<<` shifts left. `|` joins bits, keeping a 1 wherever either input has a 1. '
               'Our unsigned integers here have room for both bytes.',
@@ -695,48 +695,48 @@ UNITS.append(dict(
               'Decoding in a stated byte order gives the same meaning even on a machine that stores integers differently.',
               _numbers('sample', 'low high')),
 
-        _step('C104.8', 'Deliver a complete note',
-              'Your driver receives a length and up to four bytes. A valid note has command 1 or 2, '
+        _step('C104.8', 'Validate and decode a complete frame',
+              'Your driver receives a length and up to four bytes. A valid frame has command 1 or 2, '
               'a packed channel and priority, then the low and high sample bytes. '
-              '`*out = note;` copies the entire finished structure.',
+              '`*out = frame;` copies the entire finished structure.',
               'Reject a short message or an unknown command before changing the output. '
               'Decode both fields in byte 1. The checker prints success, command, channel, priority '
               'and sample. A failure must leave `9 8 7 6` untouched.',
               """
               #include <stddef.h>
 
-              enum Command { PLAY = 1, MUTE = 2 };
-              struct Note { unsigned kind, channel, priority, sample; };
+              enum Command { SET_LEVEL = 1, SET_LIMIT = 2 };
+              struct Frame { unsigned kind, channel, priority, sample; };
 
-              int decode(const unsigned char *p, size_t n, struct Note *out) {
+              int decode(const unsigned char *p, size_t n, struct Frame *out) {
                   @@
                   unsigned high = p[3];
-                  note.sample = p[2] | (high << 8);
-                  *out = note;
+                  frame.sample = p[2] | (high << 8);
+                  *out = frame;
                   return 1;
               }
               """,
               """
               if (n < 4) return 0;
-              struct Note note;
-              note.kind = p[0];
-              note.channel = p[1];
-              note.priority = 0;
+              struct Frame frame;
+              frame.kind = p[0];
+              frame.channel = p[1];
+              frame.priority = 0;
               """,
               """
               if (n < 4) return 0;
-              if (p[0] != PLAY && p[0] != MUTE) return 0;
-              struct Note note;
-              note.kind = p[0];
-              note.channel = p[1] & 31u;
-              note.priority = p[1] >> 5;
+              if (p[0] != SET_LEVEL && p[0] != SET_LIMIT) return 0;
+              struct Frame frame;
+              frame.kind = p[0];
+              frame.channel = p[1] & 31u;
+              frame.priority = p[1] >> 5;
               """,
               [('Two fields in one byte', '4 1 35 2 1', '1 1 3 1 258'),
                ('Unknown command', '4 3 0 0 0', '0 9 8 7 6'), ('Missing high byte', '3 1 35 2', '0 9 8 7 6'),
                ('No bytes', '0', '0 9 8 7 6'), ('Highest fields', '4 2 255 255 255', '1 2 31 7 65535'),
                ('Zero command', '4 0 31 0 0', '0 9 8 7 6'), ('Low byte only set', '4 1 31 77 0', '1 1 31 0 77')],
               'Keep the length check first. Then reject the command when it differs from both named values.',
-              'Use `p[0] != PLAY && p[0] != MUTE` for rejection. Split `p[1]` with `& 31u` and `>> 5`.',
+              'Use `p[0] != SET_LEVEL && p[0] != SET_LIMIT` for rejection. Split `p[1]` with `& 31u` and `>> 5`.',
               'Four tightly packed bytes now produce four named fields. The byte layout stays independent '
               'of any padding the C compiler may add to the structure.',
               _DECODE),
@@ -765,9 +765,9 @@ _SLASH = _main(r"""
 _FORMAT = _main(r"""
     char output[32] = {0};
     size_t cap;
-    unsigned track;
-    if (scanf("%zu%u", &cap, &track) != 2 || cap > sizeof output) return 1;
-    if (label(output, cap, track)) printf("ok %s\n", output);
+    unsigned mixer;
+    if (scanf("%zu%u", &cap, &mixer) != 2 || cap > sizeof output) return 1;
+    if (label(output, cap, mixer)) printf("ok %s\n", output);
     else puts("short");
 """)
 _APPEND = _main(r"""
@@ -785,11 +785,11 @@ _APPEND = _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C105', title='Give a track a name',
-    intro='Audio bytes can include zero. C strings stop there. Switch between the two views '
-          'and build a label that stays readable even when it runs out of space.',
+    topic='C105', title='Handle device labels and byte ranges',
+    intro='A device message can contain zero bytes. A C string ends at its first zero byte. Compare these formats '
+          'and append text to a label without exceeding its storage.',
     lessons=[
-        _step('C105.2', 'Find the invisible ending',
+        _step('C105.2', 'Locate the string terminator',
               'A C string ends with a zero byte, written `\'\\0\'`. The printed digit `\'0\'` is '
               'a different byte. `memchr(p, value, n)` searches the first `n` bytes and returns '
               'an address or `NULL`.',
@@ -804,12 +804,12 @@ UNITS.append(dict(
               """, "'0'", r"'\0'",
               [('Only a digit', '2', '0'), ('Zero at the edge', '3', '1'),
                ('Empty buffer', '0', '0'), ('First character', '1', '0'), ('Complete recording', '5', '1')],
-              'Does a label containing the printed year 2030 stop at its first digit zero?',
+              'The digit in `A0` is part of the label. The zero byte immediately after that digit ends it.',
               r"Write `0` or `'\0'` as the second argument.",
               'A bounded search can establish that a terminator exists before you use a string function.',
               _BUFFER),
 
-        _step('C105.3', 'Listen past zero',
+        _step('C105.3', 'Search across an embedded zero',
               'The same bytes hold a short C string and a longer device message. '
               '`strchr` searches a string only up to its terminator. '
               'The storage here has a final terminator, so the call is safe but can miss data.',
@@ -830,8 +830,8 @@ UNITS.append(dict(
               'Changing the search contract changes what you can see in exactly the same storage.',
               _BUFFER),
 
-        _step('C105.4', 'Sort two short names',
-              'Track names can occupy just part of a larger buffer. `memcmp` compares an explicit number '
+        _step('C105.4', 'Compare device names by length and bytes',
+              'Device names can occupy just part of a larger buffer. `memcmp` compares an explicit number '
               'of bytes. A negative result means the first name comes earlier. A positive result means later. '
               'Only the sign is promised.',
               'Input gives a length and text for each name. Compare the shared prefix, then put a shorter '
@@ -856,7 +856,7 @@ UNITS.append(dict(
               'A bounded name needs neither a private copy nor a terminator to participate in sorted lookup.',
               _ORDER),
 
-        _step('C105.6', 'Slide a path left',
+        _step('C105.6', 'Remove a duplicate path separator',
               'The path `/dev//mix` has an extra slash. `strstr` finds the first matching substring. '
               '`memmove(dst, src, count)` safely slides bytes even when the source and destination overlap.',
               'Remove one slash from the first doubled slash in an editable path. '
@@ -880,16 +880,16 @@ UNITS.append(dict(
               'Using `memmove` handles exactly that overlap.',
               _SLASH),
 
-        _step('C105.7', 'Will the label fit?',
+        _step('C105.7', 'Detect a truncated label',
               '`snprintf` writes at most the given capacity, including a final zero if space exists. '
               'It reports the character count it wanted, excluding that zero. A negative result is an error.',
-              'Input gives capacity and track number. Report success only if the whole `mix-` label fits. '
+              'Input gives capacity and mixer number. Report success only if the whole `mix-` label fits. '
               'For `mix-7`, five visible characters need six storage bytes.',
               """
               #include <stdio.h>
 
-              int label(char *dst, size_t cap, unsigned track) {
-                  int count = snprintf(dst, cap, "mix-%u", track);
+              int label(char *dst, size_t cap, unsigned mixer) {
+                  int count = snprintf(dst, cap, "mix-%u", mixer);
                   if (count < 0) return 0;
                   return (size_t)count @@ cap;
               }
@@ -897,12 +897,12 @@ UNITS.append(dict(
               [('No room for zero', '5 7', 'short'), ('Exact fit', '6 7', 'ok mix-7'),
                ('No storage', '0 42', 'short'), ('More digits', '7 123', 'short'),
                ('Spare room', '16 80', 'ok mix-80')],
-              'What happened to the final 7 if the fifth byte had to hold a zero?',
+              'With five bytes of storage, the terminator replaces the final digit in `mix-7`.',
               'The wanted character count must be strictly smaller than `cap`.',
               'A valid, terminated prefix can still be the wrong label. Check the return value before trusting it.',
               _FORMAT),
 
-        _step('C105.6', 'Build a label that can echo',
+        _step('C105.6', 'Append a label with overlapping storage',
               'A label starts as `fx` with room for nine bytes including its zero. Each input word '
               'is a suffix. The token `=` asks to append the label to itself and `-` adds an empty string. '
               'Both strings are valid on entry.',
@@ -927,7 +927,7 @@ UNITS.append(dict(
               memmove(dst + used, src, extra + 1);
               """,
               [('One suffix', '1', '1 fx1'), ('Exact fit', '123456', '1 fx123456'),
-               ('Echo twice', '= = =', '1 fxfx\n1 fxfxfxfx\n0 fxfxfxfx'),
+               ('Two self-appends', '= = =', '1 fxfx\n1 fxfxfxfx\n0 fxfxfxfx'),
                ('Recover after refusal', '1234567 L R', '0 fx\n1 fxL\n1 fxLR'),
                ('Empty while full', '123456 - A', '1 fx123456\n1 fx123456\n0 fx123456')],
               'The current label fits, so `cap - used - 1` bytes remain for visible characters. '
@@ -961,15 +961,15 @@ _NARROW = _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C106', title='Catch the size that wraps',
-    intro='A player draws the sound as a picture. A single wrong size can point the drawing '
-          'code outside the image. Try the failure first with two tiny volume readings.',
+    topic='C106', title='Prevent size calculations from wrapping',
+    intro='A display driver writes pixels into a block of memory. If a size calculation wraps, a large image can appear '
+          'to fit in a small buffer. Start with the same issue in two single-byte readings.',
     lessons=[
-        _step('C106.1', 'Did the sound get quieter?',
+        _step('C106.1', 'Preserve a signed difference',
               'Our readings are bytes, from 0 to 255. On this machine C promotes both to `int` '
               'for subtraction. A drop from 2 to 1 gives −1. Storing −1 in an unsigned byte '
               'wraps it around to 255.',
-              'Input gives current and previous volume. Keep a decrease negative. '
+              'Input gives current and previous readings. Keep a decrease negative. '
               'Change the type of the local result to preserve the full difference.',
               """
               int delta(unsigned char now, unsigned char before) {
@@ -977,7 +977,7 @@ UNITS.append(dict(
                   return change;
               }
               """, 'unsigned char', 'int',
-              [('A tiny dip', '1 2', '-1'), ('Full drop', '0 255', '-255'),
+              [('Decrease by one', '1 2', '-1'), ('Full drop', '0 255', '-255'),
                ('Full rise', '255 0', '255'), ('Steady', '150 150', '0')],
               'The subtraction already gave the right number. Which line stores it in too small a range?',
               'Use `int change` so both positive and negative answers survive.',
@@ -1006,11 +1006,11 @@ UNITS.append(dict(
               'A large unsigned conversion can appear to reject −1 correctly while admitting a different error like −2.',
               _INDEX),
 
-        _step('C106.3', 'Keep channel zero special',
+        _step('C106.3', 'Check a channel before narrowing',
               'The device uses a 16-bit channel number. Converting 65536 to `uint16_t` '
               'produces zero. If you check only the stored value the evidence has already disappeared.',
               'Check the original number against `UINT16_MAX` before storing it. '
-              'Printout shows success and the channel. A rejected change must preserve 88.',
+              'The output shows success and the channel. A rejected change must preserve 88.',
               """
               #include <stdint.h>
 
@@ -1028,7 +1028,7 @@ UNITS.append(dict(
               'A cast requests a conversion. Checking the wider input first gives the conversion a safe range.',
               _NARROW),
 
-        _step('C106.4', 'Can the sample count fit?',
+        _step('C106.4', 'Check a size before multiplying',
               '`SIZE_MAX` is the largest `size_t`. A product above it wraps. Testing that product '
               'afterwards may see a perfectly ordinary small number. For a nonzero item size, '
               'integer division tells us how many whole items fit.',
@@ -1047,14 +1047,14 @@ UNITS.append(dict(
                ('One extra', f'{_MAX // 9 + 1} 9', '0'), ('Zero bytes', f'{_MAX} 0', '1'),
                ('Zero items', f'0 {_MAX}', '1'), ('Single byte', f'{_MAX} 1', '1'),
                ('Very large items', f'2 {_MAX}', '0')],
-              'If a shelf holds 15 bytes and each item needs 4, three items fit exactly within the allowance.',
+              'With 15 bytes available and 4 bytes per item, integer division gives a maximum of 3 items.',
               'Allow `count <= SIZE_MAX / bytes`. Keep the early return to avoid division by zero.',
               'The check proves the arithmetic fits. Actually obtaining that much memory is a separate question.',
               _numbers('fits', 'count bytes', 'size_t', '%d')),
 
-        _step('C106.5', 'Fence off a slice',
-              'The drawing code needs a slice starting at an offset. For a ten-byte buffer at offset 7 '
-              'there are three bytes left. The tempting test `offset + length <= total` can wrap '
+        _step('C106.5', 'Check a range within a buffer',
+              'A slice is a contiguous part of a buffer. Its offset counts bytes from the start. For a ten-byte buffer at offset 7 '
+              'there are three bytes left. The test `offset + length <= total` can wrap '
               'on a very large length.',
               'Input gives total bytes, offset and length. Return 1 only for a completely contained slice. '
               'Allow an empty slice at the end. Replace the addition with a safe check.',
@@ -1073,7 +1073,7 @@ UNITS.append(dict(
               'The first comparison makes the subtraction safe, and the second checks that every byte fits.',
               _numbers('inside', 'total offset length', 'size_t', '%d')),
 
-        _step('C106.5', 'Validate the picture before drawing',
+        _step('C106.5', 'Validate an image buffer layout',
               'Each pixel needs two bytes. The stride is the distance in bytes between row starts. '
               'Two rows of three pixels with stride 8 occupy bytes 0–5 and 8–13. '
               'Only 14 bytes are needed because the last row needs no extra padding.',
@@ -1224,12 +1224,12 @@ _PUSH = _RESIZE + _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C107', title='Own a growing sound clip',
-    intro='Record samples without knowing the final length. We will make memory requests fail on purpose '
-          'so you can see whether the old recording survives.',
+    topic='C107', title='Manage a resizable sample buffer',
+    intro='A capture process needs to store samples as they arrive. Trigger allocation failures '
+          'to check that earlier samples remain available for a retry.',
     lessons=[
-        _step('C107.1', 'Keep the sound after the call',
-              'The caller will reuse its input slot. Ask `malloc` for separate storage. '
+        _step('C107.1', 'Allocate an independent copy',
+              'The caller will reuse its input slot. `malloc` allocates a separate block of memory or returns `NULL` on failure. '
               'The size is in bytes and `sizeof *copy` gives the size of one element. '
               'The returned address stays usable until its owner calls `free`.',
               'Return an independent copy of the integer at `source`. Return `NULL` if allocation fails. '
@@ -1254,8 +1254,8 @@ UNITS.append(dict(
               'The local pointer disappears when the call ends. Its allocated integer lives until the caller releases it.',
               _CLONE),
 
-        _step('C107.2', 'Leave an empty clip',
-              'A clip holds a pointer, a live length and a capacity. With a pointer to a structure, '
+        _step('C107.2', 'Release and reset a buffer',
+              'A clip is a buffer of samples with a data pointer, a live length and a capacity. With a pointer to a structure, '
               '`c->data` is shorthand for `(*c).data`. Calling `free(NULL)` is safe.',
               'After releasing the samples leave the clip empty, with a null pointer and both counts zero. '
               'The checker creates a clip of the given size and destroys it twice.',
@@ -1266,15 +1266,15 @@ UNITS.append(dict(
                   c->used = 0;
                   @@
               }
-              """), '/* What still claims space? */', 'c->cap = 0;',
+              """), '/* Reset the capacity here. */', 'c->cap = 0;',
               [('Three live samples', '3', 'empty 0 0'), ('Already empty', '0', 'empty 0 0'),
                ('One sample', '1', 'empty 0 0')],
               'A capacity of three would tell the next caller there is still room for three writes.',
               'Reset the remaining field with `c->cap = 0;`.',
-              'Destroying this object returns it to the same state as a brand-new clip. A repeated cleanup is safe.',
+              'The reset leaves every field in its initial state. A repeated cleanup is safe.',
               _DESTROY, prelude=_TRACK_FREE),
 
-        _step('C107.3', 'Pay for every element',
+        _step('C107.3', 'Measure the size of one element',
               'Our device records 16-bit samples. Ten samples need ten times the size of one sample. '
               '`sizeof *data` uses the pointed-to type without reading memory here. '
               'That works even when the pointer is currently null.',
@@ -1299,7 +1299,7 @@ UNITS.append(dict(
               'Changing the element type now changes both the multiplication and its safety check together.',
               _numbers('needed', 'count', 'size_t', '%zu')),
 
-        _step('C107.4', 'Survive a refused resize',
+        _step('C107.4', 'Preserve the buffer if growth fails',
               'For a nonzero request, `realloc` can return a new address or fail with `NULL`. '
               'On failure the old block still belongs to you. Our `try_realloc` lets the test force that failure.',
               'The clip holds 42 in one of two slots. Input gives requested capacity (0–16) and a failure switch. '
@@ -1331,8 +1331,8 @@ UNITS.append(dict(
               'into the old allocation after a successful resize.',
               _RESERVE),
 
-        _step('C107.6', 'Hand the clip to playback',
-              'The recorder is done. Playback can take ownership without copying the samples. '
+        _step('C107.6', 'Transfer ownership without copying',
+              'After capture, a processing stage takes responsibility for releasing the sample storage. '
               'Copying the structure alone would leave two objects claiming the same allocation.',
               'The source and destination are distinct and the destination starts empty. '
               'Move the clip and leave the source empty. Keep the existing allocation alive. '
@@ -1342,15 +1342,15 @@ UNITS.append(dict(
                   *dst = *src;
                   @@
               }
-              """), '/* Finish the handoff. */', 'src->data = NULL;\nsrc->used = 0;\nsrc->cap = 0;',
-              [('Two owners?', '3', '3 10 11 12'), ('Empty clip', '0', '0'),
+              """), '/* Clear the source fields. */', 'src->data = NULL;\nsrc->used = 0;\nsrc->cap = 0;',
+              [('Transfer three samples', '3', '3 10 11 12'), ('Empty clip', '0', '0'),
                ('Short clip', '1', '1 10'), ('Longer clip', '5', '5 10 11 12 13 14')],
               'Reset the source fields as in the cleanup step, but skip the call that releases the samples.',
               'Set `src->data` to `NULL` and both `src->used` and `src->cap` to zero.',
               'One object owns the storage before the transfer and one after it. Only the new owner should free it.',
               _TRANSFER),
 
-        _step('C107.4', 'Keep recording through a failed request',
+        _step('C107.4', 'Retry after an allocation failure',
               'The recorder starts empty. On the first sample reserve one slot, then double capacity '
               'whenever full. A failed request drops only that sample. The next one can try again.',
               'Finish `push`. Input starts with the resize call to fail (0 for none), then the samples. '
@@ -1386,7 +1386,7 @@ UNITS.append(dict(
               'Use the reserve pattern from earlier. Passing a null old pointer requests a fresh allocation.',
               'Ask `try_realloc` for `next * sizeof *c->data` bytes. If the temporary pointer is null '
               'return 0. Otherwise publish the new pointer and capacity before the supplied write.',
-              'You now have a growable recording. Try following the path of the original sample '
+              'An allocation failure can discard one input without corrupting stored samples. Trace the first sample '
               'through a successful resize, a failed one and a retry.',
               _PUSH),
     ]))
@@ -1398,19 +1398,19 @@ _GRID = _main(r"""
     if (scanf("%zu", &n) != 1 || n > 3) return 1;
     printf("%zu\n", storage(rows, n));
 """)
-_BEAT = _main(r"""
-    size_t y, x;
-    int notes[2][4] = {{7, 0, 9, 0}, {1, 2, 4, 8}};
-    if (scanf("%zu%zu", &y, &x) != 2) return 1;
-    printf("%d\n", beat(notes, y, x));
+_SAMPLE_AT = _main(r"""
+    size_t channel, index;
+    int samples[2][4] = {{7, 0, 9, 0}, {1, 2, 4, 8}};
+    if (scanf("%zu%zu", &channel, &index) != 2) return 1;
+    printf("%d\n", sample_at(samples, channel, index));
 """)
-_LIGHT = _main(r"""
-    size_t pitch, y, x;
-    int lights[10] = {0};
-    if (scanf("%zu%zu%zu", &pitch, &y, &x) != 3 || pitch < 3 || pitch > 5) return 1;
-    if (y >= 2 || x >= 3) return 1;
-    mark(lights, pitch, y, x);
-    for (size_t i = 0; i < 2 * pitch; i++) printf("%d", lights[i]);
+_VALIDITY = _main(r"""
+    size_t stride, channel, index;
+    int valid[10] = {0};
+    if (scanf("%zu%zu%zu", &stride, &channel, &index) != 3 || stride < 3 || stride > 5) return 1;
+    if (channel >= 2 || index >= 3) return 1;
+    mark(valid, stride, channel, index);
+    for (size_t i = 0; i < 2 * stride; i++) printf("%d", valid[i]);
     puts("");
 """)
 _ALLOC = dedent("""
@@ -1442,8 +1442,8 @@ _NEW_ROW = _ALLOC + _main(r"""
     } else puts("wrong owner");
 """)
 _SUM_ROW = _main(r"""
-    int drums[] = {2, 1, 4}, bass[] = {8}, lead[] = {3, 9};
-    int *rows[] = {drums, NULL, bass, lead};
+    int channel0[] = {2, 1, 4}, channel2[] = {8}, channel3[] = {3, 9};
+    int *rows[] = {channel0, NULL, channel2, channel3};
     size_t lengths[] = {3, 0, 1, 2};
     size_t r;
     if (scanf("%zu", &r) != 1 || r > 3) return 1;
@@ -1473,12 +1473,12 @@ _BUILD = _ALLOC + _main(r"""
 """)
 
 UNITS.append(dict(
-    topic='C108', title='Build a beat sequencer',
-    intro='Each instrument plays a row of beats. Start with a rectangular pattern, then give the drums '
-          'and bass different lengths. Follow the addresses to see what changes.',
+    topic='C108', title='Lay out multichannel sample buffers',
+    intro='A device records a sequence of measurements on each input channel. Compare a fixed array with '
+          'a table of pointers that lets each channel store a different number of samples.',
     lessons=[
-        _step('C108.1', 'How big is a row?',
-              'Read `int (*rows)[4]` from the name out. It is a pointer to an array of four integers. '
+        _step('C108.1', 'Measure one channel’s storage',
+              'Each row stores four samples from one channel. `int (*rows)[4]` declares a pointer to a four-integer array. '
               'One dereference, `*rows`, gives a whole row. A second one gives the first integer.',
               'Return the space in bytes for `n` complete rows, with `n` from 0 to 3. '
               'Fix the operand of `sizeof` to measure one row.',
@@ -1489,59 +1489,59 @@ UNITS.append(dict(
                   return n * sizeof @@;
               }
               """, '**rows', '*rows',
-              [('One instrument', '1', str(4 * _ELEMENT)), ('Three instruments', '3', str(12 * _ELEMENT)),
-               ('No instruments', '0', '0'), ('Duet', '2', str(8 * _ELEMENT))],
-              'Each extra star takes you one level deeper. How many are needed for the four-element object?',
+              [('One channel', '1', str(4 * _ELEMENT)), ('Three channels', '3', str(12 * _ELEMENT)),
+               ('No channels', '0', '0'), ('Two channels', '2', str(8 * _ELEMENT))],
+              'Compare `*rows`, the entire array, with `**rows`, its first integer. Which size belongs in the multiplication?',
               'Use `sizeof *rows`. The size of that array already includes all four elements.',
               'The parentheses matter. `int *rows[4]` would declare four pointers, a different arrangement.',
               _GRID),
 
-        _step('C108.2', 'Read a beat by its coordinates',
-              'The first row plays `7 0 9 0` and the second plays `1 2 4 8`. '
+        _step('C108.2', 'Read a sample by channel and index',
+              'Channel 0 contains `7 0 9 0` and channel 1 contains `1 2 4 8`. '
               'Each index starts at zero. C uses the row type to step over four integers at a time.',
-              'Use the given row and column. Input `1 2` asks for the third beat in the second row. '
-              'Keep the bounds check.',
+              'The row selects a channel and the column selects a sample. Input `1 2` asks for channel 1, sample 2. '
+              'Return −1 for an invalid index. Keep the bounds check.',
               """
               #include <stddef.h>
 
-              int beat(int (*notes)[4], size_t row, size_t col) {
+              int sample_at(int (*samples)[4], size_t row, size_t col) {
                   if (row >= 2 || col >= 4) return -1;
-                  return notes[@@][col];
+                  return samples[@@][col];
               }
               """, '0', 'row',
-              [('Bass, third beat', '1 2', '4'), ('Drums, third beat', '0 2', '9'),
-               ('Rest', '0 3', '0'), ('Final beat', '1 3', '8'), ('Past the end', '0 4', '-1')],
-              'The first pair of brackets chooses the instrument. The second chooses its beat.',
-              'Read `notes[row][col]` after the existing check.',
+              [('Channel 1, sample 2', '1 2', '4'), ('Channel 0, sample 2', '0 2', '9'),
+               ('Zero reading', '0 3', '0'), ('Final reading', '1 3', '8'), ('Past the end', '0 4', '-1')],
+              'The starter always reads channel 0. Which parameter should choose the first index?',
+              'Read `samples[row][col]` after the existing check.',
               'The row width is part of the parameter type. A pointer to a pointer would require '
               'an actual table of addresses.',
-              _BEAT),
+              _SAMPLE_AT),
 
-        _step('C108.3', 'Light up the right pad',
-              'Our controller has two rows of three lights. Each row may be followed by spare cells. '
-              '`pitch` counts all cells from one row start to the next, including the spare ones.',
-              'Input gives pitch, row and column. Set the selected light to 1. Coordinates are valid. '
-              'The output shows all stored cells, including padding that must stay zero.',
+        _step('C108.3', 'Index a padded validity array',
+              'The driver tracks which samples are valid. Each of two channels has three flags followed by optional padding. '
+              'The stride counts integer slots from one row start to the next, including padding.',
+              'Input gives stride, channel and sample index. Set that sample’s flag to 1. All coordinates are valid. '
+              'The output shows the entire array, including padding that must stay zero.',
               """
               #include <stddef.h>
 
-              void mark(int *cells, size_t pitch, size_t row, size_t col) {
-                  if (pitch < 3) return;
-                  cells[@@] = 1;
+              void mark(int *flags, size_t stride, size_t row, size_t col) {
+                  if (stride < 3) return;
+                  flags[@@] = 1;
               }
-              """, 'row * 3 + col', 'row * pitch + col',
+              """, 'row * 3 + col', 'row * stride + col',
               [('One spare per row', '4 1 0', '00001000'), ('No padding', '3 1 2', '000001'),
                ('First row', '5 0 2', '0010000000'), ('Two spare cells', '5 1 2', '0000000100'),
-               ('Middle light', '4 1 1', '00000100')],
-              'With pitch 4 the second row begins at index 4, after the spare cell at index 3.',
-              'Find the row start with `row * pitch` and add `col` to move across it.',
-              'A flat view can select a smaller rectangle while keeping its parent’s full row pitch.',
-              _LIGHT),
+               ('Second sample', '4 1 1', '00000100')],
+              'With stride 4 the second row begins at index 4, after the spare cell at index 3.',
+              'Find the row start with `row * stride` and add `col` to move across it.',
+              'The row width counts active flags. The stride determines where the next channel’s flags begin.',
+              _VALIDITY),
 
-        _step('C108.4', 'Give the caller a fresh row',
+        _step('C108.4', 'Allocate a channel buffer',
               'The caller holds `int *row` and passes `&row`. The parameter `int **out` points to '
               'that pointer slot. Writing `*out` changes which block the caller sees.',
-              'Allocate a row of 1 to 8 integers with `try_malloc`. Input gives length and a failure switch. '
+              'Allocate a row of 1 to 8 samples with `try_malloc`. Input gives length and a switch (1 forces failure). '
               'On failure leave the old pointer alone. On success the checker fills the row from 10 upwards '
               'and prints the last value.',
               """
@@ -1556,18 +1556,18 @@ UNITS.append(dict(
                   return 1;
               }
               """, 'if (row == NULL) {\n    *out = NULL;\n    return 0;\n}', 'if (row == NULL) return 0;',
-              [('Refused allocation', '3 1', 'unchanged'), ('Three beats', '3 0', 'new 12'),
-               ('One beat', '1 0', 'new 10'), ('Full row', '8 0', 'new 17')],
+              [('Refused allocation', '3 1', 'unchanged'), ('Three samples', '3 0', 'new 12'),
+               ('One sample', '1 0', 'new 10'), ('Full row', '8 0', 'new 17')],
               'There should be exactly one write through `out`, and only on success.',
               'If `row == NULL` just return 0. The supplied lines already handle success.',
-              'The same publish-on-success rule now protects an address. Here the old pointer '
+              'The caller receives a new address only after allocation succeeds. Its original pointer '
               'borrows a spare slot, so the caller has nothing to release before the handoff.',
               _NEW_ROW),
 
-        _step('C108.5', 'Let instruments play different lengths',
-              'The pointer table now has four rows. Drums play `2 1 4`, the next row is empty, '
-              'bass plays `8` and lead plays `3 9`. An empty row has length zero and a null pointer.',
-              'Input selects a row by index. Add all its beats, including the last one. '
+        _step('C108.5', 'Sum a variable-length channel',
+              'Each channel has its own pointer and sample count. Channel 0 stores `2 1 4`, channel 1 is empty, '
+              'channel 2 stores `8` and channel 3 stores `3 9`. Empty channels have length zero and a null pointer.',
+              'Input selects a channel by index. Sum all its samples, including the last one. '
               'Make sure an empty row never attempts a read.',
               """
               #include <stddef.h>
@@ -1580,18 +1580,18 @@ UNITS.append(dict(
                   return total;
               }
               """, 'i + 1 < lengths[r]', 'i < lengths[r]',
-              [('Drums', '0', '7'), ('Silent row', '1', '0'), ('Single beat', '2', '8'), ('Lead', '3', '12')],
+              [('Channel 0', '0', '7'), ('Empty channel', '1', '0'), ('Single sample', '2', '8'), ('Channel 3', '3', '12')],
               '`+=` adds to the current total. Trace the loop test with a length of 1.',
               'Test `i < lengths[r]` before each read. With length zero the first test fails.',
-              'The indexing looks just like a rectangle, but each row now has its own pointer and length.',
+              'In `rows[r][i]`, the first index loads the channel’s address. The second selects a sample at that address.',
               _SUM_ROW),
 
-        _step('C108.5', 'Clean up an interrupted sound check',
-              'The sequencer builds three independent rows. Empty rows stay null. The supplied loop '
-              'fills each nonempty row with beats 1 through its length. A later allocation can still fail.',
+        _step('C108.5', 'Recover from partial allocation',
+              'The capture driver allocates one buffer per active channel. Empty channels stay null. The supplied loop '
+              'fills each buffer with test values starting at 1. Any allocation can fail.',
               'Input gives the allocation to fail (0 for none), then three lengths from 0 to 8. '
               'On failure release every earlier row using `release`, which accepts `NULL`. '
-              'On success the checker totals the beats and releases the rows. Finish with zero live blocks.',
+              'On success the checker totals each channel and releases the buffers. Finish with zero live blocks.',
               """
               #include <stdlib.h>
 
@@ -1622,12 +1622,12 @@ UNITS.append(dict(
               [('Third allocation fails', '3 2 1 3', 'stopped 0 live'),
                ('Different lengths', '0 2 1 3', 'ready 3 live 3 1 6 | 0 live'),
                ('First fails', '1 1 2 3', 'stopped 0 live'), ('Second fails', '2 2 2 2', 'stopped 0 live'),
-               ('Skip a silent row', '2 2 0 3', 'stopped 0 live'),
+               ('Skip an empty channel', '2 2 0 3', 'stopped 0 live'),
                ('Only one row needs storage', '2 0 4 0', 'ready 1 live 0 10 0 | 0 live'),
-               ('All silent', '0 0 0 0', 'ready 0 live 0 0 0 | 0 live')],
+               ('No active channels', '0 0 0 0', 'ready 0 live 0 0 0 | 0 live')],
               'If row 2 fails, rows 0 and 1 are your responsibility. Apply that pattern to a general index `i`.',
               'Loop with `size_t k = 0; k < i; k++`. Run `release(rows[k]);` and set each released slot to `NULL`.',
-              'The first eight C units fit together here. You used a half-open range, pointers, '
-              'careful sizing and an explicit owner to recover from failure halfway through a build.',
+              'A driver can fail partway through initialization. Tracking which allocations succeeded '
+              'lets the error path free each buffer exactly once.',
               _BUILD),
     ]))
