@@ -253,12 +253,16 @@ def _pipeline():
 
 
 def _responses():
-    # First, sweep every trial twice. Only the final comparison changes.
+    # Sweep every trial twice. Only the eighth reply changes between sweeps.
     for wrap in (False, True):
         yield 1, 0, 0, 0, 0
         replies = [0, 1, 0, 2, 1, 3, 2, 0 if wrap else 3]
         for i in range(10):
             yield 0, int(i < 8), (i // 2) % 4, i % 2, replies[i-2] if i >= 2 else 2
+        # Keep checking after all eight bins fill. The first extra reply is
+        # correct (3 + 1 saturates at 3), the second is wrong (2 - 1 is 1).
+        yield from [(0, 1, 3, 1, 0), (0, 1, 2, 0, 0), (0, 0, 0, 0, 3),
+                    (0, 0, 0, 0, 2), (0, 0, 0, 0, 1)]
     for prior, taken, reply in product(range(4), range(2), range(4)):
         yield 1, 1, 0, 1, 0
         yield 0, 1, prior, taken, 0
@@ -609,8 +613,8 @@ def tasks():
         'Trials may arrive on consecutive edges. Ignore replies with no trial due.\n\n'
         'Show `checked=1` only on a comparison. Latch `failed` on any mismatch. On each comparison '
         'set the `seen` bit indexed by the original `{prior, taken}`, even on a mismatch. Keep all other '
-        'bits. Assert `complete` when all eight bits are set. Reset clears all outputs, cancels pending '
-        'trials and ignores the current request and reply.',
+        'bits. Assert `complete` when all eight bits are set. Keep checking replies after that. '
+        'Reset clears all outputs, cancels pending trials and ignores the current request and reply.',
         ['Give each request its own line on paper. Move its comparison two columns to the right, including empty columns.',
          'Delay both the valid bit and the original three-bit trial. Use the delayed trial for prediction and coverage.'],
         'Each slot holds a trial and a valid bit. Advancing both on every edge preserves gaps. A mismatch '
@@ -639,4 +643,4 @@ def tasks():
                 end
             end
         end
-        """)
+        """, version=2)

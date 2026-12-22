@@ -100,6 +100,7 @@ class ReturnTests(unittest.TestCase):
             (110, '&& !(pending && s == pd)', ''),
             (110, 'if (pending)', 'if (pending && !kill)'),
             (111, 'if (due[1])', 'if (due[0])'),
+            (111, 'if (reply != expected)', 'if (!complete && reply != expected)'),
             (111, '<< oldest', '<< newest'),
             (111, "base == 3 ? 2'd3", "base == 3 ? 2'd0"),
         ]:
