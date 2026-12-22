@@ -48,6 +48,8 @@ def _command(work: Path, compile_stage: bool, environment='gcc') -> list[str]:
             target.insert(1,'-pthread')
         if environment=='dp':
             target.insert(1,'-finstrument-functions')
+        if environment=='work-budget':
+            target.insert(1,'-fsanitize-coverage=trace-pc')
         cpu, memory, output, processes = "3:4", 384 * _MIB, 4 * _MIB, 16
     else:
         # The learner program cannot modify the executable, any of the tests,
@@ -107,6 +109,8 @@ def _failure(status: int | None, stdout: bytes, stderr: bytes, expected: str | N
         return "Output limit reached (64 KiB). Check whether a loop keeps printing."
     if sig in (signal.SIGABRT, signal.SIGFPE, signal.SIGSEGV, signal.SIGILL, signal.SIGBUS):
         return f"Program stopped with status {status} (possible {signal.Signals(sig).name})."
+    if status == 65 and stderr.startswith(b'Work budget exceeded'):
+        return "Work budget exceeded. Look for repeated work in your loops and check the counts below."
     if status:
         return f"Program exited with status {status}. Expected a successful exit."
     if exact and expected is not None and stdout != expected.encode():
