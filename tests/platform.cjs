@@ -170,6 +170,7 @@ let browser,page;
    await p.goto(base+'#lecture/'+k);
    await p.locator('#articleBody h1').filter({hasText:k}).first().waitFor();
    assert.equal(await p.locator('.graded :is(button,a)').count(),1,k);
+   if(k[0]==='C')assert.ok(await p.locator('#articleBody a[href^="#steps/step-'+k.toLowerCase()+'-"]').count(),k);
    const mismatches=await p.evaluate(()=>{
     const article=document.querySelector('#articleBody');
     const links=[...article.querySelectorAll('a')].filter(a=>!a.hash&&!a.href.startsWith('https://')&&!a.href.startsWith('http://'));

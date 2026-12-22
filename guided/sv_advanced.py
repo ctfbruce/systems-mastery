@@ -110,14 +110,14 @@ def _monitors():
               assign checked = req[1] ^ req[0];
               assign bad = checked && (grant != req);
               """, [('req[1] ^ req[0]', 'req[0]'), ('checked && (grant != req)', '(grant != req)')]),
-        _step('S106.3', 'Save a promise for tomorrow',
+        _step('S106.3', 'Track a one-cycle response deadline',
               'Every request needs an acknowledgement on the next rising edge. An earlier reply alone '
-              'does not count. The supplied register remembers whether the last edge created a debt.',
+              'does not count. The supplied register records whether the previous edge had a request.',
               'Pulse `late` when the previous edge had a request and this edge has no acknowledgement. '
               'Reset clears history and the alarm. What happens one edge after `req=ack=1`?',
               ['At the edge, `pending` still holds the previous request.',
                'Combine that saved bit with the inverse of the current acknowledgement.'],
-              'The first high reply may settle an older debt while a new request starts another.',
+              'One edge can acknowledge the previous request and accept a new one. Check them separately.',
               _REQUEST, [('late', 1)], _deadlines(),
               """
               logic pending;
