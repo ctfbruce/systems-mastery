@@ -4,11 +4,17 @@
 // must leave the lecture, editor and reading position unchanged.
 const osVisuals=(()=>{
  const topics=window.osvLibrary?.topics||{};
- let request,lessons=[];
+ const samples={
+  'scheduling-basics':'cpu','fcfs-sjf-srtf':'cpu','round-robin-priority':'cpu',
+  'deadlock-conditions':'bank','deadlock-prevention':'bank','deadlock-detection':'bank',
+  'page-replacement':'memory'
+ };
+ let request,lessons=[],labs=false;
  function load(key){
   if(key&&!topics[key])return;
   return request??=api('osv').then(pack=>{
    if(pack.available&&Array.isArray(pack.lessons))lessons=pack.lessons;
+   labs=pack.labs===true;
   }).catch(()=>{});
  }
  function shelf(){
@@ -53,7 +59,9 @@ const osVisuals=(()=>{
   title.insertAdjacentHTML('afterend',`<div class="osvPicker">
     <button class="round" id="osvPrev" aria-label="Previous animation">${icon('right')}</button>
     <select id="osvPick" aria-label="All OS animations">${options()}</select>
-    <button class="round" id="osvNext" aria-label="Next animation">${icon('right')}</button></div>`);
+    <button class="round" id="osvNext" aria-label="Next animation">${icon('right')}</button>
+    <button id="osvLab" hidden>Try lab</button></div>`);
+  const lab=$('#osvLab');
   const stage=$('#osvStage'),pick=$('#osvPick'),prev=$('#osvPrev'),next=$('#osvNext'),links=$$('#osvRelated button');
   function open(lesson,step=1){
    pick.value=lesson.id;
@@ -70,6 +78,27 @@ const osVisuals=(()=>{
    frame.setAttribute('sandbox','allow-scripts');
    frame.src=`/osv/player.html#/${slug}/${step}`;
    stage.replaceChildren(frame);
+   const kind=labs&&samples[lesson.id];
+   lab.hidden=!kind;
+   lab.textContent='Try lab';
+   // Keep the animation mounted so returning from a lab preserves its step.
+   lab.onclick=()=>{
+    if(!kind)return;
+    if(frame.hidden){
+     stage.lastElementChild.remove();
+     frame.hidden=false;
+     lab.textContent='Try lab';
+     return;
+    }
+    const sample=document.createElement('iframe');
+    sample.id='osvLabFrame';
+    sample.title=lesson.title+' sample lab';
+    sample.setAttribute('sandbox','allow-scripts');
+    sample.src='/osv/lab.html#'+kind;
+    frame.hidden=true;
+    stage.append(sample);
+    lab.textContent='Back to steps';
+   };
   }
   links.forEach((b,i)=>b.onclick=()=>open(matches[i].lesson,matches[i].step));
   function choose(offset){
@@ -81,7 +110,7 @@ const osVisuals=(()=>{
   next.onclick=()=>choose(1);
   // Escape pressed inside the sandbox cannot bubble to the parent dialog.
   function closeFromPlayer(event){
-   if(event.origin==='null'&&event.data==='osv:close'&&event.source===stage.firstChild?.contentWindow)dismiss();
+   if(event.origin==='null'&&event.data==='osv:close'&&event.source===stage.lastElementChild?.contentWindow)dismiss();
   }
   window.addEventListener('message',closeFromPlayer);
   dialog.addEventListener('close',()=>{

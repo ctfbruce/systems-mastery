@@ -52,6 +52,13 @@ OSV_FILES = {
     '/osv/assets/stage.js': ('local-content/os-visualized/stage.js', 'text/javascript'),
     '/osv/assets/stage.css': ('local-content/os-visualized/stage.css', 'text/css'),
 }
+OSV_LABS = {
+    '/osv/lab.html': ('web/osv/lab.html', 'text/html'),
+    '/osv/lab.js': ('web/osv/lab.js', 'text/javascript'),
+    '/osv/lab.css': ('web/osv/lab.css', 'text/css'),
+    '/osv/assets/labs.js': ('local-content/os-visualized/labs.js', 'text/javascript'),
+    '/osv/assets/labs.css': ('local-content/os-visualized/labs.css', 'text/css'),
+}
 OSV_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
               "img-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; "
               "form-action 'none'; sandbox allow-scripts")
@@ -88,7 +95,13 @@ def osv_index():
         if not all(isinstance(s, str) and s.strip() for s in (item['title'], item['chapter'], *steps)):
             return unavailable
         seen.add(key)
-    return {'available': True, 'lessons': lessons}
+    pack = {'available': True, 'lessons': lessons}
+    try:
+        for relative, _ in OSV_LABS.values():
+            _osv_path(relative)
+    except (OSError, RuntimeError):
+        return pack
+    return dict(pack, labs=True)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -141,13 +154,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.out(200,body,mime)
             if route=='/api/osv':
                 return self.out(200,osv_index())
-            if route in OSV_FILES:
-                rel,mime=OSV_FILES[route]
+            if route in OSV_FILES or route in OSV_LABS:
+                rel,mime=OSV_FILES.get(route) or OSV_LABS[route]
                 try:
                     body=_osv_path(rel).read_bytes()
                 except (OSError,RuntimeError):
                     return self.out(404,{'message':'Visual unavailable.'})
-                return self.out(200,body,mime,policy=OSV_POLICY if route=='/osv/player.html' else None)
+                return self.out(200,body,mime,policy=OSV_POLICY if mime=='text/html' else None)
             store=self.server.course
             if route=='/api/cpu':
                 return self.out(200,cpu_course.index(store))

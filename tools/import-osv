@@ -19,6 +19,8 @@ EXPECTED = {
     'source/workbench.js': '32c7ac6adec7d195f8b971e17a82d07b0595808d3be990ad73dfaa4fe03f11d9',
     'source/workbench.css': '0e25c70e40b7332e24a787522ca5b68b281fa892f57577f1e8e473670a74cd0c',
     'lessons.json': 'a558dfbe16e52fceb422c552d00c6cb6f85cf45e499d343360460ce38b488f54',
+    'source/labs.js': '2f53577d863a3c2ba62236abbfb543f51c4e1203b7000a935b1eab95699d1e8b',
+    'source/labs.css': '34b075edac30ac326bccf7927f21b8689cf75dd530c58c934b74d9812a59cae0',
 }
 
 
@@ -58,9 +60,15 @@ def install(folder):
              steps=[step['title'] for step in row['steps']])
         for row in index
     ]
+    files = {'stage.css': css, 'stage.js': stage, 'lessons.json': json.dumps(lessons)}
+    # Keep the original sample lab code and access limits intact. A lesson-only
+    # export can be installed without the separate simulator files.
+    if all((folder / 'source' / name).is_file() for name in ('labs.js', 'labs.css')):
+        for name in ('labs.js', 'labs.css'):
+            files[name] = read(folder, 'source/' + name)
     DESTINATION.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=DESTINATION) as directory:
-        for name, contents in [('stage.css', css), ('stage.js', stage), ('lessons.json', json.dumps(lessons))]:
+        for name, contents in files.items():
             path = Path(directory) / name
             path.write_text(contents, encoding='utf-8')
             path.replace(DESTINATION / name)

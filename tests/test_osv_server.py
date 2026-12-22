@@ -76,6 +76,20 @@ class VisualLibrary(unittest.TestCase):
             self.assertEqual(self.library(), {'available': False})
         self.get('/')
 
+    def test_optional_sample_labs_use_the_player_sandbox(self):
+        self.install()
+        for name in ('lab.html', 'lab.js', 'lab.css'):
+            (self.player / name).write_text(name)
+        for name in ('labs.js', 'labs.css'):
+            (self.assets / name).write_text(name)
+            self.assertEqual(self.get('/osv/assets/' + name)[0].decode(), name)
+        self.assertTrue(self.library()['labs'])
+        policy = self.get('/osv/lab.html')[1]['Content-Security-Policy']
+        self.assertEqual(policy, self.get('/osv/player.html')[1]['Content-Security-Policy'])
+        (self.assets / 'labs.js').unlink()
+        self.assertEqual(self.library(), {'available': True, 'lessons': [self.lesson]})
+        self.get('/osv/assets/labs.js', 404)
+
     def test_only_player_runs_under_additional_sandbox(self):
         self.install()
         for path in ('/osv.js', '/osv.css', '/osv-links.js', '/osv/player.js', '/osv/player.css',

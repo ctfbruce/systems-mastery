@@ -23,6 +23,7 @@ let browser;
  page.setDefaultTimeout(9000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))errors.push(r.url())});
  const shelf=page.locator('button[data-action="osAnimations"]');
  const go=async(route,selector)=>{
@@ -78,6 +79,42 @@ let browser;
  await player.locator('#next').click();
  assert.equal(await player.locator('#title').textContent(),'FIFO');
  await close();
+
+ if(pack.labs){
+  await shelf.click();
+  const lab=page.frameLocator('#osvLabFrame'),toggle=page.locator('#osvLab');
+  assert.ok(await toggle.isHidden());
+  for(const [slug,kind] of [['page-replacement','memory'],['scheduling-basics','cpu'],['deadlock-conditions','bank']]){
+   await page.selectOption('#osvPick',slug);
+   await player.locator('#next').click();
+   await toggle.click();
+   await lab.locator('.ol-stage svg').first().waitFor();
+   assert.equal(await page.locator('#osvLabFrame').getAttribute('sandbox'),'allow-scripts');
+   if(kind==='memory'){
+    const faults=lab.locator('.ol-stats strong').first();
+    assert.equal(await faults.innerText(),'9');
+    await lab.locator('[name=count]').selectOption('4');
+    assert.equal(await faults.innerText(),'10');
+   }else if(kind==='cpu'){
+    await lab.locator('[name=policy]').selectOption('SRTF');
+    assert.match(await lab.locator('.ol-progress').innerText(),/^SRTF/);
+   }else{
+    const sequence=lab.locator('#ol-sequence');
+    await lab.locator('[name=scenario]').selectOption('Circular wait');
+    assert.match(await sequence.innerText(),/^Unresolved/);
+    await lab.locator('[data-do=recover]').click();
+    assert.match(await sequence.innerText(),/^Completion order/);
+   }
+   await lab.locator('[data-do=next]').click();
+   await lab.locator('button[type=submit]').click();
+   assert.match(await lab.locator('.ol-progress').innerText(),/1 of /);
+   await toggle.click();
+   assert.equal(await player.locator('#title').innerText(),lessons.get(slug).steps[1]);
+  }
+  await toggle.click();
+  await lab.locator('[data-do=next]').click();
+  await close();
+ }
 
  const routes=process.env.SM_ALL_OSV==='1'?Object.keys(topics):['L117','L124','H110','K103'];
  for(const key of routes){

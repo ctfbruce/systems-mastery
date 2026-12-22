@@ -84,7 +84,9 @@ All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](
 
 With the local [OS Visualized](https://os-visualized.com/) archive installed, choose **55 OS animations** on the [Lecture shelf](http://127.0.0.1:8731/#library) or **Watch** in a related lecture or exercise. For example, open [L124](http://127.0.0.1:8731/#lecture/L124), choose **Watch Page Replacement** and step through FIFO, optimal, LRU and Clock. Use the arrow keys inside the player to change steps. Press Escape to return to your work. The animations run offline and leave grading and progress unchanged.
 
-To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson.
+Choose **Try lab** in [scheduling](http://127.0.0.1:8731/#lecture/L117), [deadlocks](http://127.0.0.1:8731/#lecture/L118) or [page replacement](http://127.0.0.1:8731/#lecture/L124) to experiment with the free sample inputs. For example, predict whether FIFO gets fewer faults with four frames than with three. Change the frame count and check your answer. **Back to steps** restores your position in the animation.
+
+To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork, samples and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson.
 
 ### Practise one skill
 
