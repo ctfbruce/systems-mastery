@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import re
 import sys
 import coach, studio, evolution, reading, interviews
 import traceback
@@ -33,7 +34,7 @@ FILES = {
 
 
 for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css',
-             'steps.js','steps.css','cpu.js','cpu.css'):
+             'steps.js','steps.css','cpu.js','cpu.css','osv-links.js','osv.js','osv.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
 
 
@@ -43,16 +44,65 @@ for path in (ROOT/'web/vendor').rglob('*'):
             '.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'}[path.suffix])
 
 
+# Use a fixed inventory. Do not turn URLs or lesson metadata into file paths.
+OSV_FILES = {
+    '/osv/player.html': ('web/osv/player.html', 'text/html'),
+    '/osv/player.js': ('web/osv/player.js', 'text/javascript'),
+    '/osv/player.css': ('web/osv/player.css', 'text/css'),
+    '/osv/assets/stage.js': ('local-content/os-visualized/stage.js', 'text/javascript'),
+    '/osv/assets/stage.css': ('local-content/os-visualized/stage.css', 'text/css'),
+}
+OSV_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+              "img-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; "
+              "form-action 'none'; sandbox allow-scripts")
+
+
+def _osv_path(relative):
+    path = ROOT / relative
+    if path.resolve(strict=True) != path or not path.is_file() or not path.stat().st_size:
+        raise FileNotFoundError(relative)
+    return path
+
+
+def osv_index():
+    """Discover an optional installation without requiring a server restart."""
+    unavailable = {'available': False}
+    try:
+        for relative, _ in OSV_FILES.values():
+            _osv_path(relative)
+        manifest = _osv_path('local-content/os-visualized/lessons.json')
+        lessons = json.loads(manifest.read_text(encoding='utf-8'))
+    except (OSError, RuntimeError, ValueError):
+        return unavailable
+    if not isinstance(lessons, list) or not lessons:
+        return unavailable
+    seen = set()
+    for item in lessons:
+        if not isinstance(item, dict) or item.keys() != {'id', 'title', 'chapter', 'steps'}:
+            return unavailable
+        key, steps = item['id'], item['steps']
+        if not isinstance(key, str) or not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', key) or key in seen:
+            return unavailable
+        if not isinstance(steps, list) or not steps:
+            return unavailable
+        if not all(isinstance(s, str) and s.strip() for s in (item['title'], item['chapter'], *steps)):
+            return unavailable
+        seen.add(key)
+    return {'available': True, 'lessons': lessons}
+
+
 class Handler(BaseHTTPRequestHandler):
-    def out(self,code,value,kind='application/json'):
+    def out(self,code,value,kind='application/json',*,policy=None):
         data=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Content-Type',kind if kind in ('application/pdf','image/png') else kind+'; charset=utf-8')
-        scripts="'self' 'unsafe-inline'" if self.path.split('?')[0]=='/skill-map.html' else "'self'"
-        self.send_header('Content-Security-Policy',f"default-src 'self'; script-src {scripts}; object-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+        if policy is None:
+            scripts="'self' 'unsafe-inline'" if self.path.split('?')[0]=='/skill-map.html' else "'self'"
+            policy=f"default-src 'self'; script-src {scripts}; object-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+        self.send_header('Content-Security-Policy',policy)
         self.send_header('Content-Length',str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -89,6 +139,15 @@ class Handler(BaseHTTPRequestHandler):
                 if route=='/' and getattr(self.server,'preview',False):
                     body=body.replace(b'<body>',b'<body><div role="status" style="padding:.4rem 1rem;text-align:center;background:#fff0df;color:#123b3b">Temporary preview &middot; This work clears when the preview stops.</div>',1)
                 return self.out(200,body,mime)
+            if route=='/api/osv':
+                return self.out(200,osv_index())
+            if route in OSV_FILES:
+                rel,mime=OSV_FILES[route]
+                try:
+                    body=_osv_path(rel).read_bytes()
+                except (OSError,RuntimeError):
+                    return self.out(404,{'message':'Visual unavailable.'})
+                return self.out(200,body,mime,policy=OSV_POLICY if route=='/osv/player.html' else None)
             store=self.server.course
             if route=='/api/cpu':
                 return self.out(200,cpu_course.index(store))
