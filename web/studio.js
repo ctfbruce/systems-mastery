@@ -19,16 +19,36 @@ function countdown(end){
   if(!target)return clearInterval(activeTimer);
   target.textContent=n>0?duration(n)+' left':'Time reached · '+duration(-n)+' over';
   target.classList.toggle('late',n<=0);
+  const change=$('[data-action="changeRule"]');
+  if(change&&ex.timer-n>=ex.changeMinute*60)change.textContent='Save baseline & see change';
  };
  draw();activeTimer=setInterval(draw,500);
 }
-const modes=['All exercises','Five-minute warm-up','Coding sprint','Debugging round','Algorithmic interview','Linux investigation','Hardware experiment','Mixed challenge','Weakest skills','Personal best','Skill checks','Direct checks','Partial checks'];
-const rules=[()=>true,t=>t.minutes<=5,t=>t.kind==='code',t=>t.type==='Debugging',t=>t.skill[0]==='A'&&(t.kind==='code'||t.origin==='round'),t=>t.skill[0]==='L',t=>t.skill[0]==='H',t=>t.skills.length>1||t.type==='Project',t=>t.rusty||t.failed||t.assisted||t.needed,t=>t.independent,t=>t.origin==='skill',t=>t.scope==='D',t=>t.scope==='P'];
+const modes=['All exercises','Five-minute warm-up','Coding sprint','Debugging round','Algorithmic interview','Linux investigation','Hardware experiment','Mixed challenge','Weakest skills','Personal best','Skill checks','Direct checks','Partial checks','Timed coding rounds'];
+const rules=[()=>true,t=>t.minutes<=5,t=>t.kind==='code',t=>t.type==='Debugging',t=>t.skill[0]==='A'&&(t.kind==='code'||t.origin==='round'),t=>t.skill[0]==='L',t=>t.skill[0]==='H',t=>t.skills.length>1||t.type==='Project',t=>t.rusty||t.failed||t.assisted||t.needed,t=>t.independent,t=>t.origin==='skill',t=>t.scope==='D',t=>t.scope==='P',t=>t.origin==='contest'];
 const filterKeys=['mode','subject','topic','skill','level','format','duration','status','query'];
 let filterValues={};
+function timedRounds(){
+ const rounds=shelf.tasks.filter(t=>t.origin==='contest').sort((a,b)=>a.id.localeCompare(b.id));
+ return `<section class="narrow timedRounds">
+  <div class="between">${link('practice',icon('back')+' Practice','subtle')}${link('lecture/A130','Review the format','subtle')}</div>
+  <h1>Timed coding rounds</h1>
+  <p>Write C from scratch, test your approach and explain the time and space it needs. Try one fresh problem a day.</p>
+  <div class="panel session" id="matches">${rounds.map(t=>{
+   const drafts=shelf.drafts.filter(d=>d.exercise===t.id);
+   const open=drafts.find(d=>!d.closed);
+   const status=open?'In progress':t.independent?'Passed without hints':t.assisted?'Passed with help':'New';
+   const brief=t.minutes===70?'Rule change at minute 35':t.minutes===60?'Storage and failure cases':'Implementation and tests';
+   return `<button class="item" data-action="choose/${t.id}">
+    <span class="tile">${icon(open?'clock':t.independent?'check':'code')}</span>
+    <span class="grow">${esc(t.title)}<small>${brief} · ${status}</small></span>
+    <span class="time">${t.minutes} min</span>${icon('right',16)}</button>`;
+  }).join('')}</div></section>`;
+}
 pageHandlers.practice=async id=>{
  shelf=await api('practice');
  if(id==='skills')filterValues={mode:modes.indexOf('Skill checks')};
+ else if(id==='rounds')return timedRounds();
  else if(id)filterValues=id.includes('.')?{skill:id,topic:id.slice(0,4),subject:id[0]}:id==='due'?{status:'Due'}:{topic:id,subject:id[0]};
  const f=filterValues;
  const choices=(id,label,list)=>picker(id,label,{'':'Any',...asMap(list)},f[id]);
@@ -36,7 +56,7 @@ pageHandlers.practice=async id=>{
  return `<div class="shell"><div class="pageHead"><div>${group('Independent training')}<h1>Practice</h1><p>Try a clean copy. Your course files stay where you left them.</p></div>
  <div class="actions">${link('steps',icon('code')+' Guided steps','primary')}${link('cpu',icon('chip')+' CPU course')}${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me')}</div></div>
  <div class="pathStrip panel"><div>${group('Fast practice')}<strong>Choose a strategy before you write code</strong></div>
- ${link('recognition',icon('flash')+' Rapid recognition','primary')}${link('connections',icon('map')+' Connections')}</div>
+ ${link('recognition',icon('flash')+' Rapid recognition','primary')}${link('connections',icon('map')+' Connections')}${link('practice/rounds',icon('clock')+' Timed coding rounds')}</div>
  ${open.length?`<details class="panel mini"><summary>Continue a draft · ${open.length} open</summary>${open.map(d=>link('draft/'+d.id,esc(d.blind?'Blind challenge':shelf.tasks.find(t=>t.id===d.exercise)?.title||d.exercise)+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</details>`:''}
  <div class="panel filters" id="filters">
  ${picker('mode','Practice mode',modes,f.mode)}
@@ -60,6 +80,7 @@ function filterMenu(reset=true){
  $('#skill').innerHTML=options({'':'All skills',...Object.fromEntries(skills.map(([k,v])=>[k,k+' · '+v]))},f.skill);
  f.skill=$('#skill').value;
  subset=shelf.tasks.filter(t=>{
+  if(t.origin==='round')return false; // Earlier journals remain available through History.
   const flags={Failed:t.failed,Assisted:t.assisted,Unseen:!t.seen,Rusty:t.rusty,Due:t.due||t.cold||t.resume,'Without hints':t.independent,Ready:t.ready};
   return rules[+f.mode||0](t)&&t.skills.some(s=>s.startsWith(f.skill||f.topic||f.subject||'')&&(!f.skill||s===f.skill))
     &&(!f.status||flags[f.status])&&(!f.duration||t.minutes<=+f.duration)&&(!f.level||f.level===t.difficulty)
@@ -75,6 +96,7 @@ function filterMenu(reset=true){
  (!subset.length?'<div class="reader"><h3>No matches yet</h3><p>Try a different time limit or clear your filters to see every exercise.</p></div>':'');
 }
 mounts.practice=()=>{
+ if(!$('#filters'))return;
  filterMenu();
  $('#filters').oninput=e=>{
   if(!filterKeys.includes(e.target.id))return;
@@ -93,6 +115,8 @@ function timedGroup(t){
 }
 function chooseExercise(id,blind=false){
  const t=shelf.tasks.find(t=>t.id===id);
+ if(t.origin==='lab'){location.hash='lesson/'+id;return}
+ if(t.origin==='contest'){location.hash='studio/'+id;return}
  if(t.resume){location.hash='draft/'+t.resume;return}
  if(t.cold){location.hash='blind/'+id;return}
  if(['steps','build'].includes(t.origin)){location.hash='steps/'+id;return}
@@ -116,6 +140,15 @@ pageHandlers.studio=async id=>{
  const task=shelf.tasks.find(t=>t.id===id);
  if(!task)throw Error('Exercise unavailable.');
  if(['steps','build'].includes(task.origin))return `<section class="narrow panel reader">${group(task.type)}<h1>${esc(task.title)}</h1>${link('steps/'+id,'Open exercise '+icon('arrow'),'primary')}</section>`;
+ if(task.origin==='lab')return `<section class="narrow panel reader">${group(task.type)}<h1>${esc(task.title)}</h1>${link('lesson/'+id,'Start lab '+icon('arrow'),'primary')}</section>`;
+ if(task.origin==='contest'){
+  const drafts=shelf.drafts.filter(d=>d.exercise===id);
+  return `<section class="narrow panel reader">${group('Timed coding round · '+task.minutes+' min')}<h1>${esc(task.title)}</h1>
+   <p>Start with an empty C file. Run your own examples, then submit to the private tests. Include your complexity bounds and a correctness argument for review.</p>
+   <p>The clock starts when you open the problem. It keeps running if you leave. You can finish after time is up.${task.minutes===70?' At minute 35, save a snapshot and adapt to a new requirement.':''}</p>
+   <div class="actions">${button('fresh/'+id,'Start round '+icon('arrow'),'primary')}${link('practice/rounds','All rounds')}</div>
+   ${drafts.map(d=>link('draft/'+d.id,(d.closed?'Review':'Resume')+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</section>`;
+ }
  const latest=task.scope&&shelf.drafts.find(d=>d.exercise===id&&(d.closed||!d.blind));
  return `<section class="narrow panel reader">${group('Independent practice')}<h1>${esc(task.title)}</h1><p>${id.startsWith('round-')?'The clock starts when you open this round. Save your code and reasoning as comments before comparing with the examiner’s notes.':'Open a fresh copy. You can always return to earlier attempts in Practice and History.'}</p><div class="actions">
  ${latest?link('draft/'+latest.id,latest.closed?'Review last pass':'Resume latest draft'):''}
@@ -124,8 +157,15 @@ pageHandlers.studio=async id=>{
 function drillFeedback(t){
  const r=t.outcome;
  if(!r)return '';
- if(t.lesson&&t.done)return feedback(r)+`<div class="actions">${link('map','Skill map','subtle')}
-   ${button('retryLesson','Try again','subtle')}</div>`;
+ if(t.lesson&&t.done){
+  const list=t.lesson.activities,following=list.slice(1+list.findIndex(a=>a.id===t.lessonKey)).find(a=>!a.passed);
+  const route=following?'lesson/'+following.id:data.plan.path.next?.route;
+  return feedback(r)+`${t.returnDue?'<p>A different problem will be ready on '+esc(dateString(t.returnDue))+'.</p>':''}
+   <div class="actions">${route&&route!=='lesson/'+t.lessonKey?link(route,'Next lesson '+icon('arrow'),'primary'):''}
+   ${t.lesson.topic==='A130'?link('practice/rounds','Try a timed round'):''}
+   ${link('map','Skill map','subtle')}${button('retryLesson','Try again','subtle')}</div>`;
+ }
+ if(r.baseline)return feedback(r)+'<p>Baseline only. Save a snapshot and reveal the second requirement before your final submission.</p>'+button('gotoChange','Go to rule change','subtle');
  if(t.scope&&!r.ok&&!r.results&&!r.error){
   const help=t.kind==='response'?'Check the values and their order.':'Reconsider the alternatives.';
   return '<div class="bad">'+icon('x')+'Try again. '+help+'</div>';
@@ -138,13 +178,16 @@ function drillFeedback(t){
  return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}${r.trace?steps.waveform(r.trace):''}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
- ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('map','Skill map','subtle')}${link('practice','Back to practice','subtle')}</div>`:''}`;
+ ${t.done?`<div class="actions">${t.contest?link('practice/rounds','All rounds','primary')+link('studio/'+t.id,'Retry'):button('fresh/'+t.id,'Try again')}${link('map','Skill map','subtle')}${link('practice','Back to practice','subtle')}</div>`:''}`;
 }
 function drillHelp(){
  if(ex.placement)return placementHelp(ex);
+ if(ex.contest&&!ex.done&&!ex.explain)return ex.outcome&&!ex.outcome.baseline?
+  `<div class="actions">${button('dreveal','Show worked answer','subtle')}<small>Opening the answer marks this attempt as assisted.</small></div>`:'';
  if(ex.returnDay&&ex.done)return `<details class="worked"><summary>Compare after solving</summary>${md(ex.explain)}<pre>${esc(ex.solution)}</pre></details>`;
  return `${ex.hints.map((h,i)=>'<div class="hint">'+group('Hint '+(i+1))+md(h)+'</div>').join('')}
- ${ex.done||ex.explain?`<div class="worked"><h3>${ex.kind==='journal'?'Self-check':'Compare your reasoning'}</h3>${ex.kind==='quiz'?'<p><strong>'+esc(ex.choices[ex.answer])+'</strong></p>':''}${ex.clocked?lectureBody(ex.explain):md(ex.explain)}${ex.solution?'<pre>'+esc(ex.solution)+'</pre>':''}${(ex.mistakes||[]).map(md).join('')}</div>`:
+ ${ex.blankLab&&!ex.done&&ex.starter?'<details><summary>Starting code</summary><pre>'+esc(ex.starter)+'</pre>'+button('useStarter','Insert into empty editor','subtle')+'</details>':''}
+ ${ex.done||ex.explain?`<div class="worked"><h3>${ex.kind==='journal'?'Self-check':'Compare your reasoning'}</h3>${ex.kind==='quiz'?'<p><strong>'+esc(ex.choices[ex.answer])+'</strong></p>':''}${ex.clocked&&!ex.contest?lectureBody(ex.explain):md(ex.explain)}${ex.examiner?lectureBody(ex.examiner):''}${ex.solution?'<pre>'+esc(ex.solution)+'</pre>':''}${(ex.mistakes||[]).map(md).join('')}</div>`:
  `<div class="actions">${ex.hints.length<ex.maxHints?button('dhint','Next hint'):''}${ex.outcome?button('dreveal','Worked answer','subtle'):''}</div>
  <small>${ex.kind==='journal'?'Self-checks stay separate from verified results.':'Hints and worked answers mark this copy as assisted.'}</small>`}
  ${(ex.variants||[]).map(k=>link('studio/'+k,'Changed problem '+icon('arrow'),'subtle')).join('')}
@@ -155,27 +198,48 @@ function studioEditor(){
  let html=editor().replace('data-action="files"','data-action="draftInfo"').replace('Files ','Copy ');
  if(ex.kind==='sv')html=html.replace('C17 · GCC','SystemVerilog · Icarus').replace('data-action="trial"','data-action="stepTrial"').replace('Try input','Try signals');
  if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':'Bash · private files').replace('C source code','Shell script');
- if(ex.clocked)html=html.replace(/<button [^>]*data-action="check".*?<\/button>/,'').replace('Submit ','Save & compare ');
+ if(ex.clocked&&!ex.contest)html=html.replace(/<button [^>]*data-action="check".*?<\/button>/,'').replace('Submit ','Save & compare ');
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
  return html;
 }
+function lessonTopic(key){
+ const match=key.match(/^bridge-([hla]\d{3})-[a-z0-9-]+$/);
+ if(match)return match[1].toUpperCase();
+ if(/^[HLA]\d{3}$/.test(key))return key;
+ throw Error('Choose a lesson from the skill map.');
+}
+async function lessonBook(key){
+ const [shelf,book]=await Promise.all([api('library'),api('lecture/'+lessonTopic(key))]);
+ if(!book.activities.some(a=>a.id===key))throw Error('Choose a lesson from the skill map.');
+ library=shelf;
+ return book;
+}
 function lessonOpening(book){
- const topic=book.topic;
- return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[topic])+' · '+topic+' · Theory')}
-  <h1>${esc(ex.title)}</h1>
-  ${md(book.lessonTheory)}
+ const k=ex.lessonKey,main=k===book.topic,p=book.prediction;
+ const links=book.activities.length<2?'':`<nav class="labSequence" aria-label="Lessons in this topic">${book.activities.map((a,i)=>
+   `<a href="#lesson/${a.id}" ${a.id===k?'aria-current="step"':''} title="${esc(a.title)}">${a.passed||ex.done&&a.id===k?icon('check',15):i+1} ${esc(a.title)}</a>`).join('')}</nav>`;
+ return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[k])+' · '+book.topic+' · Theory')}
+  <h1>${esc(ex.title)}</h1>${links}
+  ${md(main?book.lessonTheory:ex.theory)}
+  ${main?`<details class="lessonPrediction"><summary>Predict the outcome</summary>
+    <p>${inline(p.question)}</p><div>${p.choices.map(([answer],i)=>button('predictLab/'+i,inline(answer))).join('')}</div>
+    <p role="status"></p></details>`:''}
   <details class="lessonChapter"><summary>Full chapter · ${esc(book.title)}</summary><div class="chapter"></div></details>
   </section>`;
 }
+actionHandlers.predictLab=index=>{
+ const p=ex.lesson.prediction,ok=p.answer===+index;
+ $$('.lessonPrediction button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===+index)));
+ $('.lessonPrediction [role=status]').innerHTML=`<strong>${ok?'Correct.':'Try again.'}</strong> ${inline(p.choices[index][1])}`;
+};
 pageHandlers.lesson=async k=>{
- if(!/^[HLA]\d{3}$/.test(k))throw Error('Choose a lesson from the skill map.');
- const [shelf,book]=await Promise.all([api('library'),api('lecture/'+k)]);
+ const book=await lessonBook(k);
  if(path()!=='lesson/'+k)return '';
- const draft=await api('begin',{id:book.pairedCheck,lesson:k});
+ const id=book.activities.find(a=>a.id===k).exercise;
+ const draft=await api('begin',{id,lesson:k});
  const item=await api('draft/'+draft.id);
  if(path()!=='lesson/'+k)return '';
- library=shelf;
- ex={...item,lesson:book};
+ ex={...item,lesson:book,lessonKey:k};
  beginFocus();
  document.title=ex.title+' · Systems Mastery';
  return renderDraft();
@@ -183,11 +247,38 @@ pageHandlers.lesson=async k=>{
 mounts.lesson=()=>mounts.draft();
 actionHandlers.retryLesson=async()=>{
  if(!ex?.lesson||!ex.done)return;
- const copy=await api('begin',{id:ex.id});
+ const copy=await api('begin',{id:ex.id,lesson:ex.lessonKey,retry:true});
+ if(path().startsWith('draft/')){location.hash='draft/'+copy.id;return}
  const fresh=await api('draft/'+copy.id);
  ex={...fresh,lesson:ex.lesson};
  beginFocus();app.innerHTML=renderDraft();mounts.lesson();
 };
+function changePanel(){
+ if(!ex.changeMinute)return '';
+ return `<section class="roundChange">${group('Rule change · minute '+ex.changeMinute)}
+  ${ex.change?md(ex.change)+`<details><summary>Saved baseline${ex.early?' · opened early':''}</summary><pre>${esc(ex.baseline||'(empty)')}</pre></details>`:
+  `<p>Save your current approach before opening the second requirement. The clock keeps running.</p>
+   ${button('changeRule','Save baseline & reveal change early')}`}</section>`;
+}
+function publicSignature(){
+ if(ex.kind!=='code'||ex.done)return '';
+ if(ex.contract)return ex.contract;
+ const block=[...ex.prompt.matchAll(/\x60{3}c\n([\s\S]*?)\n\x60{3}/g)].at(-1)?.[1];
+ return block?.trimEnd().endsWith(');')?block:'';
+}
+function signatureButton(){
+ return publicSignature()&&!ex.source?button('insertContract',icon('code',15)+' Insert declarations','subtle'):'';
+}
+function insertIntoBlank(text){
+ const code=$('#code');
+ if(!code||code.readOnly||!text)return;
+ if(code.value){toast('The editor already contains code. Your work is unchanged.');return}
+ code.setRangeText(text,0,0,'end');code.focus();code.dispatchEvent(new Event('input'));
+}
+actionHandlers.insertContract=()=>insertIntoBlank(publicSignature());
+actionHandlers.useStarter=()=>insertIntoBlank(ex.starter);
+actionHandlers.gotoChange=()=>$('.roundChange').scrollIntoView({block:'center'});
+actionHandlers.changeRule=()=>drillAction('change');
 function renderDraft(){
  const journal=['journal','experiment'].includes(ex.kind)&&!ex.clocked;
  const trace=ex.kind==='response';
@@ -197,7 +288,7 @@ function renderDraft(){
  ${trace?'<small>Enter just the requested values in order, separated by spaces or commas. '+(ex.literal?'Match case exactly.':'Case is ignored.')+'</small>':''}
  <textarea class="notes" id="code" rows="${trace?3:13}" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
  ${ex.done?'':button('dsubmit',journal?'Save & compare':'Check answer','primary')}<div id="output" role="status"></div></div>`;
- return `<div class="study ${ex.lesson?'pairedLesson':''}"><div class="studybar">${ex.lesson?link('map',icon('map',16)+' Skill map','subtle'):link('practice',icon('back')+' Practice','subtle')}
+ return `<div class="study ${ex.lesson?'pairedLesson':''}"><div class="studybar">${ex.lesson?link('map',icon('map',16)+' Skill map','subtle'):ex.contest?link('practice/rounds',icon('back')+' All rounds','subtle'):link('practice',icon('back')+' Practice','subtle')}
  ${ex.lesson?link('lecture/'+ex.lesson.topic,'Chapter & notes','subtle'):ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
  ${ex.skill?link('map/'+ex.skill,ex.skill,'skillLink'):''}
  ${ex.timer&&!ex.done?'<strong id="timer"></strong>':group(ex.done?'Saved copy':'~'+ex.minutes+' min')}</div>
@@ -206,10 +297,11 @@ function renderDraft(){
  Evidence · ${['code','shell'].includes(ex.kind)?'Implementation':trace?'Tracing':'Understanding'}.</p>`:''}
  ${ex.done?`<div class="passnote">${ex.outcome.unverified?'Self-check saved':ex.guided?'Guided build passed':ex.outcome.assisted?'Passed with support':ex.outcome.transfer?'Independent transfer':'Passed without hints'}</div>`:''}
  ${ex.guided?'<p class="callout">Guided build · The lecture contains a worked implementation. This check records practice and opens the next topic. Independent credit requires a different problem.</p>':''}
- ${ex.clocked?'<small>Self-assessed round · The clock is advisory. Save your own final version before comparing. There are no private tests for this round.</small>':''}
- <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group('Exercise'):''}${ex.clocked?lectureBody(ex.prompt):md(ex.prompt)}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
+ ${ex.contest?'<small>Private tests · The clock is advisory. Submit when you’re ready.</small>':ex.clocked?'<small>Self-assessed round · The clock is advisory. Save your own final version before comparing. There are no private tests for this round.</small>':''}
+ <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group(ex.blankLab?'Exercise · From scratch':'Exercise'):''}${ex.clocked&&!ex.contest?lectureBody(ex.prompt):md(ex.prompt)}
+ ${ex.contract?'<p>Implement this interface. The driver supplies <code>main</code>.</p><pre>'+esc(ex.contract)+'</pre>':''}${signatureButton()}${changePanel()}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
  ${Object.entries(ex.files||{}).filter(([k])=>k!=='main').map(([k,v])=>'<details><summary>'+esc(k)+'</summary><pre>'+esc(v)+'</pre></details>').join('')}
- <div id="supports">${drillHelp()}</div>${ex.theory?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
+ <div id="supports">${drillHelp()}</div>${ex.theory&&!ex.lesson?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
  ${ex.fullTask?'<h3>Still to demonstrate</h3>'+lectureBody(ex.fullTask):''}
  ${ex.notebook&&ex.done?link('studio/'+ex.notebook,'Try the full syllabus task '+icon('arrow')):''}
  ${ex.prelude?'<details open><summary>Provided interface</summary><pre>'+esc(ex.prelude)+'</pre></details>':''}
@@ -218,6 +310,8 @@ function renderDraft(){
 }
 pageHandlers.draft=async id=>{
  const result=await api('draft/'+id);
+ if(result.lessonKey)result.lesson=await lessonBook(result.lessonKey);
+ if(result.contest)library=await api('library');
  if(path()!=='draft/'+id)return '';
  ex=result;beginFocus();selection=ex.outcome?.selection??null;
  if(ex.unit)return steps.lesson();
@@ -257,7 +351,11 @@ async function drillAction(op){
   }
   if(['check','submit'].includes(op))$('#output').innerHTML='<div class="idle">Checking…</div>';
   const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds(),prediction:$('#pathPrediction')?.value});
-  ex={...next,stdin:ex.stdin,lesson:ex.lesson};
+  ex={...next,stdin:ex.stdin,lesson:ex.lesson,lessonKey:ex.lessonKey};
+  if(ex.done&&ex.lesson){
+   ex.lesson.activities.find(a=>a.id===ex.lessonKey).passed=true;
+   data.plan=await api('plan');
+  }
   if(['hint','reveal'].includes(op)){
    $('#supports').innerHTML=drillHelp();
    if(ex.placement)$('#supports').scrollIntoView({block:'nearest'});
@@ -268,7 +366,8 @@ async function drillAction(op){
   app.innerHTML=renderDraft();mounts.draft();
   window.crash?.react(ex.outcome);
   if(ex.done&&ex.placement){$('.pathFinish').scrollIntoView({block:'nearest'});return}
-  if(ex.done&&!ex.returnDay&&!ex.lesson)await suggest($('#output'));
+  if(op==='change'){$('.roundChange').scrollIntoView({block:'center'});return}
+  if(ex.done&&!ex.returnDay&&!ex.lesson&&!ex.contest)await suggest($('#output'));
   $('#output').scrollIntoView({block:'nearest'});
  }catch(e){$('#output').innerHTML='<div class="bad">'+esc(e.message)+'</div>'}
  finally{if(box)box.readOnly=ex.done;}
@@ -326,7 +425,7 @@ Object.assign(actionHandlers,{
  },
  shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
  blind:()=>{
-  const choices=subset.filter(t=>!['steps','build'].includes(t.origin));
+  const choices=subset.filter(t=>!['steps','build','lab'].includes(t.origin));
   return choices.length?chooseExercise(choices[Math.floor(Math.random()*choices.length)].id,true):toast('Choose an independent exercise for a blind challenge.');
  },
  guide:()=>$('#supports').scrollIntoView({block:'center'}),
@@ -373,4 +472,3 @@ function continuingDay(){
  <div class="panel reader"><h2>Keep exploring</h2><p>Revisit an unfinished workshop, open a lecture or choose a challenge with the subject hidden.</p>
  <div class="actions">${link('recognition','Rapid recognition')}${link('connections','Connections')}${link('library','Lectures')}${link('practice','Practice')}${link('evolution','See progress','subtle')}</div></div></section>${courseList(0)}</div></div>`;
 }
-

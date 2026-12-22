@@ -187,7 +187,7 @@ function topic(id,num=0,retain=false){
  const lecture=hosted&&window.parent.lectureIndex?.[id];
  if(lecture){
   const here=recommendation&&next.split('.')[0]===id?recommendation:null;
-  const paired='HLA'.includes(k)?'lesson/'+id:null;
+  const paired=lecture.paired?'lesson/'+lecture.paired:null;
   html+='<div class="courseList topicLinks">'+
    (here&&chosen!==next?'<a class="nextLesson" href="/#'+esc(here.route)+'" target="_parent">'+esc(here.lesson)+' <small>Next lesson →</small></a>':'')+
    (paired&&paired!==here?.route?'<a href="/#'+paired+'" target="_parent">Theory and exercise <small>Open lesson →</small></a>':'')+

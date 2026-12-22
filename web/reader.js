@@ -43,10 +43,9 @@ function lectureBody(raw){
  for(const a of body.querySelectorAll('a')){
   const url=a.getAttribute('href');
   const id=url.match(/(?:^|\/)([CHLAS]\d{3})\.md(?:#.*)?$/)?.[1];
-  if(/^#steps\/step-[cks]\d{3}-\d+$/.test(url))continue;
+  if(/^#steps\/(?:step-[cks]\d{3}-\d+|bridge-[cs]\d{3}-[a-z0-9-]+|build-[cs]\d{3})$/.test(url))continue;
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
-  else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
-  else if(url==='rounds/key.md')a.href='#practice/A130.3';
+  else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/contest-a'+url.slice(7,9);
   else if(url==='README.md'||/^(?:examples(?:\/C(?:111|120|122|123))?|checks)\/[\w.-]+$/.test(url)){
    const b=document.createElement('button');b.textContent=a.textContent;b.className='subtle';b.dataset.action='example/'+url.split('/').at(-1);a.replaceWith(b);
   }else if(/^https?:\/\//.test(url)){a.target='_blank';a.rel='noopener noreferrer';a.title='External reference'}
@@ -82,7 +81,7 @@ pageHandlers.lecture=async k=>{
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
      book.intro.build?link((k[0]==='S'?'steps/':'studio/')+book.intro.build,'Graded exercise'):''}</div>
- ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):''}
+ ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):library.items[k].paired?link('lesson/'+library.items[k].paired,icon('code')+' Open lesson editor','subtle'):''}
  ${book.skillChecks?.length?button('jumpSkills','Skill checks · '+book.skillChecks.length,'subtle'):''}
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>

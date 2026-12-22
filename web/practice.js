@@ -6,21 +6,35 @@ function preview(t) {
  <div class="callout">This ${t.minutes}-minute ${t.kind==='code'?'C exercise':'knowledge check'} follows earlier tasks in the week. Your next step is <b>${esc(findTask(data.next)?.title)}</b>.</div>
  <div class="actions">${link('learn/'+data.next,'Continue learning','primary')}${link('map/'+t.skill,'Find this skill','btn')}</div></div></section>`;
 }
+function readings(r){
+ if(r.measurement)return `<p class="measurement">${esc(r.measurement)}</p>`;
+ const m=r.metrics;
+ if(!r.ok||!m||m.cases!==r.total)return '';
+ const ms=n=>(n/1e6).toFixed(3)+' ms';
+ const label=`${ms(m.elapsedNs)} across ${m.cases} cases${m.peakKiB?' · '+(m.peakKiB/1024).toFixed(1)+' MiB peak':''}`;
+ return `<details class="runMetrics"><summary>${label}</summary>
+  ${m.work!=null?`<p>Most work in one case · ${m.work.toLocaleString()} / ${m.limit.toLocaleString()} block visits</p>`:''}
+  ${m.priorRuns?`<p>Your previous median · ${ms(m.priorNs)} over ${m.priorRuns} unaided passes on this version.</p>`:''}
+  <p>Time includes the test driver and input handling. It excludes compilation and sandbox startup. Peak memory is the largest process reading, including launcher overhead. System load affects these local measurements.</p>
+  ${m.work!=null?'<p>The work limit counts visits to instrumented code blocks. That count can affect the grade. Measured time and peak memory are for comparison.</p>':''}</details>`;
+}
 function feedback(r,predict=false){
  if(!r) return `<div class="idle">${icon('terminal')} Run to see your output, or run checks to test your answer.</div>`;
- if(r.error) return `<div class="bad">${icon('x')} ${esc(r.error)}</div>${r.diagnostics?`<pre>${esc(r.diagnostics)}</pre>`:''}`;
+ if(r.error) return `<div class="bad">${icon('x')} ${esc(r.error)}</div>${readings(r)}${r.diagnostics?`<pre>${esc(r.diagnostics)}</pre>`:''}`;
  if(!r.results) return `<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.ok?'Correct':'Try again. Trace the example, or reveal a hint.'}</div>`;
  const end=r.results.at(-1);
  let text=`<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.passed} / ${r.total} ${r.total===1?'check':'checks'} passed</div>`;
- if(!r.ok&&end){
+ text+=readings(r);
+ if(!r.ok&&end?.hidden)text+=`<strong>Private case · ${esc(end.label)}</strong><p>${esc(end.reason)}</p>`;
+ else if(!r.ok&&end){
   const example=(label,raw)=>`<small>${label}</small><pre>${esc(raw||'(empty)')}</pre>`;
   const comparison=example('Expected',end.expected)+example('Your output',end.actual);
   text+=`<strong>${esc(end.label)}</strong><p>${esc(end.reason)}</p>`+example('Input',end.input);
   text+=predict?`<details><summary>Trace it, then compare outputs</summary>${comparison}</details>`:comparison;
  }
- if(!r.ok)text+=investigation(r);
+ if(!r.ok&&!end?.hidden)text+=investigation(r);
  if(r.diagnostics)text+=`<pre>${esc(r.diagnostics)}</pre>`;
- if(r.results.length) text+=`<details><summary>See ${r.results.length} tested ${r.results.length===1?'case':'cases'}</summary>${r.results.map(c=>`<details class="case"><summary>${icon(c.ok?'check':'x',14)} ${esc(c.label)}</summary>
+ if(r.results.length) text+=`<details><summary>See ${r.results.length} tested ${r.results.length===1?'case':'cases'}</summary>${r.results.map(c=>c.hidden?`<div class="case">${icon(c.ok?'check':'x',14)} Private · ${esc(c.label)}</div>`:`<details class="case"><summary>${icon(c.ok?'check':'x',14)} ${esc(c.label)}</summary>
      <small>Input</small><pre>${esc(c.input||'(empty)')}</pre>
      <small>Expected</small><pre>${esc(c.expected||'(empty)')}</pre>
      <small>Your output</small><pre>${esc(c.actual||'(empty)')}</pre></details>`).join('')}</details>`;
@@ -154,7 +168,7 @@ function setupEditor(){
    ev.preventDefault();e.setRangeText('    ',e.selectionStart,e.selectionEnd,'end');e.oninput();
   }else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){
    ev.preventDefault();
-   const op=ex?.cpu?(ev.shiftKey?'cpuAll':'cpuCase'):ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked?'run':'check');
+   const op=ex?.cpu?(ev.shiftKey?'cpuAll':'cpuCase'):ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked&&!ex.contest?'run':'check');
    $('button[data-action="'+op+'"]')?.click();
   }else if(ev.key==='Enter'&&e.selectionStart===e.selectionEnd){
    const prefix=e.value.slice(0,e.selectionStart).split('\n').pop();

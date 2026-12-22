@@ -128,6 +128,8 @@ const steps=(()=>{
   const u=findUnit(ex.id),n=indexOf(u.lessons,ex.id),key=track(u);
   const pips=u.lessons.map((l,i)=>`<a href="#steps/${l.id}" title="${esc(l.title)}" aria-label="${i+1}. ${esc(l.title)}${passed(l)?', passed':''}"
     class="${passed(l)?'cleared':''}" ${n===i?'aria-current="step"':''}>${passed(l)?icon('check',15):l.project?icon('flag',14):i+1}</a>`).join('');
+  const stage=ex.build?'Independent build':ex.fromSpec?(sv()?'Design from ports':ex.type==='Capstone'?'Capstone · Write the full program':'Write from scratch'):
+   ex.project?'Supported project':ex.supported?'Supported practice':'Guided practice';
   const actions=ex.done?`<span class="compiler">Saved copy</span>${button('stepTrial',sv()?'Try signals':'Try input','edbutton')}${button('stepAgain','Retry','edbutton')}${button('stepCompare','Compare solution','btn runbtn')}`:
    `<span class="compiler">${sv()?'SystemVerilog · Icarus':'C17 · GCC'}</span>${button('stepTrial',sv()?'Try signals':'Try input','edbutton')}
      ${button('stepCheck',icon('play',16)+' Run & check','cta')}`;
@@ -140,11 +142,11 @@ const steps=(()=>{
    </div>
    <div class="split"><article class="paper">
     <section id="lessonTheory">
-    ${group('Lesson '+num(data.plan.path.lessonNumbers[ex.id])+' · '+(kernel(u)?'Kernel lab':u.id)+' · '+(ex.build?'Independent build':ex.project?'Supported project':ex.supported?'Supported practice':'Guided practice')+' · '+ex.minutes+' min')}
+    ${group('Lesson '+num(data.plan.path.lessonNumbers[ex.id])+' · '+(kernel(u)?'Kernel lab':u.id)+' · '+stage+' · '+ex.minutes+' min')}
     <h1>${esc(ex.title)}</h1>
     ${ex.scratch?'<p class="muted">From scratch · The first hint also unlocks a read-only copy of the starting code.</p>':''}${md(ex.theory)}
     </section>
-    <div class="taskBrief" id="lessonExercise">${group(ex.build?'Specification':'Your turn')}${md(ex.prompt)}</div>
+    <div class="taskBrief" id="lessonExercise">${group(ex.build?'Specification':'Your turn')}${md(ex.prompt)}${signatureButton()}</div>
     <div id="stepHelp">${support()}</div>
     <div class="stepExtras">${contract()}</div>
     <div class="actions stepLinks">
@@ -152,7 +154,7 @@ const steps=(()=>{
       ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}
       ${ex.id==='build-c123'?link('studio/'+u.check,'Practise the ledger alone','subtle'):''}
       ${link('map/'+ex.skill,'Map · '+ex.skill,'subtle')}
-      ${ex.build?'':!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
+      ${ex.build||ex.fromSpec?'':!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
    </article>
    <div class="stepDesk">${sv()?setupNote():''}
     <section class="panel" id="work">${editor({menu:button('stepTools','Files '+icon('terminal',15),'edbutton'),
@@ -217,14 +219,14 @@ const steps=(()=>{
  }
  function output(){
   const r=ex.outcome;
-  if(!r)return `<div class="idle">${icon('terminal')}${sv()?'Run to see the signals side by side.':'Run your edit to see what it prints.'}</div>`;
+  if(!r)return `<div class="idle">${icon('terminal')}${sv()?'Run to see the signals side by side.':ex.fromSpec?'Try input runs your code. Run & check records the result.':'Run your edit to see what it prints.'}</div>`;
   const last=r.results?.at(-1),u=findUnit(ex.id);
   const checks=r.total===1?'1 check passed':r.passed+' / '+r.total+(sv()?' samples':' checks')+' passed';
   const actions=next=>{
    if(next?.stage==='Build'&&findUnit(next.id)===u)
     return go(next,'Build independently '+icon('arrow'))+`<span class="nextTitle">${esc(next.title)}</span>`;
    const path=data.plan.path,focus=path.next;
-   if((ex.project||ex.build)&&focus&&path.numbers[u.id]<focus.number&&focus.route!=='steps/'+next?.id)
+   if((ex.project||ex.build||ex.bridge)&&focus&&path.numbers[u.id]<focus.number&&focus.route!=='steps/'+next?.id)
     return link(focus.route,'Next · '+esc(focus.id)+' '+icon('arrow'),'primary')+
      `<span class="nextTitle">${esc(focus.lesson)}</span>${next?go(next,'Stay on '+label[track(u)],'subtle'):''}`;
    if(!next)return link('steps/'+track(u),'See your finished path '+icon('arrow'),'primary');
@@ -239,7 +241,7 @@ const steps=(()=>{
   if(r.ok){
    const next=nextAfter(part(track(u)).flatMap(v=>v.lessons),ex);
    const completed=u.lessons.every(passed);
-   return `<div class="good">${icon('check')} ${completed?'Unit complete · ':''}${checks}</div>
+   return `<div class="good">${icon('check')} ${completed?'Unit complete · ':''}${checks}</div>${readings(r)}
     ${ex.build?`<p>${r.assisted?'Passed with support.':'Passed without hints.'} ${ex.returnDue?'A different problem will be available for a blind attempt on '+esc(dateString(ex.returnDue))+'.':''}</p>`:''}
     ${last&&!sv()?result(r.results[0].label+' · Your output',r.results[0].actual):''}
     <div class="stepTakeaway">${md(ex.explain)}</div>
@@ -250,10 +252,10 @@ const steps=(()=>{
      ${link('lecture/'+u.topic,'Go deeper in '+u.topic,'subtle')}${link('practice/'+u.topic,'Find a fresh problem','subtle')}</div>`:''}
     ${details}`;
   }
-  if(r.error)return `<div class="bad">${icon('terminal')} ${esc(r.error)}</div>
+  if(r.error)return `<div class="bad">${icon('terminal')} ${esc(r.error)}</div>${readings(r)}
     ${r.diagnostics?'<pre>'+esc(r.diagnostics)+'</pre>':''}<p>Start with the first message. Change one thing and run again.</p>`;
   return `<div class="retryHead">${icon('terminal')} ${esc(last?.label||'Try again')}</div>
-   <p>${esc(last?.reason)}</p>${last?.input?(sv()?'<code>'+esc(last.input)+'</code>':result('Input',last.input)):''}
+   <p>${esc(last?.reason)}</p>${readings(r)}${last?.input?(sv()?'<code>'+esc(last.input)+'</code>':result('Input',last.input)):''}
    <div class="stepCompare">${result('Expected',last?.expected)}${result('Your output',last?.actual)}</div>
    ${r.diagnostics?'<pre>'+esc(r.diagnostics)+'</pre>':''}${details}`;
  }
@@ -269,7 +271,7 @@ const steps=(()=>{
     beginFocus();
     if(ex.done){
      progress[ex.id]={copy:ex.draft,passed:true};
-     if((ex.project||ex.build)&&data.plan.path.next?.id===ex.unit){
+     if((ex.project||ex.build||ex.bridge)&&data.plan.path.next?.id===ex.unit){
       const plan=await api('plan');
       data.plan=plan;
      }
@@ -302,7 +304,7 @@ const steps=(()=>{
    'Edits save on this computer. Ctrl + Enter runs the checks. Ctrl + Shift + Enter lets you try your own input.'}</p>
    <div class="actions">${button('download',icon('copy')+' Download file') }${button('reload','Reload saved copy')}</div>
    ${!ex.conflict?`<h3>Fresh copy</h3><p>Your previous code stays in Practice. Earlier passes stay on your record.</p>
-    <div class="actions">${button('stepAgain',ex.build?'New attempt':'Use starter code','primary')}${ex.build?'':button('stepBlank','Start from scratch')}</div>`:''}`);
+    <div class="actions">${button('stepAgain',ex.build||ex.fromSpec?'New attempt':'Use starter code','primary')}${ex.build||ex.fromSpec?'':button('stepBlank','Start from scratch')}</div>`:''}`);
  }
  async function fresh(blank){
   await flush();
@@ -353,6 +355,7 @@ const steps=(()=>{
  }
  async function trialDialog(){
   const directions=sv()?`One ${ex.seq?'cycle':'test'} per line. Enter ${ex.inputs.map(p=>'<code>'+esc(p[0])+'</code>').join(', ')} in order, separated by spaces. Use decimal, 0x or 0b.${ex.seq?' Include reset to initialise your registers.':''}`:
+   ex.environment==='event-stream'?'Enter bytes as pairs of hex digits, separated by spaces. The runner feeds the raw bytes into your program.':
    'Leave the box empty if your program takes no input.';
   const panel=switches()?`<p>Flip an input to run your circuit and watch the outputs.</p>
    <div class="pinPanel"><div class="pinInputs">${ex.inputs.map(([name],i)=>`<button class="pinSwitch" aria-pressed="false" data-action="pinSwitch/${i}">${esc(name)} <b>0</b></button>`).join('')}</div>

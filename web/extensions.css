@@ -154,3 +154,19 @@ select,input[type=search],input[type=number],input[type=text]{font:inherit;font-
 #replay{scroll-margin-top:116px}.report .item{font-size:15px;color:var(--teal)}
 @media(max-width:700px){.panelHome .interviewers{display:block}.interviewers>div{margin:12px 0}.panelHome .board{gap:22px}.studybar .eyebrow{font-size:10px}.interviewRoom .reply{padding:14px}.report .actions{gap:7px}.report .btn{padding:9px}}
 
+
+/* Extra practice stays within the current lecture and editor. */
+.labSequence{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 18px}
+.labSequence a{max-width:100%;white-space:normal;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-size:13px;line-height:1.35;padding:6px 9px;border:1px solid var(--line);border-radius:7px;text-decoration:none}
+.labSequence a svg{flex:none}
+.labSequence a:hover,.labSequence a[aria-current],.lessonPrediction button[aria-pressed=true]{color:var(--teal);background:var(--mint);border-color:var(--teal)}
+.lessonPrediction,.roundChange{border-left:3px solid var(--teal);padding:10px 14px;margin:16px 0;background:#f2f9f6;border-radius:0 8px 8px 0;font-size:15px}
+.lessonPrediction summary,.roundChange summary{color:var(--teal);font-weight:650}
+.lessonPrediction>div{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px}
+.lessonPrediction .btn,.roundChange .btn{height:auto;white-space:normal;text-align:left;line-height:1.4;padding:7px 11px;max-width:100%}
+.lessonPrediction p:last-child{margin:10px 0 3px}
+.lessonPrediction p:empty{display:none}
+.runMetrics,.measurement{background:#f0f6fb;padding:8px 12px;border-radius:8px;margin:9px 0;font-size:14px}
+.runMetrics summary{font-weight:600}
+.runMetrics p{font-size:13px;line-height:1.55;margin:8px 0 0}
+.timedRounds>p{margin-bottom:20px}
