@@ -194,7 +194,7 @@ document.addEventListener('click',async e=>{
 window.addEventListener('hashchange',render);
 window.addEventListener('beforeunload',e=>{if(ex?.dirty){e.preventDefault();e.returnValue=true;}});
 window.addEventListener('focus',async()=>{
- if(!ex||ex.draft||ex.interview||working||ex.kind!=='code'||ex.dirty||pendingSave||dialog.open)return;
+ if(!ex||ex.cpu||ex.draft||ex.interview||working||ex.kind!=='code'||ex.dirty||pendingSave||dialog.open)return;
  const old=ex;
  try{
   const fresh=await api('lesson/'+ex.id);

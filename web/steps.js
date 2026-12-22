@@ -32,7 +32,8 @@ const steps=(()=>{
  }
  function trackLinks(key){
   return `<div class="stepTracks" aria-label="Choose a path">${Object.keys(label).map(k=>
-   `<a href="#steps/${k}" ${k===key?'aria-current="true"':''}>${icon(k==='c'?'terminal':'wave',17)}${label[k]}</a>`).join('')}</div>`;
+   `<a href="#steps/${k}" ${k===key?'aria-current="true"':''}>${icon(k==='c'?'terminal':'wave',17)}${label[k]}</a>`).join('')}
+   <a href="#cpu">${icon('chip',17)}CPU course</a></div>`;
  }
  function hero(key=activeKey(),overview=false){
   const list=part(key).flatMap(u=>u.lessons),l=resume(list),unit=findUnit(l.id);
@@ -71,8 +72,11 @@ const steps=(()=>{
    ${onlyKernel?'':hero(key,true)}
    <div class="rowHeading"><h2>${onlyKernel?'Kernel labs':key==='c'?'C programming & kernel labs':'SystemVerilog'}</h2>
     ${key==='c'?link('steps/'+(onlyKernel?'c':'kernel'),onlyKernel?'See the full C path':'Show only kernel labs','subtle'):''}</div>
-   ${onlyKernel?`<p class="muted">Each lab models a kernel decision in ordinary C. Start after the suggested C unit, or jump straight in.</p>`:''}
-   ${key==='sv'?setupNote():''}
+   ${onlyKernel?`<p class="muted">Each lab models one kernel decision in ordinary C. Start after the suggested C unit, or jump straight in.</p>
+    <div class="panel courseStrip"><span class="tile">${icon('layers')}</span>
+     <div class="grow">Linux &amp; kernel internals<small>37 lectures · Trace real system calls, investigate scheduling delays and debug a guest kernel.</small></div>
+     ${link('map/L','Full Linux track '+icon('arrow'),'primary')}${link('lecture/L101','First lecture','subtle')}</div>`:''}
+   ${key==='sv'?setupNote()+link('cpu',icon('chip')+' Build a 64-bit RISC-V CPU · Open the CPU course '+icon('arrow'),'banner'):''}
    <div class="courseList">${chapters.map(u=>{
     const done=count(u.lessons),here=u.lessons.includes(current);
     return `<details class="panel courseUnit ${kernel(u)?'kernelUnit':''}" ${here?'open':''}>

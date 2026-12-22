@@ -6,6 +6,7 @@ import sys
 import coach, studio, evolution, reading, interviews
 import traceback
 import recognition, pathways, guided
+import cpu_course, cpu_materials
 from urllib.parse import urlsplit
 from training import Course, ROOT, Problem, Conflict
 
@@ -27,7 +28,7 @@ FILES = {
 
 
 for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css',
-             'steps.js','steps.css'):
+             'steps.js','steps.css','cpu.js','cpu.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
 
 
@@ -44,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Content-Type',kind+'; charset=utf-8')
+        self.send_header('Content-Type',kind if kind in ('application/pdf','image/png') else kind+'; charset=utf-8')
         scripts="'self' 'unsafe-inline'" if self.path.split('?')[0]=='/skill-map.html' else "'self'"
         self.send_header('Content-Security-Policy',f"default-src 'self'; script-src {scripts}; object-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
         self.send_header('Content-Length',str(len(data)))
@@ -84,6 +85,23 @@ class Handler(BaseHTTPRequestHandler):
                     body=body.replace(b'<body>',b'<body><div role="status" style="padding:.4rem 1rem;text-align:center;background:#fff0df;color:#123b3b">Temporary preview &middot; This work clears when the preview stops.</div>',1)
                 return self.out(200,body,mime)
             store=self.server.course
+            if route=='/api/cpu':
+                return self.out(200,cpu_course.index(store))
+            if route.startswith('/api/cpu/'):
+                _,_,_,kind,target,*extra=route.split('/')
+                if kind=='page' and len(extra)==1:
+                    return self.out(200,cpu_materials.page(cpu_materials.root(),target,int(extra[0])),'image/png')
+                if extra:
+                    raise Problem('Invalid CPU request.')
+                if kind=='pdf':
+                    return self.out(200,cpu_materials.pdf(cpu_materials.root(),target).read_bytes(),'application/pdf')
+                if kind=='file':
+                    return self.out(200,cpu_course.open_file(store,target))
+                if kind=='inspect':
+                    return self.out(200,cpu_course.inspect_file(target))
+                if kind=='theory':
+                    return self.out(200,cpu_materials.theory(cpu_materials.root(),target))
+                raise Problem('Unknown CPU resource.')
             if route.startswith('/api/evolution/'):
                 return self.out(200,evolution.report(store,int(route.split('/')[-1])))
             if route=='/api/interviews':
@@ -136,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def action(self,route,p):
         db=self.server.course
+        if route=='/api/cpu':
+            return cpu_course.change(db,p)
         if route=='/api/interview':
             return interviews.change(db,p)
         if route=='/api/reflect':

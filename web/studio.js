@@ -34,7 +34,7 @@ pageHandlers.practice=async id=>{
  const choices=(id,label,list)=>picker(id,label,{'':'Any',...asMap(list)},f[id]);
  const open=shelf.drafts.filter(d=>!d.closed);
  return `<div class="shell"><div class="pageHead"><div>${group('Independent training')}<h1>Practice</h1><p>Try a clean copy. Your course files stay where you left them.</p></div>
- <div class="actions">${link('steps',icon('code')+' Guided steps','primary')}${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me')}</div></div>
+ <div class="actions">${link('steps',icon('code')+' Guided steps','primary')}${link('cpu',icon('chip')+' CPU course')}${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me')}</div></div>
  <div class="pathStrip panel"><div>${group('Fast practice')}<strong>Choose a strategy before you write code</strong></div>
  ${link('recognition',icon('flash')+' Rapid recognition','primary')}${link('connections',icon('map')+' Connections')}</div>
  ${open.length?`<details class="panel mini"><summary>Continue a draft · ${open.length} open</summary>${open.map(d=>link('draft/'+d.id,esc(d.blind?'Blind challenge':shelf.tasks.find(t=>t.id===d.exercise)?.title||d.exercise)+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</details>`:''}

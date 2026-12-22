@@ -49,10 +49,10 @@ function syncScroll(){
 }
 function editor(step){
  return `<div class="editor">
-  <div class="edtop"><span class="file">${icon('code')}${ex?.kind==='sv'?'dut.sv':'main.c'}</span><small id="saved">Saved locally</small>${step?.menu??button('files','Files '+icon('terminal',15),'edbutton')}</div>
+  <div class="edtop"><span class="file">${icon('code')}${esc(step?.filename||(ex?.kind==='sv'?'dut.sv':'main.c'))}</span><small id="saved">Saved locally</small>${step?.menu??button('files','Files '+icon('terminal',15),'edbutton')}</div>
   <div class="editing"><div id="gutter"><pre id="lines"></pre></div>
    <div class="codearea"><pre id="hi" aria-hidden="true"></pre>
-   <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="${ex?.kind==='sv'?'SystemVerilog':'C'} source code" wrap="off" placeholder="Write your program here…"></textarea></div></div>
+   <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="${esc(step?.language||(ex?.kind==='sv'?'SystemVerilog':'C'))} source code" wrap="off" placeholder="Write your program here…"></textarea></div></div>
   <div class="runbar">${step?.actions??`<span class="compiler">C17 · GCC</span>${button('trial','Try input','edbutton')}${button('run',icon('play',16)+' Run','btn runbtn')}${button('check','Run checks','btn darkbtn')}${button('submit','Submit '+icon('arrow',17),'cta')}`}</div>
  </div><div class="feedback" id="output" role="status">${step?.feedback??feedback(report)}</div>`;
 }
@@ -123,7 +123,8 @@ async function flush(){
  if(current.conflict)throw new Error(current.draft?'Another tab changed this copy. Save your text before reloading.':'Your disk file changed. Use Files to copy your draft and reload.');
  const src=$('#code').value;
  $('#saved').textContent='Saving…';
- pendingSave=current.draft?api('draft',{op:'save',draft:current.draft,source:src,revision:current.revision}):api('save',{id:current.id,source:src,revision:current.revision});
+ pendingSave=current.cpu?api('cpu',{op:'save',id:current.id,source:src,revision:current.revision}):
+  current.draft?api('draft',{op:'save',draft:current.draft,source:src,revision:current.revision}):api('save',{id:current.id,source:src,revision:current.revision});
  try{
   const x=await pendingSave;
   current.revision=x.revision;
@@ -153,7 +154,7 @@ function setupEditor(){
    ev.preventDefault();e.setRangeText('    ',e.selectionStart,e.selectionEnd,'end');e.oninput();
   }else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){
    ev.preventDefault();
-   const op=ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked?'run':'check');
+   const op=ex?.cpu?(ev.shiftKey?'cpuAll':'cpuCase'):ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked?'run':'check');
    $('button[data-action="'+op+'"]')?.click();
   }else if(ev.key==='Enter'&&e.selectionStart===e.selectionEnd){
    const prefix=e.value.slice(0,e.selectionStart).split('\n').pop();

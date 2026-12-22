@@ -165,5 +165,6 @@
 }
 @media(max-width:380px){
  .unitIcon,.stepTracks svg,.stepDesk .file svg{display:none}
+ .stepTracks a{font-size:12px;flex:auto}
  .stepDesk .feedback .stepCompare{grid-template-columns:1fr}
 }

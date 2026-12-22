@@ -59,7 +59,7 @@ function dismiss(){if(dialog.open)dialog.close()}
 dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}};
 function nav(active){
  const items=[['today','home','Today'],['map','map','Skill map'],['practice','code','Practice'],['review','review','Review'],['interview','interview','Interview'],['evolution','evolution','Evolution']];
- active=({steps:"practice",recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
+ active=({cpu:"practice",steps:"practice",recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
  const sel=items.some(([key])=>key===active)?active:'today';
  $('#navigation').innerHTML=items.map(([k,id,title])=>`<a href="#${k}" ${k===sel?'aria-current="page"':''}>${icon(id)}${title}${k==='review'&&data.due?`<b>${data.due}</b>`:''}</a>`).join('');
  document.title=items.find(([k])=>k===sel)[2]+' · Systems Mastery';
