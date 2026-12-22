@@ -44,7 +44,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   const l=course.levels.find(l=>l.files.some(f=>f.id===course.resume))||course.levels[0];
   const total=course.levels.length,n=completed(course.levels);
   const start=course.resume===course.levels[0].first.target&&!course.passed.length;
-  return `<div class="shell cpuOutline"><div class="cpuBread">${link('steps/sv',icon('back')+' SystemVerilog','subtle')}${book()}</div>
+  return `<div class="shell cpuOutline"><div class="cpuBread"><div>${link('steps/sv',icon('back')+' SystemVerilog','subtle')}${link('path','Learning path','subtle')}</div>${book()}</div>
    <section class="cpuIntro">
     <div><div class="meta">${icon('chip',21)}<span>CPU course</span><i></i>${total} levels</div>
     <h1>Build a <span>64-bit</span> <span>RISC-V</span> CPU</h1>
@@ -77,26 +77,102 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    $('#cpuEmpty').hidden=!!$('.cpuLevel:not([hidden])');
   };
  }
- function renderText(text){
+ // The queue's main design grows between helper modules. Follow the order
+ // in the level guide instead of requiring all five helpers up front.
+ function queueOrder(level){
+  if(level.id!=='40')return [];
+  const before={'admit':['slots','oldest'],'hold-retire':['issue'],'forward-bytes':['merge'],'miss-refill':['probe']};
+  const order=[];
+  for(const c of quick(level.files[0])){
+   for(const slug of before[c.id]||[]){
+    const file=level.files.find(f=>f.id==='40.'+slug);
+    if(file)order.push({id:file.id,label:slug,text:file.title});
+   }
+   order.push({id:level.id,case:c.id,label:c.id,text:c.hint});
+  }
+  return order;
+ }
+ const stepRoute=s=>route(s.id)+(s.case?'/'+s.case:'');
+ function buildOrder(){
+  return `<div class="cpuOrder"><h2>Build the queue in stages</h2>
+   <p>Check each helper when you reach it. Between helpers, extend the same main file and run the named case. Recheck earlier cases as you go.</p>
+   ${view.order.map(s=>`<a href="#${esc(stepRoute(s))}" class="item">
+    <span class="cpuStage ${s.case?'':'helper'}">${s.case?'Main':'Helper'}</span>
+    <span class="grow"><b>${esc(s.label)}</b>${done(s.id)?' '+icon('check',15):''}<small>${esc(s.text)}</small></span>${icon('right',16)}</a>`).join('')}</div>`;
+ }
+ function renderText(text,source){
   // Reuse the reader's HTML-disabled Markdown parser. Resolve only files in
   // this level. Course-local paths must never become generic download URLs.
   const box=document.createElement('div');
   box.innerHTML=markdown.render(text.replace(/<!-- page -->/g,'\n\n---\n\n'));
-  for(const a of box.querySelectorAll('a')){
-   const leaf=a.getAttribute('href').split('/').at(-1);
-   const f=view.level.files.find(f=>name(f)===leaf);
-   if(f)a.href='#'+route(f.id);
-   else a.replaceWith(document.createTextNode(a.textContent));
+  for(const el of box.querySelectorAll('a, :not(pre):not(a) > code')){
+   if(!box.contains(el)||el.closest('pre'))continue;
+   const anchor=el.tagName==='A';
+   const path=(anchor?el.getAttribute('href'):el.textContent).split('#')[0];
+   let replacement;
+   if(!path.startsWith('/')&&/^[\w./-]+\.[a-zA-Z]+$/.test(path)){
+    // A level can have several parts named "code.sv". Resolve the whole
+    // relative path, then match only known tabs and allowed companions.
+    const relative=new URL(path,'https://course.invalid/'+source).pathname.slice(1);
+    const matches=p=>[relative,path,'reference/'+path].includes(p);
+    const f=view.level.files.find(f=>matches(f.path)||matches(f.sheet));
+    const i=view.companions.findIndex(c=>matches(c.path));
+    if(i>=0||f?.id===view.file.id){
+     replacement=document.createElement('button');
+     replacement.dataset.action='cpuRead/'+(i>=0?i:'');
+    }else if(f){
+     replacement=document.createElement('a');
+     replacement.href='#'+route(f.id);
+    }
+   }
+   if(replacement){
+    replacement.textContent=el.textContent;
+    replacement.className='cpuCrossLink';
+    el.replaceWith(replacement);
+   }else if(anchor)el.replaceWith(document.createTextNode(el.textContent));
   }
   return box.innerHTML;
  }
+ function companionBar(){
+  const {companions,reading,order}=view;
+  if(!companions.length&&!order.length)return '';
+  return `<div class="cpuCompanionBar">
+    <label for="cpuCompanion">${reading?'Read only':'Companions'}</label>
+    <select id="cpuCompanion" aria-label="Companion files">
+     <option value="">${reading?'Back to theory':'Choose a file'}</option>
+     ${order.length?`<option value="order" ${reading==='order'?'selected':''}>Build order</option>`:''}
+     ${companions.map((c,i)=>`<option value="${i}" ${reading===String(i)?'selected':''}>${esc(c.label+' · '+name(c))}</option>`).join('')}
+    </select>
+    ${reading?button('cpuRead/',icon('back',15)+' Theory','cpuMini'):
+      order.length?button('cpuRead/order','Build order','cpuMini'):''}
+   </div>`;
+ }
+ function readCompanion(id){
+  if(!current()||(id&&id!=='order'&&!view.companions[id]))return;
+  const panel=$('#cpuPaper');
+  view.offsets.set(view.reading,[panel.scrollLeft,panel.scrollTop]);
+  view.reading=id;
+  dismiss();
+  refreshSheet();
+  const next=$('#cpuPaper');
+  next.scrollTo(...(view.offsets.get(id)||[0,0]));
+  if($('#cpuSheet').getBoundingClientRect().bottom<120)$('#cpuSheet').scrollIntoView({block:'start'});
+  next.focus({preventScroll:true});
+ }
  function sheet(){
   const {file,level,sheetId,keyText,zoom}=view;
+  if(view.reading){
+   const c=view.companions[view.reading];
+   const content=c?`<div class="cpuFilePath">${esc(c.path)}</div>`+
+    (c.path.endsWith('.md')?`<article class="cpuText">${renderText(c.text,c.path)}</article>`:
+    `<pre id="cpuSource">${esc(c.text)}</pre>`):buildOrder();
+   return companionBar()+`<div id="cpuPaper" class="cpuPaper cpuReadOnly" tabindex="0" role="region" aria-label="Read-only companion">${content}</div>`;
+  }
   const t=view.sheets.get(sheetId),p=positions.get(sheetId)||1;
   const text=keyText||!t.renderable;
   const partSheet=file.pdf!==level.id;
   const tab=(label,id,action)=>`<button class="cpuSheetTab" data-action="${action}" aria-pressed="${sheetId===id}">${label}</button>`;
-  return `<div class="cpuSheetBar">
+  return companionBar()+`<div class="cpuSheetBar">
    ${partSheet?`<div class="cpuSheets">${tab('Level',level.id,'cpuMainSheet')}${tab('Part',file.pdf,'cpuPartSheet')}</div>`:'<strong>Theory</strong>'}
    ${text?'':`<div class="cpuPager">${control('cpuPrev',icon('right',16),'Previous page','cpuMini',p<=1)}
    <span aria-live="polite">${p} / ${t.pages}</span>${control('cpuNext',icon('right',16),'Next page','cpuMini',p>=t.pages)}</div>`}
@@ -104,11 +180,13 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    ${!text?control('cpuZoom',zoom?'Fit':icon('cpuZoom',16),zoom?'Fit to width':'Zoom in','cpuMini'):''}
    ${t.pdf?pdf(t.pdf,'PDF','cpuMini'):''}</div></div>
    <div id="cpuPaper" class="cpuPaper ${zoom?'zoomed':''}" tabindex="0" role="region" aria-label="Course handout">
-   ${text?`<article id="cpuText" class="cpuText">${t.error?`<p class="callout">${esc(t.error)}</p>`:''}${renderText(t.text)}</article>`:
+   ${text?`<article id="cpuText" class="cpuText">${t.error?`<p class="callout">${esc(t.error)}</p>`:''}${renderText(t.text,level.files.find(f=>f.id===sheetId).sheet)}</article>`:
       `<img id="cpuPage" src="/api/cpu/page/${esc(t.pdf)}/${p}" alt="${esc(file.title)}, page ${p} of ${t.pages}. Use Text for a readable transcript.">`}
    </div>`;
  }
  function bindPage(){
+  const picker=$('#cpuCompanion');
+  if(picker)picker.onchange=()=>readCompanion(picker.value);
   const img=$('#cpuPage');
   if(!img)return;
   img.onerror=()=>{
@@ -149,7 +227,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  }
  function cases(){
   const {file,level}=view;
-  const pick=level.first.target===file.id?level.first.case:quick(file)[0].id;
+  const pick=view.requested||(level.first.target===file.id?level.first.case:quick(file)[0].id);
   return `<div class="cpuRun">
     <label for="cpuCases">Quick case</label><select id="cpuCases">${quick(file).map(c=>`<option value="${esc(c.id)}" ${c.id===pick?'selected':''}>${esc(c.id)}</option>`).join('')}</select>
     ${button('cpuHint',icon('key',16)+' Hint','edbutton')}
@@ -171,9 +249,9 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   const next=after(level.id);
   const jump=(l,dir)=>l?`<a class="cpuMini" href="#cpu/${esc(l.first.target)}" aria-label="${dir} level" title="${esc(l.title)}">${icon(dir==='Previous'?'back':'arrow',17)}</a>`:'';
   const menu=button('cpuInspect','Testbench','edbutton')+button('cpuFiles','Files','edbutton');
-  const feedback=history[0]?outcome(history[0]):idle();
+  const feedback=history[0]&&(!view.requested||history[0].selected===view.requested)?outcome(history[0]):idle();
   return `<div class="cpuWorkspace" data-file="${esc(file.id)}">
-   <div class="cpuBread"><div>${link('cpu',icon('back')+' CPU course','subtle')}<span>${esc(level.group)}</span></div>
+   <div class="cpuBread"><div>${link('cpu',icon('back')+' CPU course','subtle')}${link('path/P'+level.id.padStart(3,'0'),'Learning path','subtle')}<span>${esc(level.group)}</span></div>
     <div>${book()}${button('cpuGuide','How to run','subtle')}${button('cpuHistory',icon('history',16)+' History','subtle')}</div></div>
    <div class="cpuTitle"><span>${num(level.id)}</span><h1>${esc(level.title)}</h1>
     <div>${jump(prev,'Previous')}${jump(next,'Next')}</div></div>
@@ -196,7 +274,8 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  }
  function idle(){
   const {file,level}=view;
-  const text=file.id===level.id&&level.first.target!==level.id?
+  const text=view.requested?'Use Run case to test this step, then recheck earlier cases.':
+   file.id===level.id&&level.first.target!==level.id&&!done(level.first.target)?
    `Start with ${link(route(level.first.target),esc(level.first.target),'subtle')} before checking the combined design.`:
    'Predict the result. Run the selected case and inspect the grader output here.';
   return `<div class="idle">${icon('terminal')}<span>${text}</span></div>`;
@@ -225,6 +304,11 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     const next=after(level.id);
     action=next?link(route(next.first.target),'Next level · '+esc(next.title)+' '+icon('arrow',15),'subtle'):
      link('cpu','View course progress','subtle');
+   }
+   const index=view.order.findIndex(s=>s.id===r.target&&(s.case||null)===(r.selected||null));
+   if(index>=0&&index+1<view.order.length){
+    const next=view.order[index+1];
+    action=link(stepRoute(next),esc((next.case?'Main · ':'Next helper · ')+next.label)+' '+icon('arrow',15),'subtle');
    }
   }
   if(!ok&&r.current)action=button('cpuRetry','Retry '+icon('review',15),'subtle');
@@ -301,7 +385,9 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    <div class="actions">${button('cpuDownload','Download file','primary') }
    ${button('cpuReload','Reload saved copy')}
    ${ours?button('cpuRecover','Download earlier edits'):''}</div>
-   <div class="actions">${button('cpuOriginal','View original file','subtle')}${button('cpuInspect','View testbench','subtle')}</div>`);
+   <div class="actions">${button('cpuOriginal','View original file','subtle')}${button('cpuInspect','View testbench','subtle')}</div>
+   ${view.companions.length?`<h3>Read alongside your code</h3><div class="cpuFileList">
+    ${view.companions.map((c,i)=>button('cpuRead/'+i,esc(c.label+' · '+name(c)),'subtle')).join('')}</div>`:''}`);
  }
  async function inspect(test){
   const {file}=view;
@@ -329,7 +415,9 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   if(!index.levels.some(l=>l.files.some(f=>f.id===id)))throw Error('Choose a file from the CPU course outline.');
   const item=await api('cpu/file/'+id);
   if(path()!==expected)return '';
-  view={...item,sheetId:item.file.pdf,sheets:new Map([[item.file.pdf,item.theory]])};
+  view={...item,sheetId:item.file.pdf,sheets:new Map([[item.file.pdf,item.theory]]),
+        requested:quick(item.file).find(c=>c.id===expected.split('/')[2])?.id,
+        companions:item.theory.companions||[],reading:'',offsets:new Map(),order:queueOrder(item.level)};
   ex={cpu:true,id,kind:item.file.path.endsWith('.sv')?'sv':'code',source:item.source,revision:item.revision};
   document.title='CPU '+id+' · '+item.file.title;
   return workspace();
@@ -352,7 +440,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    const search=$('#cpuSearch');search.value='';search.oninput();
    $('#cpuGroup'+id).scrollIntoView({block:'start'});
   },
-  cpuGuide:showGuide,cpuPrev:()=>turn(-1),cpuNext:()=>turn(1),
+  cpuRead:readCompanion,cpuGuide:showGuide,cpuPrev:()=>turn(-1),cpuNext:()=>turn(1),
   cpuZoom:()=>{
    const q=$('#cpuPaper'),y=q.scrollTop/q.scrollHeight;
    view.zoom=!view.zoom;q.classList.toggle('zoomed',view.zoom);

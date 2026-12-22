@@ -176,6 +176,65 @@ def _sheet(base, target):
     raise Problem('Unknown CPU64 handout.')
 
 
+def _companions(base, sheet):
+    """Provide just the reviewed contracts for this level, never a path API."""
+    folder = Path(*sheet.parts[:3])
+    number = int(folder.name.removeprefix('level_'))
+    rtl = Path('reference/rtl')
+    items = []
+
+    def add(path, label, *, ports=False):
+        # Optional companions may be absent on older course releases. A bad
+        # link must neither expose its target nor disable the regular handout.
+        try:
+            source = _file(base, path, optional=True)
+            if not source or source.stat().st_size > 64 * 1024:
+                return
+            text = source.read_text(encoding='utf-8')
+        except (Problem, OSError, UnicodeError):
+            return
+        if ports:
+            # The helper's implementation is a later assignment. Keep just
+            # the ANSI module declaration including any parameter list.
+            header = re.search(r'(?m)^module\s+' + re.escape(path.stem) + r'\s*#?\s*\([^;]*\)\s*;', text)
+            if not header:
+                return
+            text = header[0]
+        items.append(dict(label=label, path=path.as_posix(), text=text))
+
+    add(folder/'README.md', 'Level guide')
+    if number in (14, 15):
+        add(rtl/'teaching/rv64i_pipeline_pkg.sv', 'Pipeline records')
+    if 10 <= number <= 16:
+        add(rtl/'teaching/rv64i_pkg.sv', 'Decode types')
+    if number == 14:
+        for module in ('hazard', 'forward', 'predictor'):
+            add(rtl/f'teaching/rv64i_{module}.sv', 'Ports only', ports=True)
+    if number in (17, 18, 19, 20, 21, 25, 29, 47):
+        add(rtl/'cpu_pkg.sv', 'Bus types')
+    if number in (17, 18, 19, 25, 26, 27, 48):
+        add(rtl/'hybrid/rv64_cva6_pkg.sv', 'Core configuration')
+    if number in (29, 30, 44):
+        add(rtl/'cache/rv_coherence_pkg.sv', 'Coherence types')
+    if number in (29, 40, 44):
+        add(rtl/'cache/rv_l1_pkg.sv', 'L1 transactions')
+    if number == 29:
+        for module in ('io', 'jobs'):
+            add(rtl/f'cache/rv_l1_miss_{module}.sv', 'Ports only', ports=True)
+    if number in (35, 38, 41):
+        add(rtl/'ooo/rv64_ooo_pkg.sv', 'Backend types')
+    if number == 36:
+        add(rtl/'ooo/rv64_issue_pkg.sv', 'Issue types')
+    if number == 40:
+        add(folder/'course_lsq_link.sv', 'Queue interface')
+        add(folder/'hybrid_adapter.sv', 'Queue wiring')
+        add(rtl/'ooo/load-store-queue.md', 'Queue contract')
+        add(Path('reference/docs/l1d-fixed-probe.md'), 'Probe contract')
+    if number == 51:
+        add(Path('reference/firmware/keystone/sim_handoff.h'), 'Handoff layout')
+    return items
+
+
 def pdf(root: Path, target):
     base = root.resolve()
     relative = Path('course/theory.pdf') if target == 'book' else _sheet(base, target)[0].with_suffix('.pdf')
@@ -232,6 +291,7 @@ def page(root: Path, target, number: int):
 
 def theory(root: Path, target):
     base = root.resolve()
+    companions = []
     if target == 'book':
         # The printed book groups all companion sheets after the main chapters.
         files = [f for level in _levels(base) for f in level['files'] if f['id'] == f['pdf']]
@@ -244,13 +304,15 @@ def theory(root: Path, target):
     else:
         sheet, owner = _sheet(base, target)
         text, relative = _text(base, sheet), sheet.with_suffix('.pdf')
+        companions = _companions(base, sheet)
     path = _file(base, relative, optional=True)
     if not path:
-        return dict(pages=0, text=text, pdf=None, renderable=False, error='PDF missing. Showing the Markdown source.')
+        return dict(pages=0, text=text, pdf=None, companions=companions,
+                    renderable=False, error='PDF missing. Showing the Markdown source.')
     try:
         if not os.access('/usr/bin/pdftoppm', os.X_OK):
             raise Problem(_POPPLER)
         pages = _count(path, _revision(path))
-        return dict(pages=pages, text=text, pdf=owner, renderable=True, error='')
+        return dict(pages=pages, text=text, pdf=owner, companions=companions, renderable=True, error='')
     except Problem as exc:
-        return dict(pages=0, text=text, pdf=owner, renderable=False, error=str(exc))
+        return dict(pages=0, text=text, pdf=owner, companions=companions, renderable=False, error=str(exc))

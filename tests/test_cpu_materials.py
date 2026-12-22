@@ -125,6 +125,54 @@ class MaterialsTests(unittest.TestCase):
         with self.assertRaises(Problem):
             cm.pdf(self.base, '1')
 
+    def _example_level(self, group, number):
+        folder = self.base/'course'/group/f'level_{number:03}'
+        folder.mkdir(parents=True)
+        (self.base/'course/levels.toml').write_text(f'[topics]\n{group} = [{number},{number}]\n')
+        (folder/'level.toml').write_text('title="Example"\ndeps=[]\ncases={start="Begin"}\n'
+                                         'sources=["rtl/private.sv", "rtl/test.py"]\n')
+        (folder/f'{number:03}_theory.md').write_text(f'grader.py {number} --case start')
+        (folder/f'{number:03}_code.sv').touch()
+        return folder
+
+    def test_pipeline_packages_and_only_the_helper_ports_are_visible(self):
+        folder = self._example_level('02_core', 14)
+        teaching = self.base/'reference/rtl/teaching'
+        teaching.mkdir(parents=True)
+        (teaching/'rv64i_pipeline_pkg.sv').write_text('package records; endpackage')
+        ports = 'module rv64i_hazard #(parameter W=1)(input logic [W-1:0] a, output logic b);'
+        (teaching/'rv64i_hazard.sv').write_text('// comment\n'+ports+'\nassign b = a;\nendmodule')
+        (teaching/'rv64i_forward.sv').write_text('module unrelated(input a); endmodule')
+        (teaching.parent/'private.sv').write_text('private')
+        (folder/'014_solution.sv').write_text('private')
+        items = cm.theory(self.base, '14')['companions']
+        self.assertEqual([f['text'] for f in items], ['package records; endpackage', ports])
+        self.assertEqual(items[1]['label'], 'Ports only')
+        self.assertNotIn('companions', cm.catalog(self.base)[0])
+
+    def test_part_shares_only_approved_level_materials(self):
+        folder = self._example_level('04_backend', 40)
+        with (folder/'level.toml').open('a') as fp:
+            fp.write('[[parts]]\nslug="issue"\ntitle="Issue"\ncode="issue/code.sv"\n'
+                     'theory="issue/theory.md"\ncases=["one"]\n')
+        (folder/'issue').mkdir()
+        for name in ('issue/code.sv', 'issue/theory.md', 'issue/theory.pdf'):
+            (folder/name).touch()
+        (folder/'README.md').write_text('Build in stages')
+        (folder/'course_lsq_link.sv').write_text('interface link; endinterface')
+        (folder/'checkpoints.sv').write_text('private test')
+        (folder/'issue/solution.sv').write_text('private')
+        (folder/'hybrid_adapter.sv').symlink_to(folder/'issue/solution.sv')
+        (folder/'issue/README.md').write_text('private')
+        with patch.object(cm.os, 'access', return_value=False):
+            items = cm.theory(self.base, '40.issue')['companions']
+            self.assertEqual(items, cm.theory(self.base, '40')['companions'])
+            self.assertEqual([f['text'] for f in items], ['Build in stages', 'interface link; endinterface'])
+            (folder/'course_lsq_link.sv').write_text('A' * 65537)
+            self.assertEqual(len(cm.theory(self.base, '40')['companions']), 1)
+            with self.assertRaises(Problem):
+                cm.theory(self.base, '40.issue/solution.sv')
+
     def test_bounded_single_page_render_cache_and_bounds(self):
         png = b'\x89PNG\r\n\x1a\nsample'
         with patch.object(cm, '_tool', side_effect=[b'Pages: 2\n', png]) as run:
