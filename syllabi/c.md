@@ -2,7 +2,20 @@
 
 A stadium has 30 seats left. Can a party of 40 come in? Before you type, decide which facts may change if the answer is no. Later the question will involve a full queue, a half-written message and two threads. That habit of mind will still serve you.
 
-Start with an empty file, C17 on Linux and a tiny example you can solve by hand. The Linux exercises introduce POSIX interfaces explicitly. Work one bullet at a time. Draw the objects, name the owner of each one, predict the first write, then run your code. Manuals and a debugger are welcome during practice. On the return visit, close the previous solution and try the changed problem unaided.
+Start in [Guided steps](http://127.0.0.1:8731/#steps/c). Your first C17 program already runs. Change one number to wake three tasks, then teach a music player to ask the kernel for space. Each unit starts with a small edit and finishes with a project. When you can explain the rule, choose **Start from scratch** to try it with a blank editor.
+
+The [kernel labs](http://127.0.0.1:8731/#steps/kernel) fit between the first six C units. Each uses an ordinary C program to make one kernel decision visible. You can change a rule, break a test and fix it without changing the running kernel.
+
+| After | Build | Question to test |
+|---|---|---|
+| C101 · Conditions | A syscall dispatcher | Can an unknown request change the volume? |
+| C102 · Arrays | A descriptor table | When two handles share a file, which byte comes next? |
+| C103 · Pointers | A four-task scheduler | Who runs after the current task falls asleep? |
+| C104 · Bits | A frame allocator and a page-table walker | Can a buffer cross a boundary or land on a protected page? |
+| C105 · Bytes | An interrupt handler | Which events survive a busy handler? |
+| C106 · Integers | A segment loader | Can a malformed range change the destination? |
+
+The lectures and the stadium exercises are another way to practise the same C skills. Work one bullet at a time. Draw the objects, name the owner of each one, predict the first write, then run your code. Manuals and a debugger are welcome during practice. On the return visit, close the previous solution and try the changed problem unaided.
 
 Make two passes over every challenge. First make it work. Then read it as the person who will have to change it next year. Remove a special case, improve a name, narrow a lifetime or simplify a caller. Keep the old tests and explain what became easier to reason about. A shorter function that hides the important rule can lose this comparison.
 

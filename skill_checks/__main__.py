@@ -8,7 +8,7 @@ from training import CATALOGUE
 def main():
     bank = [t for t in CATALOGUE.values() if t['origin'] == 'skill']
     automatic = {s for t in CATALOGUE.values() if t['kind'] in
-                 ('code', 'shell', 'guest', 'quiz', 'response') for s in t['evidence']}
+                 ('code', 'shell', 'guest', 'quiz', 'response', 'sv') for s in t['evidence']}
     print(f'{len(automatic)} of {len(SKILLS)} skills have at least one automatic check.')
     print('Individual skill checks by format and assessment scope')
     print(f'{"Subject":<14}   C  Bash  Trace  Choice  Direct  Partial  Total')

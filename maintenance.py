@@ -42,18 +42,24 @@ def copy_profile(source,target):
 
 
 def validate(grade=False):
+    import hdl_runner
     import reading
     import runner
     issues=reading.validate()
     checked=0
     responses=0
+    skipped_sv=0
+    simulator=grade and hdl_runner.available()
     for k,t in CATALOGUE.items():
         if grade and t['kind']=='response':
             key=t['solution']
             if not runner.assess(t,key)['ok'] or runner.assess(t,key+' extra')['ok']:
                 issues.append(f'{k} · incorrect short-answer comparison')
             responses+=1
-        if not grade or t['kind'] not in ('code','shell','guest'):
+        if not grade or t['kind'] not in ('code','shell','guest','sv'):
+            continue
+        if t['kind']=='sv' and not simulator:
+            skipped_sv+=1
             continue
         if t['kind']=='guest':
             import os
@@ -63,12 +69,18 @@ def validate(grade=False):
         sample=runner.assess(t,t['solution'])
         if not sample['ok']:
             issues.append(f'{k} · reference failed · {sample.get("error","")} {sample.get("diagnostics","")[:200]}')
-        if t['starter'].strip() and runner.assess(t,t['starter'])['ok']:
-            issues.append(f'{k} · starter passes all checks')
+        if t['starter'].strip():
+            trial=runner.assess(t,t['starter'])
+            if trial['ok']:
+                issues.append(f'{k} · starter passes all checks')
+            elif t['origin']=='steps' and (trial.get('error') or not trial.get('results')):
+                issues.append(f'{k} · starter needs a runnable counterexample')
         checked+=1
     if issues:
         raise Problem('\n'.join(issues))
     print(len(CATALOGUE),'entries validated,',checked,'executable exercises checked.')
+    if skipped_sv:
+        print(skipped_sv,'circuit exercises skipped. See docs/systemverilog-tools.md to enable simulation.')
     if responses:
         print(responses,'short answers checked.')
 

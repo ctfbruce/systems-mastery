@@ -718,5 +718,80 @@
     "why": "The 99th ordered observation excludes the single slowest request here. A nearest-rank percentile picks one observation. One extreme observation cannot support a precise tail-rate estimate.",
     "follow": "Compute the ranks for p99 and p99.9 in this sample, and explain what the latter can reveal about rare events.",
     "example": "The ceiling of 0.99 times 100 is 99, so p99 is 2. The ceiling of 0.999 times 100 is 100, so p99.9 is 900. Here p99.9 is just the maximum of one small sample."
+  },
+  {
+    "id": "button-carry",
+    "skill": "S101.6",
+    "prompt": "Three players press a one-bit button each. The scoreboard must count every simultaneous press. What representation always works?",
+    "choices": [
+      "One bit giving the parity.",
+      "One bit giving the majority.",
+      "Two bits giving a low bit and a carry.",
+      "The OR of all three buttons."
+    ],
+    "answer": 2,
+    "follow": "Write the displayed bits for exactly two presses.",
+    "why": "The count ranges from zero to three. Parity and majority each discard a bit of information on their own.",
+    "example": "Two is 10. The carry is high and the low bit is zero."
+  },
+  {
+    "id": "stall-transfer",
+    "skill": "S104.2",
+    "prompt": "The sender holds one byte valid for three cycles. The receiver signals ready only on the third. Which rule counts accepted bytes?",
+    "choices": [
+      "Count each valid cycle.",
+      "Count edges with both valid and ready.",
+      "Count each change of payload.",
+      "Count only rising transitions of valid."
+    ],
+    "answer": 1,
+    "follow": "What if both signals stay high for a fourth cycle?",
+    "why": "Each joint assertion at a sampling edge denotes a transfer. A repeated byte can still be new data.",
+    "example": "The fourth edge transfers another byte. Two have now been accepted."
+  },
+  {
+    "id": "stalled-sensor",
+    "skill": "S106.5",
+    "prompt": "A sensor offers 14. The receiver waits on one edge and accepts on the next. Which check catches replacement with 17 on that accepting edge?",
+    "choices": [
+      "Compare the last waiting offer with the accepted byte.",
+      "Check the payload only if the receiver waits again.",
+      "Count edges with valid high.",
+      "Count transfers and compare with one."
+    ],
+    "answer": 0,
+    "follow": "Which values need to survive the first edge?",
+    "why": "The promise lasts through the accepting edge. Counting successful handshakes cannot tell you which byte moved.",
+    "example": "Remember that an offer is pending and save its payload, 14."
+  },
+  {
+    "id": "forward-new",
+    "skill": "S110.3",
+    "prompt": "An ALU result is ready but its register write is pending. The next instruction needs it now. How can the pipeline use the latest value without waiting?",
+    "choices": [
+      "Read the old register.",
+      "Clear the destination to zero.",
+      "Swap the instructions.",
+      "Forward a matching valid result."
+    ],
+    "answer": 3,
+    "follow": "What changes if the result is a load that has not returned?",
+    "why": "Forwarding supplies the newest value directly when it is available. The destination tag and validity must both match.",
+    "example": "Wait for the load result, then allow the consumer to use it."
+  },
+  {
+    "id": "predictor-coverage",
+    "skill": "S111.5",
+    "prompt": "A predictor has eight possible requests. Seven different requests were tried and all replies matched. How can a testbench identify the missing request?",
+    "choices": [
+      "Count total cycles.",
+      "Track one bit for each request combination.",
+      "Count response errors.",
+      "Check only the final reply."
+    ],
+    "answer": 1,
+    "follow": "Would a second visit to the same request make coverage complete?",
+    "why": "Repeated requests increase a counter but leave the same bit set.",
+    "example": "No. The missing request must occur at least once."
   }
 ]

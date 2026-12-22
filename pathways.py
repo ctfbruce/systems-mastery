@@ -3,7 +3,7 @@ from datetime import timedelta
 import json
 from functools import lru_cache
 
-from catalogue import SKILLS, ROOT, TOPICS, lecture_path
+from catalogue import SKILLS, ROOT, TOPICS, LANES, lecture_path
 from week.challenges import CHECKS
 
 MIGRATION = (
@@ -105,7 +105,7 @@ def info(d,t):
     return item
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=None)
 def bank(name):
     return json.loads((ROOT/'content'/(name+'.json')).read_text())
 
@@ -114,9 +114,10 @@ def connections(db,topic=None):
     """Only refer to a particular encounter when the source skill was verified."""
     from catalogue import DISPLAY
     prior={}
-    for row in db.execute("""SELECT f.skill,a.at,a.id,f.dimension,a.exercise FROM facets f
+    for row in db.execute("""SELECT f.skill,a.at,a.id,f.dimension,a.exercise,a.assisted FROM facets f
         JOIN attempts a ON f.attempt=a.id JOIN observations o ON a.id=o.attempt
-        WHERE o.verified AND o.counted AND a.ok AND (NOT a.assisted OR a.exercise LIKE 'bench-c%')
+        WHERE o.verified AND o.counted AND a.ok AND (NOT a.assisted OR a.exercise LIKE 'bench-c%'
+            OR a.exercise GLOB 'step-[cks][0-9]*')
         AND f.dimension IN ('implementation','diagnosis','tracing','understanding')
         ORDER BY f.dimension='implementation',a.id"""):
         prior[DISPLAY.get(row['skill'])]=row
@@ -130,19 +131,21 @@ def connections(db,topic=None):
                   route=('lecture/' if lecture_path(target) else 'map/')+target)
         if src:
             item.update(date=src['at'][:10],attempt=src['id'],dimension=src['dimension'],
-                        guided=src['exercise'].startswith('bench-c'))
+                        guided=src['exercise'].startswith('bench-c') or bool(src['assisted']))
         out.append(item)
     return sorted(out,key=lambda x:x.get('attempt',0),reverse=True)
 
 
-SUBJECT_FILES={'C':'c','A':'algorithms','L':'linux','H':'hardware'}
+SUBJECT_FILES={k:v[0] for k,v in LANES.items()}
 
 
 def builds(catalogue):
     """Executable contracts by topic, including ordinary exercises without a lecture link."""
     choices={}
     for task in catalogue.values():
-        if task['kind'] not in ('code','shell') or task['origin'] in ('diagnostic','return','skill'):
+        if task['kind'] not in ('code','shell','sv') or task['origin'] in ('diagnostic','return','skill'):
+            continue
+        if task['origin']=='steps' and (not task['project'] or task['kind']!='sv'):
             continue
         for topic in {s[:4] for s,dims in task['evidence'].items()
                       if set(dims).intersection(('implementation','diagnosis'))}:
@@ -165,6 +168,8 @@ def study_progress(rows,catalogue):
         task=catalogue.get(key)
         if not task or task['origin']=='skill':
             continue
+        if task['origin']=='steps' and (not task['project'] or task['unit'].startswith('K')):
+            continue
         if key.startswith('challenge-') and r['mode']=='practice':
             topic=key.removeprefix('challenge-').upper()
             # Preserve study unlocked by a project before its first graded lab.
@@ -173,7 +178,10 @@ def study_progress(rows,catalogue):
                     (topic not in contracts and r['version']==task['version'])):
                 studied.add(topic)
         elif (r['version']==task['version'] and r['counted'] and r['ok']
-              and task['kind'] in ('code','shell')):
+              and task['kind'] in ('code','shell','sv')):
+            if task['origin']=='steps':
+                studied.add(task['stepTopic'])
+                continue
             for skill,dim in r['facets']:
                 if dim not in ('implementation','diagnosis'):
                     continue

@@ -20,7 +20,7 @@ mounts.library=()=>{
  const search=$('#findLectures');
  function fill(){
   const keys=Object.keys(library.items).filter(k=>(k+' '+library.items[k].topic+' '+library.items[k].title).toLowerCase().includes(search.value.toLowerCase()));
-  $('#shelfList').innerHTML=['C','A','L','H'].map(s=>{
+  $('#shelfList').innerHTML=Object.keys(library.subjects).map(s=>{
    const list=keys.filter(k=>k[0]===s);
    if(!list.length)return '';
    return `<details class="panel shelfGroup" ${search.value?'open':''}><summary>${esc(library.subjects[s])} · ${list.length}</summary>${list.map(libraryRow).join('')}</details>`;
@@ -42,7 +42,7 @@ function lectureBody(raw){
  const body=document.createElement('article');body.innerHTML=html;
  for(const a of body.querySelectorAll('a')){
   const url=a.getAttribute('href');
-  const id=url.match(/(?:^|\/)([CHLA]\d{3})\.md(?:#.*)?$/)?.[1];
+  const id=url.match(/(?:^|\/)([CHLAS]\d{3})\.md(?:#.*)?$/)?.[1];
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
   else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
   else if(url==='rounds/key.md')a.href='#practice/A130.3';
@@ -75,11 +75,13 @@ pageHandlers.lecture=async k=>{
  const book=article;
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  const exercise=code.find(t=>t.id===book.intro.build)||code[0];
+ const entry=library.items[k].guided;
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
-     book.intro.build?link('studio/'+book.intro.build,'Graded exercise'):''}</div>
+     book.intro.build?link((k[0]==='S'?'steps/':'studio/')+book.intro.build,'Graded exercise'):''}</div>
+ ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):''}
  ${book.skillChecks?.length?button('jumpSkills','Skill checks · '+book.skillChecks.length,'subtle'):''}
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>
@@ -87,6 +89,7 @@ pageHandlers.lecture=async k=>{
  ${button('saveNotes','Save notes','subtle')} ${button('copyNotes','Export','subtle')}</details><small id="readState">Saved locally</small>
  </aside>
  <article class="chapter panel reader">${group(k+' · '+book.title)}
+ ${k[0]==='S'?'<div class="actions">'+Object.entries(library.items[k].guidedSkills||{}).map(([skill,id])=>link('steps/'+id,'Step '+skill.split('.')[1],'skillLink')).join('')+'</div>':''}
  <div class="actions">${book.requires.length?'Before this '+book.requires.map(lectureLink).join(''):''}</div>
  ${bridgeIntro(book.bridges)}
  <div id="articleBody">${lectureBody(book.body)}</div>

@@ -82,8 +82,8 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(Course(restored).snapshot(105)['seconds'],83)
 
     def test_catalogue_integrity(self):
-        self.assertEqual(len(catalogue.TOPICS),117)
-        self.assertEqual(len(catalogue.SKILLS),808)
+        self.assertEqual(len(catalogue.TOPICS),128)
+        self.assertEqual(len(catalogue.SKILLS),874)
         self.assertEqual(reading.validate(),[])
         with self.assertRaises(ValueError):
             catalogue.walk(dict(a=['b'],b=['a']))

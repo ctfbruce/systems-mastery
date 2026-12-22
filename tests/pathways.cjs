@@ -80,7 +80,7 @@ let browser,p;
  await go('lecture/A101','.bridgeStack .bridge[open]');
  await p.click('.bridge button');await p.waitForSelector('dialog[open]');await p.press('body','Escape');
  await go('library','.pilots');
- assert.equal(await p.locator('#shelfList .bookChoice a[href^="#discover/"]').count(),117);
+ assert.equal(await p.locator('#shelfList .bookChoice a[href^="#discover/"]').count(),128);
  await go('map/H105.2','iframe.mapFrame');
  const frame=p.frameLocator('iframe.mapFrame');
  await frame.locator('.topicLinks a[href="/#lecture/H105"]').waitFor();

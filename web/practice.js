@@ -27,7 +27,10 @@ function feedback(r,predict=false){
  return text;
 }
 function syntax(s){
- return s.split(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|if|else|for|while|do|return|const|char|void|unsigned|static|sizeof|long|break|continue|switch|case|default|struct|typedef|bool|true|false|size_t|[0-9]+)\b)/g).map((tok,i)=>{
+ const lexer=ex?.kind==='sv'
+  ? /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|\b(?:module|endmodule|input|output|inout|logic|bit|wire|reg|assign|parameter|localparam|generate|endgenerate|genvar|function|endfunction|automatic|always|always_comb|always_ff|posedge|negedge|initial|if|else|begin|end|for|case|endcase|default|assert|signed|unsigned|int|integer|typedef|enum|struct|packed|return)\b|\b\d+(?:'[sS]?[bodhBODH][\w?]+)?|'[01xz])/g
+  : /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|if|else|for|while|do|return|const|char|void|unsigned|static|sizeof|long|break|continue|switch|case|default|struct|typedef|bool|true|false|size_t|[0-9]+)\b)/g;
+ return s.split(lexer).map((tok,i)=>{
   if(!(i%2))return esc(tok);
   const color=tok[0]==='/'?'comment':tok[0]==='#'?'include':/^["']/.test(tok)?'string':/^\d/.test(tok)?'number':'keyword';
   return '<span class="'+color+'">'+esc(tok)+'</span>';
@@ -44,14 +47,14 @@ function syncScroll(){
  $('#hi').style.transform=`translate(${-e.scrollLeft}px,${-e.scrollTop}px)`;
  $('#lines').style.transform=`translateY(${-e.scrollTop}px)`;
 }
-function editor(){
+function editor(step){
  return `<div class="editor">
-  <div class="edtop"><span class="file">${icon('code')}main.c</span><small id="saved">Saved locally</small>${button('files','Files '+icon('terminal',15),'edbutton')}</div>
+  <div class="edtop"><span class="file">${icon('code')}${ex?.kind==='sv'?'dut.sv':'main.c'}</span><small id="saved">Saved locally</small>${step?.menu??button('files','Files '+icon('terminal',15),'edbutton')}</div>
   <div class="editing"><div id="gutter"><pre id="lines"></pre></div>
    <div class="codearea"><pre id="hi" aria-hidden="true"></pre>
-   <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="C source code" wrap="off" placeholder="Write your program here…"></textarea></div></div>
-  <div class="runbar"><span class="compiler">C17 · GCC</span>${button('trial','Try input','edbutton')}${button('run',icon('play',16)+' Run','btn runbtn')}${button('check','Run checks','btn darkbtn')}${button('submit','Submit '+icon('arrow',17),'cta')}</div>
- </div><div class="feedback" id="output" role="status">${feedback(report)}</div>`;
+   <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="${ex?.kind==='sv'?'SystemVerilog':'C'} source code" wrap="off" placeholder="Write your program here…"></textarea></div></div>
+  <div class="runbar">${step?.actions??`<span class="compiler">C17 · GCC</span>${button('trial','Try input','edbutton')}${button('run',icon('play',16)+' Run','btn runbtn')}${button('check','Run checks','btn darkbtn')}${button('submit','Submit '+icon('arrow',17),'cta')}`}</div>
+ </div><div class="feedback" id="output" role="status">${step?.feedback??feedback(report)}</div>`;
 }
 function answers(q,picked=null,correct=null){
  const order=q.order||q.choices.map((_,i)=>i);
@@ -117,7 +120,7 @@ async function flush(){
  if(!current||!$('#code'))return;
  if(pendingSave)await pendingSave;
  if(!current.dirty)return;
- if(current.conflict)throw new Error('Your disk file changed. Use Files to copy your draft and reload.');
+ if(current.conflict)throw new Error(current.draft?'Another tab changed this copy. Save your text before reloading.':'Your disk file changed. Use Files to copy your draft and reload.');
  const src=$('#code').value;
  $('#saved').textContent='Saving…';
  pendingSave=current.draft?api('draft',{op:'save',draft:current.draft,source:src,revision:current.revision}):api('save',{id:current.id,source:src,revision:current.revision});
@@ -145,10 +148,13 @@ function setupEditor(){
   if(report){report=null;$('#output').innerHTML=feedback(null);}
  };
  e.onkeydown=ev=>{
+  if(e.readOnly)return;
   if(ev.key==='Tab'&&!ev.shiftKey&&!ev.ctrlKey){
    ev.preventDefault();e.setRangeText('    ',e.selectionStart,e.selectionEnd,'end');e.oninput();
   }else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){
-   ev.preventDefault();$(ev.shiftKey||ex?.clocked?'button[data-action="run"]':'button[data-action="check"]').click();
+   ev.preventDefault();
+   const op=ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked?'run':'check');
+   $('button[data-action="'+op+'"]')?.click();
   }else if(ev.key==='Enter'&&e.selectionStart===e.selectionEnd){
    const prefix=e.value.slice(0,e.selectionStart).split('\n').pop();
    const spaces=prefix.match(/^[ \t]*/)[0]+(prefix.trimEnd().endsWith('{')?'    ':'');

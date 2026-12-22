@@ -81,7 +81,7 @@ function plan(){
  <h3>Three hours at your pace</h3><p>Reserve 10 minutes each for the warm-up, a break and notes. Spend the other 150 on guided tasks and independent C workshops. The estimates adapt to completed work, with separate figures for the two kinds of practice. You can edit your time after paper work or interruptions.</p>
  <p>Five workshops unlock together when you finish the required tasks. Pick any, or take the next suggestion. Stop when you need to. Each workshop keeps its own source, checks and history.</p>
  <h3>What comes next?</h3><p>Try a diagnostic first. Passing it independently makes the listed drills optional. Guided tasks remain available. One week later you’ll tackle a changed problem. Two failed attempts offer a smaller example. Hints and revealed solutions stay visible as assistance. Use the bus and ferry tasks to test transfer.</p>
- <p>Explore all 808 skills in the map. Open Lectures for deeper reading or try an independent build in Practice.</p>`);
+ <p>Explore all five disciplines in the map. Try a few guided steps in C or SystemVerilog, then open the matching lecture for deeper reading.</p>`);
 }
 async function render(){
  const r=path(),[page,id]=r.split('/'),token=++loadNo;
@@ -92,6 +92,10 @@ async function render(){
  currentRoute=r;
  try{
   await refresh();if(token!==loadNo)return;
+  if(page==='today'||page==='steps'||page==='draft'){
+   const course=await api('steps');if(token!==loadNo)return;
+   steps.load(course);
+  }
   let html='';
   const day=dayBy(+id);
   if(Object.hasOwn(pageHandlers,page))html=await pageHandlers[page](id);
@@ -106,7 +110,7 @@ async function render(){
    }
   }else if(page==='map'){
    window.lectureIndex=(await api('library')).items;
-   const target=/^(?:review|overview|[CHLA](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
+   const target=/^(?:review|overview|[CHLAS](?:\d{3}(?:\.\d+)?)?)$/.test(id)?id:'overview';
    html=`<div class="mapLinks">${link("library",icon("list")+" Lecture shelf","subtle")}</div><iframe class="mapFrame" title="Skill map" src="/skill-map.html#${target}"></iframe>`;
   }else if(page==='review')html=reviewPage();
   else if(page==='history'){
@@ -154,7 +158,7 @@ async function act(action){
   case 'trial':return trial();
   case 'experiment':return experiment();
   case 'download':{
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#code').value]));a.download=ex.id+'.c';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);return;
+   return saveBlob(ex.id+(ex.kind==='sv'?'.sv':'.c'),$('#code').value);
   }
   case 'reload':
    clearTimeout(savedTimer);ex.dirty=false;ex.conflict=false;dismiss();working=false;return render();

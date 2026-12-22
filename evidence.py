@@ -126,7 +126,7 @@ def events(db):
             item.pop('skill')
             item.pop('dimension')
             item['facets']=[]
-            item['guided']=r['exercise'].startswith('bench-c')
+            item['guided']=r['exercise'].startswith(('bench-c','step-k')) or r['draft_kind']=='step'
             if item['guided']:
                 item['assisted']=1
             item['day']=r['at'][:10]

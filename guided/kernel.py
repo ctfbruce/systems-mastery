@@ -1,26 +1,8 @@
 """A music player in miniature. Each model runs in the ordinary C sandbox."""
 
-from textwrap import dedent, indent
+from textwrap import dedent
 
-
-def _step(skill, title, explain, prompt, code, start, finish, cases, hint, nudge, takeaway, harness):
-    """Keep the unchanged parts of a small edit identical in both versions."""
-    template = dedent(code).strip() + '\n'
-    assert template.count('@@') == 1
-    line = template.partition('@@')[0].splitlines()[-1]
-    margin = ' ' * (len(line) - len(line.lstrip()))
-
-    def fill(fragment):
-        body = dedent(fragment).strip().replace('\n', '\n' + margin)
-        return template.replace('@@', body)
-
-    return dict(skill=skill, title=title, explain=explain, prompt=prompt,
-                starter=fill(start), solution=fill(finish), cases=cases,
-                hints=[hint, nudge], takeaway=takeaway, harness=harness)
-
-
-def _main(code):
-    return '#include <stdio.h>\nint main(void) {\n' + indent(dedent(code).strip(), '    ') + '\n}\n'
+from .c_tools import _main, _step
 
 
 def _call(name, args, unsigned=False, result='%d', reject=''):

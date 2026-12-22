@@ -66,6 +66,10 @@ def first_probe(q,answer):
         return 'Replace the duplicated handle with a fresh open. Which read first changes, and what state accounts for it?'
     if skill=='H116.1':
         return 'Suppose a second core still has a valid copy when the write starts. What must the writer establish before that store can complete?'
+    if skill=='S104.2':
+        return 'Suppose the byte has exactly the same value on both accepting edges. What observation could tell a repeated transfer from a single stalled offer?'
+    if skill.startswith('S10') or skill.startswith('S11'):
+        return f'You said “{excerpt(answer)}”. Pick the smallest input trace that could expose a mistake in that claim. Where would the signals first differ?'
     return f'You said “{excerpt(answer)}”. What assumption makes that true, and what is the smallest case that breaks it?'
 
 

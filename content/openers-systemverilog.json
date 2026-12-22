@@ -1,0 +1,112 @@
+{
+  "S101": [
+    {
+      "question": "Two players each light a button. A scoreboard counts lit buttons with a lamp worth one and a lamp worth two. Only the first button is lit. Which lamps turn on?",
+      "theory": "Just the one-point lamp. Swapping the players keeps the same score. Each button contributes one point."
+    },
+    {
+      "question": "Both buttons light up together. Does the one-point lamp stay on? What if a bonus button worth one also lights up?",
+      "theory": "At two points only the two-point lamp lights. With the bonus, both lamps light. The low bit tracks whether the total is odd. The high bit tells us there are at least two points."
+    }
+  ],
+  "S102": [
+    {
+      "question": "Four lamps have weights 8, 4, 2 and 1. They show fourteen. Add one point. Which lamps light?",
+      "theory": "All four. Fourteen is 1110 in binary. One more fills the last position, giving 1111."
+    },
+    {
+      "question": "Add one more point to 1111. Only the four low bits reach the display. What do you see, and could you tell this result from adding zero to zero?",
+      "theory": "The display reads 0000 in both cases. The full sum of fifteen and one is 10000. Preserve the fifth wire as a carry flag to tell the cases apart."
+    }
+  ],
+  "S103": [
+    {
+      "question": "A light turns on whenever a repeating count is below two. The count goes 0, 1, 2, 3. How many of those four moments are bright?",
+      "theory": "Two. The light is on for 0 and 1 and off for 2 and 3. Half the period is bright."
+    },
+    {
+      "question": "Keep that same comparison. Can a two-bit brightness setting, whose largest value is three, keep the light on for all four counts?",
+      "theory": "No. At setting three the last count still fails the strict comparison. A setting of four needs a third bit even though the count itself fits in two."
+    }
+  ],
+  "S104": [
+    {
+      "question": "A sender offers a word for three clock edges. The receiver can accept it only at the third edge. How many transfers took place? How long was the longest wait in missed edges?",
+      "theory": "One word transferred. The first two edges had an offer without acceptance, so the longest wait was two."
+    },
+    {
+      "question": "The receiver now accepts the word at the fourth edge. An alarm lights after three consecutive missed transfers and clears on success. Which samples show the alarm?",
+      "theory": "Only the sample just after edge three. The third miss reaches the limit. The fourth edge transfers the word and clears the alarm."
+    }
+  ],
+  "S105": [
+    {
+      "question": "A serial line starts high. A sender puts one low start bit on the line, then eight zero data bits, then one high stop bit. How long does the line stay low?",
+      "theory": "Nine bit periods. The start and the eight zero bits run together. A receiver must use time to tell those identical bits apart."
+    },
+    {
+      "question": "Now send the byte 00000001 with the rightmost bit first. How long is the first low stretch? How many bit periods does this whole frame take?",
+      "theory": "The first low lasts one period. The first data bit goes high, then seven zero bits follow. The high stop still ends a ten-period frame."
+    }
+  ],
+  "S106": [
+    {
+      "question": "A sender promises to hold a byte until a receiver accepts it. On tick 1 it offers 9 and the receiver waits. On tick 2 the receiver accepts 7. Which tick first breaks the promise?",
+      "theory": "Tick 2. Waiting is allowed, but the byte on the accepting tick must still be 9. Save the first offer so a checker can compare the two ticks."
+    },
+    {
+      "question": "Now the receiver accepts 9 on tick 1 and 7 on tick 2. Did changing the byte break the promise to hold it until acceptance?",
+      "theory": "No. The first transfer was complete at tick 1. A checker that always demands identical consecutive bytes would flag a perfectly healthy pair of transfers."
+    }
+  ],
+  "S107": [
+    {
+      "question": "Four lamps numbered 0 through 3 are wired in reverse order to four switches. Switch 1 alone is on. Which lamp lights?",
+      "theory": "Lamp 2. Opposite positions add up to 3, the last index. The wiring rule is the same for every switch."
+    },
+    {
+      "question": "Five lamps numbered 0 through 4 are wired in reverse order to five switches. Switch 1 alone is on. Which lamp lights, and which switch keeps its own position?",
+      "theory": "Lamp 3 lights. Switch 2 drives lamp 2. Derive each destination from the width minus one minus the source index, and the middle wire takes care of itself."
+    }
+  ],
+  "S108": [
+    {
+      "question": "A two-place queue holds A then B. On the next tick A leaves and C arrives. The queue permits a replacement on that tick. What remains, oldest first?",
+      "theory": "B then C. The number of items stayed at two, yet both storage positions had to change."
+    },
+    {
+      "question": "The same two-place queue holds A then B. C is offered while the reader pauses. No item may be dropped. What can the queue accept on this tick?",
+      "theory": "Nothing. Both slots remain occupied. The writer must keep C available until a later tick when the reader frees a place."
+    }
+  ],
+  "S109": [
+    {
+      "question": "A processor at byte 12 reads a two-byte branch. If taken, it jumps back two instructions from the address immediately after the branch. Where does it fetch next?",
+      "theory": "Byte 10. First step to byte 14. Two instructions span four bytes, so step back four from 14."
+    },
+    {
+      "question": "At byte 12 the same processor takes a branch back one instruction from the next address. Where does it fetch next?",
+      "theory": "Byte 12 again. The two-byte step forward and two-byte jump back cancel. If nothing changes the condition, the processor will keep fetching this branch."
+    }
+  ],
+  "S110": [
+    {
+      "question": "A register still holds 3. An older instruction has computed 8 for that register and will write it at the next tick. A younger instruction must add 1 to the latest value now. What should it compute?",
+      "theory": "9. The result 8 already exists on a wire. Routing that wire to the adder lets the younger instruction work before the register changes."
+    },
+    {
+      "question": "The same register holds 3 and a wire still shows 8, but the older operation was cancelled. A younger instruction adds 1. What should it compute?",
+      "theory": "4. A value on a wire can outlive the instruction that produced it. Check that the pending operation is valid before selecting its result."
+    }
+  ],
+  "S111": [
+    {
+      "question": "You tried all eight inputs on a predictor. You measured no outputs. How many of its eight answers can you defend?",
+      "theory": "Zero. Recording which inputs ran tells you about coverage. You still need to compare each response with a prediction you trust."
+    },
+    {
+      "question": "The device answers one tick late. Send request A, then request B, then nothing. When should you check B?",
+      "theory": "On the third tick, even though there is no new request. Your checker must remember that B is still waiting for its answer."
+    }
+  ]
+}

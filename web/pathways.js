@@ -98,7 +98,7 @@ function bridgeIntro(items){
 pageHandlers.connections=async()=>{
  const links=await api('bridges');
  return `<div class="narrow">${link('practice',icon('back')+' Practice','subtle')}
- <div class="panel reader"><div class="between">${group('Across the four subjects')}${icon('map',25)}</div>
+ <div class="panel reader"><div class="between">${group('Across the five subjects')}${icon('map',25)}</div>
  <h1>Connect the dots</h1><p>Borrow a familiar idea. Make a prediction. Then find the point where the analogy stops working.</p>
  ${links.some(x=>x.attempt)?'<h2>From your previous work</h2>'+links.filter(x=>x.attempt).map(x=>bridge(x)).join(''):''}
  <h2>More connections</h2>${links.filter(x=>!x.attempt).map(x=>bridge(x)).join('')}</div></div>`;

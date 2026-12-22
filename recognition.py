@@ -51,7 +51,8 @@ def draw(db,course,mix):
         history[r['card']].append(public(r))
     known={DISPLAY.get(r[0],'')[:4] for r in db.execute("""
         SELECT DISTINCT f.skill FROM facets f JOIN observations o ON o.attempt=f.attempt
-        JOIN attempts a ON a.id=f.attempt WHERE o.counted AND a.ok AND NOT a.assisted""")}
+        JOIN attempts a ON a.id=f.attempt WHERE o.counted AND a.ok AND
+        (NOT a.assisted OR a.exercise GLOB 'step-[cs][0-9]*')""")}
     known.update(r[0] for r in db.execute('SELECT topic FROM reading'))
     known.add('C101')
     if TASK_DAY.get(course.first(course.done(db)|covered(db)),8)>=5:

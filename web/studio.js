@@ -34,7 +34,7 @@ pageHandlers.practice=async id=>{
  const choices=(id,label,list)=>picker(id,label,{'':'Any',...asMap(list)},f[id]);
  const open=shelf.drafts.filter(d=>!d.closed);
  return `<div class="shell"><div class="pageHead"><div>${group('Independent training')}<h1>Practice</h1><p>Try a clean copy. Your course files stay where you left them.</p></div>
- <div class="actions">${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me','primary')}</div></div>
+ <div class="actions">${link('steps',icon('code')+' Guided steps','primary')}${link('library',icon('list')+' Lectures') }${button('surprise',icon('flash')+' Surprise me')}</div></div>
  <div class="pathStrip panel"><div>${group('Fast practice')}<strong>Choose a strategy before you write code</strong></div>
  ${link('recognition',icon('flash')+' Rapid recognition','primary')}${link('connections',icon('map')+' Connections')}</div>
  ${open.length?`<details class="panel mini"><summary>Continue a draft · ${open.length} open</summary>${open.map(d=>link('draft/'+d.id,esc(d.blind?'Blind challenge':shelf.tasks.find(t=>t.id===d.exercise)?.title||d.exercise)+' · '+esc(new Date(d.born).toLocaleString()),'item')).join('')}</details>`:''}
@@ -93,6 +93,7 @@ function timedGroup(t){
 }
 function chooseExercise(id,blind=false){
  const t=shelf.tasks.find(t=>t.id===id);
+ if(t.origin==='steps'){location.hash='steps/'+id;return}
  const drafts=shelf.drafts.filter(d=>d.exercise===id);
  show(blind?'Blind challenge':t.title,`<p>${blind?'The title and topic stay hidden until you finish.':esc(shelf.skills[t.skill])+' · '+esc(t.type)} · ~${t.minutes} min</p>
  ${t.reserved?'<p>This problem is reserved for a delayed challenge. Opening it now makes it practice. You can wait for Today to offer it blind.</p>':''}
@@ -112,6 +113,7 @@ pageHandlers.studio=async id=>{
  shelf=await api('practice');
  const task=shelf.tasks.find(t=>t.id===id);
  if(!task)throw Error('Exercise unavailable.');
+ if(task.origin==='steps')return `<section class="narrow panel reader">${group('Guided steps')}<h1>${esc(task.title)}</h1>${link('steps/'+id,'Open exercise '+icon('arrow'),'primary')}</section>`;
  const latest=task.scope&&shelf.drafts.find(d=>d.exercise===id&&(d.closed||!d.blind));
  return `<section class="narrow panel reader">${group('Independent practice')}<h1>${esc(task.title)}</h1><p>${id.startsWith('round-')?'The clock starts when you open this round. Save your code and reasoning as comments before comparing with the examiner’s notes.':'Open a fresh copy. You can always return to earlier attempts in Practice and History.'}</p><div class="actions">
  ${latest?link('draft/'+latest.id,latest.closed?'Review last pass':'Resume latest draft'):''}
@@ -184,9 +186,11 @@ pageHandlers.draft=async id=>{
  const result=await api('draft/'+id);
  if(path()!=='draft/'+id)return '';
  ex=result;beginFocus();selection=ex.outcome?.selection??null;
+ if(ex.unit)return steps.lesson();
  return renderDraft();
 };
 mounts.draft=()=>{
+ if(ex.unit)return steps.mount();
  if(ex.timer&&!ex.done)countdown(Date.parse(ex.born)+ex.timer*1000);
  if($('#code')){
   if($('#hi'))setupEditor();
@@ -247,7 +251,7 @@ function dayPlan(p){
 function preferences(){
  const f=data.plan.settings;
  return `<div class="filters">${picker('frequency','Surprises',asMap(['Off','Rare','Occasional','Often']),f.frequency)}
- ${picker('priority','Current priority',{C:'C programming',H:'Hardware',L:'Linux',A:'Algorithms',Balanced:'Balanced'},f.priority)}
+ ${picker('priority','Current priority',{C:'C programming',H:'Hardware',L:'Linux',A:'Algorithms',S:'SystemVerilog',Balanced:'Balanced'},f.priority)}
  <label>Daily minutes<input id="budget" type="number" min="5" max="480" value="${f.budget}" required></label>
  ${button('prefs','Update plan','primary')}</div>${link('history','Submission history & notes','subtle')}`;
 }
@@ -276,7 +280,10 @@ Object.assign(actionHandlers,{
   filterMenu();
  },
  shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
- blind:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id,true):toast('No matching exercises.'),
+ blind:()=>{
+  const choices=subset.filter(t=>t.origin!=='steps');
+  return choices.length?chooseExercise(choices[Math.floor(Math.random()*choices.length)].id,true):toast('Choose an independent exercise for a blind challenge.');
+ },
  guide:()=>$('#supports').scrollIntoView({block:'center'}),
  dhint:()=>drillAction('hint'),dreveal:()=>drillAction('reveal'),dsubmit:()=>drillAction('submit'),
  surprise:()=>suggest(null,true),accept:()=>startDraft(offerCache.id,false,true,offerCache.group),
@@ -315,6 +322,7 @@ function continuingDay(){
  <h1>${start?'Ready for another round?':'A good place to pause'}</h1>
  <p>${start?'Start with '+esc(start.title)+'. I’ll adjust the rest of the day as you go.':'Save a reflection or choose a fresh problem whenever you like.'}</p>
  <div class="heroRow">${link(start?.route||'debrief',start?'Start session '+icon('arrow'):'Reflect','cta')}<span>${icon('clock')} ${p.spent} min recorded</span></div></div></section>
+ ${steps.strip()}
  <div class="board"><section><div class="rowHeading"><h2>Today’s plan</h2>${link('debrief','Write a reflection','subtle')}</div>
  ${dayPlan(p)}
  <div class="panel reader"><h2>Keep exploring</h2><p>Revisit an unfinished workshop, open a lecture or choose a challenge with the subject hidden.</p>

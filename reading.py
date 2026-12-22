@@ -6,6 +6,7 @@ from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path, freeze
 from training import CATALOGUE, Problem, Conflict, stamp
 import studio
 import pathways
+import guided
 
 
 def library(course):
@@ -19,7 +20,7 @@ def library(course):
             with path.open(encoding='utf8') as f:
                 title=f.readline().strip().lstrip('# ').split(' · ',1)[-1]
             items[k]=dict(title=title,topic=t['title'],pilot=PILOTS.get(k),requires=t['requires'],
-                          reading=seen.get(k))
+                          reading=seen.get(k),**guided.links(k))
     return dict(items=items,subjects=SUBJECTS)
 
 

@@ -1,0 +1,139 @@
+// Use a real loopback server, saved drafts and the local C and SV runners.
+const {chromium}=require('playwright');
+const {spawn}=require('node:child_process');
+const {createInterface}=require('node:readline');
+const {mkdtempSync,rmSync}=require('node:fs');
+const path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const home=mkdtempSync(path.join(os.tmpdir(),'mastery-steps-browser-'));
+const script=`from server import make_server
+from training import CATALOGUE
+import json, os
+with make_server(0) as http:
+    assert str(http.course.home)==os.environ['MASTERY_HOME']
+    print(json.dumps([http.server_port,{k:t['solution'] for k,t in CATALOGUE.items()
+         if t.get('unit') in ('C101','K101','C123','S101','S103','S110','S111')}]),flush=True)
+    http.serve_forever()`;
+const child=spawn('python3',['-B','-u','-c',script],{cwd:path.resolve(__dirname,'..'),
+ env:{...process.env,MASTERY_HOME:home,MASTERY_INTERVIEW_PROVIDER:'test'},stdio:['ignore','pipe','inherit']});
+let browser,p;
+(async()=>{
+ const [port,solutions]=await new Promise((resolve,reject)=>{
+  createInterface({input:child.stdout}).once('line',line=>resolve(JSON.parse(line)));
+  child.once('exit',status=>reject(Error('Server exited · '+status)));
+ });
+ const base='http://127.0.0.1:'+port+'/';
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ p=await browser.newPage({viewport:{width:1366,height:825}});
+ p.setDefaultTimeout(8500);
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('response',r=>{if(!r.ok())errors.push(r.status()+' '+r.url())});
+ const info=async()=>await (await p.request.get(base+'api/steps')).json();
+ const wait=q=>p.waitForSelector(q);
+ const act=name=>p.locator('[data-action="'+name+'"]').first().click();
+ const current=key=>p.waitForFunction(key=>document.querySelector('.stepPips [aria-current]')?.hash==='#steps/'+key &&
+     document.querySelector('#code')?.oninput!=null,key);
+ const go=async hash=>{await p.goto(base+'#'+hash);if(hash.startsWith('steps/step-'))await current(hash.slice(6))};
+ const shot=async name=>{if(process.env.SM_SHOTS)await p.screenshot({path:path.join(process.env.SM_SHOTS,name+'.png')})};
+ const solve=async key=>{
+  await current(key);await p.fill('#code',solutions[key]);await act('stepCheck');await wait('#output .good');
+  assert.equal(await p.locator('#code').isEditable(),false);
+ };
+ const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,p.url());
+ await go('today');await wait('.courseActions .cta');await shot('steps-today');
+ await p.click('.courseActions .cta');await current('step-c101-1');await shot('steps-first');
+ const first=await p.inputValue('#code');
+ assert.match(first,/int ready = 0/);
+ await act('stepTrial');await act('stepSim');await wait('#trialResult pre');
+ assert.match(await p.innerText('#trialResult'),/Ready = 0/);
+ await act('dismiss');
+ await p.press('#code','Control+Enter');await wait('.retryHead');
+ assert.match(await p.innerText('.stepCompare'),/Ready = 3/);
+ await act('stepHint');await wait('#stepHelp .hint');await act('stepReveal');await wait('.stepSolution');
+ await act('dismiss');
+ await p.fill('#code',first+'// saved');
+ await p.click('nav a[href="#today"]');await wait('.courseHero');
+ await p.click('.courseActions .cta');await current('step-c101-1');
+ assert.equal(await p.inputValue('#code'),first+'// saved');
+ await wait('#stepHelp .hint');
+ for(let n=1;n<=6;n++){
+  await solve('step-c101-'+n);
+  if(n===1){
+   await act('stepCompare');await wait('.stepSolution');await act('dismiss');
+   await act('stepTrial');await act('stepSim');await wait('#trialResult pre');
+   assert.match(await p.innerText('#trialResult'),/Ready = 3/);await act('dismiss');
+  }
+  if(n===6){
+   assert.match(await p.innerText('#output'),/Unit complete/);
+   await act('stepTrial');
+   for(const [edit,state] of [['1','1 ready'],['2','3 ready'],['2','3 ready · 1 refused'],['-1','2 ready'],['0','0 ready']]){
+    await act('burst/'+edit);await p.locator('#readySlots').filter({hasText:state}).waitFor();
+    if(state.includes('refused'))await shot('steps-queue');
+   }
+   await act('dismiss');
+  }
+  await p.click('.nextAction .primary');
+ }
+ await current('step-k101-1');
+ await act('stepList');await wait('dialog .item');await act('dismiss');
+ await solve('step-k101-1');await shot('steps-kernel');
+ await go('steps/kernel');await wait('.kernelUnit');assert.equal(await p.locator('.kernelUnit').count(),7);
+ await go('steps/step-c123-5');await solve('step-c123-5');
+ await act('stepBlank');await wait('[data-action="stepCheck"]');
+ assert.equal(await p.inputValue('#code'),'');await act('stepHint');await wait('#stepHelp details');
+ await act('stepAgain');await p.waitForFunction(()=>document.querySelector('#code')?.value.includes('('));
+ await act('stepTools');await wait('dialog[open]');await act('dismiss');
+ await go('steps/sv');await wait('.courseUnit');
+ assert.equal(await p.locator('.courseUnit').count(),11);
+ await p.click('.courseActions .cta');await current('step-s101-1');
+ const state=await info();
+ assert.ok(state.progress['step-c123-5'].passed&&state.progress['step-c123-5'].open);
+ if(state.simulator){
+  await act('stepCheck');await wait('.wave .off');
+  assert.match(await p.innerText('.stepCompare'),/lamp=1/);await shot('steps-trace');
+  await solve('step-s101-1');await act('stepTrial');await wait('.lamp');
+  assert.match(await p.innerText('.lamp'),/lamp = 0/);
+  await act('pinSwitch/0');await wait('.lit');await shot('steps-switch');
+  await p.fill('#stepInput','1\n0\n1');await act('stepSim');await wait('#trialResult table');
+  assert.equal(await p.locator('#trialResult td').count(),6);await act('dismiss');
+  await go('steps/step-s103-1');
+  await p.fill('#code','module dut(input logic clk,d,output logic q); assign q=d; endmodule');
+  await act('stepCheck');await wait('.signalFocus');assert.match(await p.innerText('.retryHead'),/before/);
+  await solve('step-s103-1');
+  await go('steps/step-s110-6');await solve('step-s110-6');
+  await go('map/S111.6');
+  await p.frameLocator('.mapFrame').locator('a[href="/#steps/step-s111-6"]').click();
+  await solve('step-s111-6');
+  await p.reload();await wait('.nextAction');await wait('.wave');
+  await go('lecture/S111');await wait('#articleBody h1');
+  await p.click('.graded a');await current('step-s111-6');await wait('#output .good');
+ }else await wait('.stepDesk .callout');
+ await go('evolution');await wait('.domain');assert.equal(await p.locator('.domain').count(),5);
+ await go('practice');await wait('#subject');await p.selectOption('#subject','S');
+ await p.selectOption('#format','Circuit');assert.match(await p.innerText('#count'),/55 exercises/);
+ await p.click('#matches .item:first-child');await wait('.stepsPage');
+ for(const width of [390,320,768,1024]){
+  await p.setViewportSize({width,height:844});
+  for(const [hash,q] of [['today','.courseHero'],['steps/c','.courseList'],['steps/step-k101-1','#code'],['steps/step-s111-6','#code']]){
+   await go(hash);await wait(q);await fit();
+   if(width===390)await shot('phone-'+hash.split('/').at(-1));
+  }
+ }
+ if(process.env.SM_ALL_STEPS){
+  await p.setViewportSize({width:360,height:800});
+  for(const u of state.units)for(const l of u.lessons){
+   await go('steps/'+l.id);await fit();
+   assert.equal(await p.innerText('.paper h1'),l.title);
+  }
+  console.log('Opened every step at phone width');
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS guided routes, first unit, kernel and ledger, auto-save, retries, progress and mobile layouts'+(state.simulator?', switches, timing, pipeline and scoreboard':' (simulator unavailable)'));
+})().catch(async e=>{
+ console.error(e);
+ if(p)console.error(p.url(),(await p.innerText('#app').catch(()=>'')).slice(0,800));
+ process.exitCode=1;
+}).finally(async()=>{
+ if(browser)await browser.close();
+ child.kill();rmSync(home,{recursive:true,force:true});
+});

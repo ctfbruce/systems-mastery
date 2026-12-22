@@ -59,7 +59,7 @@ function dismiss(){if(dialog.open)dialog.close()}
 dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}};
 function nav(active){
  const items=[['today','home','Today'],['map','map','Skill map'],['practice','code','Practice'],['review','review','Review'],['interview','interview','Interview'],['evolution','evolution','Evolution']];
- active=({recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
+ active=({steps:"practice",recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
  const sel=items.some(([key])=>key===active)?active:'today';
  $('#navigation').innerHTML=items.map(([k,id,title])=>`<a href="#${k}" ${k===sel?'aria-current="page"':''}>${icon(id)}${title}${k==='review'&&data.due?`<b>${data.due}</b>`:''}</a>`).join('');
  document.title=items.find(([k])=>k===sel)[2]+' · Systems Mastery';
@@ -101,11 +101,13 @@ function dashboard(n){
  const action=done?link('reflect/'+d.day,(d.pace?.suggested.length?'See workshops':'See recap')+' '+icon('arrow'),'cta'):future?link('today','Back to today '+icon('arrow'),'cta'):
   link(reviewFirst?'review':tryFirst?challengeRoute(d):d.warm||passed||d.placement?.finished?'learn/'+first.id:'warm/'+n,
   (reviewFirst?'Start review':tryFirst?(d.placement.draft?'Resume challenge':'Try a challenge'):d.warm||passed||d.placement?.finished?'Continue session':'Start session')+' '+icon('arrow'),'cta');
- return `<div class="shell"><section class="hero scene${d.day}"><div class="heroCopy">
+ const guidedFirst=path()==='today'&&steps.primary();
+ return `<div class="shell">${guidedFirst?steps.hero():''}<section class="${guidedFirst?'weekLink panel':'hero scene'+d.day}"><div class="heroCopy">
  <div class="meta"><span>Week 01</span><i></i>${dayTitle(d.day)}${future?' · Preview':done?' · Complete':''}</div>
  <h1>${esc(d.title)}</h1><p>${esc(d.goal)}</p>
  <div class="heroRow">${action}<span>${icon('clock',17)} ${data.plan.budget===180?'3h target':data.plan.budget+'m target'}</span><span>${icon('list',17)} ${d.tasks.length} tasks${d.pace?' + '+d.practice.length+' labs':''}</span></div>
  </div></section>
+ ${path()==='today'&&!guidedFirst?steps.strip():''}
  ${coachBrief(d)}
  <div class="board"><section class="agenda"><div class="between"><h2>${n===data.active?"Today’s plan":'Session plan'}</h2><span class="sub">${passed} of ${d.tasks.length} passed${optional?' · '+optional+' optional':''}</span></div>
  ${d.day===data.active?dayPlan(data.plan):""}

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import coach
 import evolution
@@ -41,7 +42,8 @@ class Mastery(unittest.TestCase):
         self.course.log(db,key,'submit' if t['origin']=='week' else 'practice',
                         False,'synthetic',dict(ok=graded),0,task=t,run='study:'+key,verified=graded)
 
-    def test_automatic_practice_has_a_path_through_every_topic(self):
+    @patch('hdl_runner.available',return_value=True)
+    def test_automatic_practice_has_a_path_through_every_topic(self,_simulator):
         # Never submit a prerequisite manually or touch an optional guest.
         seen=set()
         with self.course.db() as db:
@@ -49,7 +51,7 @@ class Mastery(unittest.TestCase):
                 p=coach.profile(self.course,db,CATALOGUE)
                 choices=[x['id'] for x in p['deck'] if x['ready'] and not x['reserved']
                          and x['id'] not in seen and x['kind']!='guest' and
-                         (x['kind'] in ('code','shell') or x['origin']=='week' or x['type']=='Project')]
+                         (x['kind'] in ('code','shell','sv') or x['origin']=='week' or x['type']=='Project')]
                 if not choices:
                     break
                 for k in choices:

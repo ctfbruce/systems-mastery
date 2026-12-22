@@ -28,7 +28,7 @@ class LectureLabs(unittest.TestCase):
         for k in TOPICS:
             with self.subTest(topic=k):
                 key = reading.article(self.course, k)['intro']['build']
-                self.assertIn(CATALOGUE[key]['kind'], ('code', 'shell'))
+                self.assertIn(CATALOGUE[key]['kind'], ('code', 'shell', 'sv'))
                 self.assertFalse(CATALOGUE[key].get('transferFrom'))
                 self.assertTrue(any(s.startswith(k+'.') for s in CATALOGUE[key]['evidence']))
 

@@ -31,7 +31,7 @@ def offer(course,forced=False):
         p=coach.profile(course,db,CATALOGUE)
         groups={k:[] for k in TIMERS}
         for t in p['deck']:
-            if t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
+            if t['origin']=='steps' or t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
                 continue
             group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
                    else 'Investigation' if t['minutes']<=15 else 'Wildcard')
@@ -68,6 +68,16 @@ def begin(course,p):
                 return dict(id=resume[0])
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
+        if task['origin']=='steps':
+            # Opening a step twice must resume the same versioned copy, even
+            # when the two tabs open concurrently. A retry is always explicit.
+            if p.get('resume'):
+                previous=db.execute("SELECT id FROM drafts WHERE definition=? ORDER BY id DESC LIMIT 1",
+                                    (key,)).fetchone()
+                if previous:
+                    return dict(id=previous[0])
+            timer=None
+            p=dict(blank=p.get('blank'))
         if p.get('inline'):
             if task.get('transferFrom') or not task.get('lecture') or task['kind'] not in ('code','shell','quiz'):
                 raise Problem('This exercise has no inline editor.')
@@ -79,6 +89,8 @@ def begin(course,p):
                 raise Conflict('Another tab started this exercise. Copy your text and reload.')
         blind=bool(p.get('blind') or timer)
         kind='inline' if p.get('inline') else task['kind']
+        if task['origin']=='steps':
+            kind='scratch' if p.get('blank') else 'step'
         if task.get('transferFrom') and blind and kind!='inline':
             due=evidence.transfer_dates(db,CATALOGUE).get(task['id'])
             if due and course.clock()>=due:
@@ -88,13 +100,20 @@ def begin(course,p):
         return dict(id=cur.lastrowid)
 
 
-def load(db,num,revision=None):
+def load(db,num,revision=None,*,read_only=False):
     row=db.execute('SELECT * FROM drafts WHERE id=?',(int(num),)).fetchone()
     if not row:
         raise Problem('Practice copy not found.')
-    if revision is not None and (row['revision']!=revision or row['closed']):
+    if revision is not None and (row['revision']!=revision or (row['closed'] and not read_only)):
         raise Conflict('This copy changed. Save a local draft before reloading.')
     return row,evidence.definition(db,row['definition'])
+
+
+def guided_copy(t,d):
+    # Kernel models teach an analogy. They cannot certify kernel engineering.
+    if t['origin']=='steps' and d['kind']=='scratch' and t['unit'][0]!='K':
+        return False
+    return bool(t.get('guided') or t['id'].startswith('bench-c'))
 
 
 def view(course,num):
@@ -107,7 +126,21 @@ def view(course,num):
             obj['lecture']=t['skill'][:4]
             if d['closed'] and t['scope']=='P' and t['notebook'] in CATALOGUE:
                 obj['fullTask']=CATALOGUE[t['notebook']]['prompt']
-        obj['guided']=bool(t.get('guided') or t['id'].startswith('bench-c'))
+        obj['guided']=guided_copy(t,d)
+        if t['origin']=='steps':
+            obj.update({k:t[k] for k in ('unit','stepTopic','project','inputs','outputs','seq','hold') if k in t})
+            obj['scratch']=d['kind']=='scratch'
+            obj['attempted']=bool(db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone())
+            if 'files' in obj:
+                obj['files'].pop('main',None)
+            if not obj['scratch'] or d['hints'] or d['closed']:
+                obj['starter']=t['starter']
+            if not obj['scratch'] and d['source']==t['starter']:
+                # Long projects can have a complete driver above a one-line edit.
+                lines=zip(t['starter'].splitlines(), t['solution'].splitlines())
+                obj['editLine']=next((i for i,(x,y) in enumerate(lines,1) if x!=y),1)
+            if t['kind']=='sv':
+                obj['sample']='\n'.join(' '.join(map(str,row[:len(t['inputs'])])) for row in t['rows'][:5])
         if t.get('privateChecks') or t.get('transferFrom'):
             obj.pop('harness',None)
         if d['blind'] and not d['closed']:
@@ -139,7 +172,9 @@ def update(course,p):
         raise Conflict('Reload the current copy.')
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
-        d,t=load(db,num,p['revision'])
+        d,t=load(db,num,p['revision'],read_only=op=='run')
+        if d['closed'] and t['origin']!='steps':
+            raise Conflict('This copy is closed. Start a fresh copy to run it.')
         if op=='save':
             text=p['source']
             if not isinstance(text,str) or len(text.encode())>MAX_SOURCE or '\0' in text:
@@ -188,7 +223,7 @@ def update(course,p):
         if result.get('unavailable'):
             raise Problem(result['error'])
     closed=op=='submit' and (result['ok'] or result.get('unverified'))
-    guided=bool(t.get('guided') or t['id'].startswith('bench-c'))
+    guided=guided_copy(t,d)
     assisted=bool(d['hints'] or d['revealed'] or guided)
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')

@@ -203,7 +203,9 @@ def profile(course,db,catalogue):
                    r['version']==catalogue[k]['version'] for r in recent[k])
     weak=pending_repairs(db,rows)
     from isolation import guest_ready
+    from hdl_runner import available as simulator_ready
     vm_ready=guest_ready()
+    sv_ready=simulator_ready()
     done=course.done(db)|pathways.covered(db)
     active=course.first(done)
     attempts_today=[r for r in rows if r['day']==str(now)]
@@ -238,6 +240,8 @@ def profile(course,db,catalogue):
                         r['version']==t['version'] for r in past)
         new=not any(r['version']==t['version'] for r in past)
         allowed=all(unlocked(q) for q in t['requires']) and (t['kind']!='guest' or vm_ready)
+        if t['kind']=='sv' and not sv_ready:
+            allowed=False
         reserved=k in resuming or bool(t.get('transferFrom') and not past and k not in opened)
         cold=reserved and k in delayed and now>=delayed[k]
         requested=t['kind']=='code' and bool(weak.intersection(t['evidence']))
@@ -305,7 +309,9 @@ def programme(course,db,catalogue,session):
     reserve=min(remaining,15 if remaining>=90 else 5 if remaining>=30 else 0)
     remaining-=reserve
     today=str(course.clock())
-    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin']!='card']
+    # Guided steps have their own ordered resume point. Randomly selecting
+    # one here can put a first-time learner in the middle of a project.
+    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin'] not in ('card','steps')]
     # Hold back the changed contract, including its title, until its first
     # scheduled blind attempt. The full Practice catalogue remains browsable.
     cold=[t for t in p['deck'] if t['resume']]

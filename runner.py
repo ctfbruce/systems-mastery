@@ -60,6 +60,9 @@ def reduced(name,case):
 
 def assess(task,source,stdin=None):
     kind=task['kind']
+    if kind=='sv':
+        import hdl_runner
+        return hdl_runner.assess(task,source,stdin)
     if kind=='response':
         from skill_checks import tokens
         literal=task.get('literal',False)

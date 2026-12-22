@@ -412,5 +412,86 @@
     "question": "A, B and C enter in that order. B and C finish while A waits for a load. If two instructions can retire per clock, which may retire now? Which may retire together once A finishes successfully?",
     "answer": "None yet. Once all three are complete and there are no faults, A and B may retire together. C waits for the next clock. Letting B finish early still helped because its result could feed younger work.",
     "limit": "A queue consumer can usually trust a published entry. A processor can still have to discard completed work after a fault or a wrong branch. Completion alone never gives an instruction permission to make an irreversible change."
+  },
+  {
+    "from": "H101.3",
+    "to": "S101",
+    "title": "Where does the second bit go?",
+    "link": "Counting three buttons gives four possible answers. Two wires can carry the count if one represents twos and the other represents ones.",
+    "question": "When all three buttons are pressed, which two wires light up? Which stays lit when you release just one?",
+    "answer": "Both light up for three. Only the carry stays high for two.",
+    "limit": "A carry is a value on a wire. Storing it for the next tick requires state."
+  },
+  {
+    "from": "C104.5",
+    "to": "S102",
+    "title": "Can a mask become a wire?",
+    "link": "A three-bit priority sits above a five-bit channel. In C you can shift right five places. In a circuit you can connect the top three wires directly.",
+    "question": "Which bits of a byte carry the priority? What is the priority of 0xa3?",
+    "answer": "Bits 7 down to 5 are 101, which means five.",
+    "limit": "A fixed slice chooses wires. Choosing the slice at run time can require extra selection logic."
+  },
+  {
+    "from": "H101.5",
+    "to": "S103",
+    "title": "Swap a pair without a spare register",
+    "link": "Two registers can sample each other at the same edge. A pair of nonblocking assignments models this in a clocked block.",
+    "question": "Register A starts at nine and B starts at four. Predict both after one swap and again after two.",
+    "answer": "The first edge leaves A at four and B at nine. The second restores nine and four.",
+    "limit": "In ordinary C the second assignment sees the first write. Keep a copy of the old value there."
+  },
+  {
+    "from": "S104.2",
+    "to": "C116",
+    "title": "When has a byte left your hands?",
+    "link": "A sender advances only after the receiver accepts data. A short write also tells the caller which part it may retire.",
+    "question": "A six-byte write reports two bytes accepted. The next try reports temporary unavailability. Where does the next try start?",
+    "answer": "At byte offset two, with four bytes left. Waiting for a receiver never consumes another byte.",
+    "limit": "A positive return can report several bytes. A single ready/valid handshake can describe one transfer at an edge."
+  },
+  {
+    "from": "C114.3",
+    "to": "S108",
+    "title": "Could the last slot stay busy?",
+    "link": "An empty queue and a full queue can have identical read and write positions. Add a count to tell them apart.",
+    "question": "A full two-slot queue contains A then B. If the same edge removes A and admits C, which item comes out next?",
+    "answer": "B comes out next. C occupies the space just released by A.",
+    "limit": "The circuit must explicitly allow a simultaneous removal and insertion while full. Some queues spend a cycle waiting."
+  },
+  {
+    "from": "S108.6",
+    "to": "C118",
+    "title": "Who can see the published item?",
+    "link": "A reader needs to know exactly when a slot holds valid data. A FIFO grants access at the transfer edge. Two CPU threads must coordinate publication too.",
+    "question": "A writer announces the new tail, then stores the data. What might the reader copy?",
+    "answer": "The previous contents of that slot. Store the payload before publishing the tail with release ordering and pair that publication with an acquire read.",
+    "limit": "The simple FIFO has a common clock. Threads require an explicit synchronisation relationship."
+  },
+  {
+    "from": "H103.1",
+    "to": "S109",
+    "title": "Give a decoder actual wires",
+    "link": "A shift and mask in a C instruction decoder become a constant bit slice in a hardware decoder.",
+    "question": "The top four bits of a 16-bit instruction name its operation. Which slice of 0x3a09 is that and what is its value?",
+    "answer": "Bits 15 through 12 hold the value three. Changing any of the lower twelve bits leaves it unchanged.",
+    "limit": "The numeric field alone cannot tell you when the result is ready to write back."
+  },
+  {
+    "from": "S110.3",
+    "to": "H106",
+    "title": "Did the new value arrive in time?",
+    "link": "A younger instruction can take a pending result directly when the producer has already computed it.",
+    "question": "The register file holds four, the newest pending write is seven, and the consumer adds two. Which value should retire?",
+    "answer": "Nine. Reading the older copy would produce six.",
+    "limit": "An unfinished load has no value to forward. A dependency can still force a stall."
+  },
+  {
+    "from": "C112.3",
+    "to": "S111",
+    "title": "Can you test the testbench?",
+    "link": "A reference function makes an independent prediction. A deliberately broken device lets you check that the comparison can fail.",
+    "question": "A saturating two-bit counter starts at three. What would distinguish it from a wrapping one on an increment?",
+    "answer": "The correct result stays three. The wrapping device produces zero. Check that the monitor flags exactly that discrepancy.",
+    "limit": "A record that the input occurred says nothing about whether the output matched."
   }
 ]

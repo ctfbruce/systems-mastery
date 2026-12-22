@@ -19,7 +19,7 @@ CARDS = json.loads((ROOT / 'content/recall-skills.json').read_text())
 PILOTS = {'A119': 'steps', 'L106': 'handles', 'H116': 'lines'}
 LEVELS = ('Foundation', 'Intermediate', 'Advanced')
 MODES = {'code': 'gcc', 'quiz': 'choice', 'response': 'tokens', 'shell': 'shell', 'journal': 'reflection',
-         'experiment': 'method', 'guest': 'vm'}
+         'experiment': 'method', 'guest': 'vm', 'sv': 'iverilog'}
 REPAIRS = {'first-diagnostic','broken-tally','retire-the-constant','lab-1-clock',
            'lab-5-streak','lab-6-log'}
 TRACES = {'whole-parties','copy-or-change','early-divergence','field-trace','count-the-rows',
@@ -103,6 +103,13 @@ def validate(entries):
             check(t.get('generator') in (None,'steps','bounds','adder','upper','stride'), 'unknown generator')
         if t['kind']=='experiment':
             check(t.get('rubric'), 'missing rubric')
+        if t['kind']=='sv':
+            from hdl_runner import validate as validate_ports
+            check(t.get('solution') and t.get('starter'), 'missing design')
+            validate_ports(t['inputs'], t['outputs'], t.get('seq',False), t['rows'])
+        if t['origin']=='steps':
+            check(t['stepTopic'] in TOPICS and t['theory'] and t['explain'] and
+                  len(t['hints'])>=2 and t['solution']!=t['starter'], 'incomplete guided step')
     walk(graph)
 
 
@@ -117,7 +124,7 @@ def build(exercises, days, cards):
                verification=MODES[obj['kind']], environment=MODES[obj['kind']],
                hints=[], theory='', explain='', examples=[], type=obj['kind'], **{})
         t.update(obj, origin=source)
-        if 'files' in t:
+        if 'main' in t.get('files',{}):
             t['starter']=t['files']['main']
         items[k]=t
 
@@ -248,6 +255,9 @@ def build(exercises, days, cards):
     from skill_checks import tasks as skill_tasks
     for t in skill_tasks():
         add(t,'skill')
+    from guided import tasks as step_tasks
+    for t in step_tasks():
+        add(t,'steps')
     for t in entries(exercises):
         add(t,'diagnostic')
     from week.returns import RETURNS

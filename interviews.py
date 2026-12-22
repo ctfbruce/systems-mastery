@@ -12,7 +12,7 @@ import evidence
 import followups
 import providers
 import runner
-from catalogue import SKILLS, TOPICS, DIMENSIONS
+from catalogue import SKILLS, TOPICS, DIMENSIONS, SUBJECTS
 from training import CATALOGUE, Problem, Conflict, stamp, MAX_SOURCE
 
 LEVELS={
@@ -33,9 +33,13 @@ CROSS={
  'A119.1':('Count ordered routes with jumps of one or three. Justify the empty route.',
            'Packets have length one or three. Derive the number of ways to fill an exact byte budget.'),
  'A106.1':('Derive a half-open boundary search. What changes when ties must be placed to the right?',
-           'A sorted event log contains equal timestamps. How do you locate the first event after a cutoff?')
+           'A sorted event log contains equal timestamps. How do you locate the first event after a cutoff?'),
+ 'S104.2':('A producer holds valid high across three rising edges. Ready is low, high, high. How many transfers occur and when?',
+           'A receiver holds ready high for three rising edges. Valid is high, low, high. Which edges accept data?')
 }
 SCOPE_NOTES={
+ CROSS['S104.2'][0]:'Sample both signals on each rising edge. Each accepted item occupies one transfer. Consecutive items may have identical values.',
+ CROSS['S104.2'][1]:'Assume one clock, a single lane and no reset during these three rising edges. A stalled sender must keep its offer stable.',
  CROSS['C101.5'][0]:'Assume a nonnegative whole number of items, including zero. Each row holds eight items. A partially filled row still counts. Explain why your rule works for zero.',
  CROSS['C101.5'][1]:'Use a nonnegative byte length and a positive page size in the same units. Count a partially used page. The calculation must also work near the integer limit.',
  CROSS['A119.1'][0]:'Start at zero and finish exactly at a nonnegative target. Each jump is one or three. Different orders are distinct. Explain the case where the target is zero.',
@@ -126,7 +130,7 @@ def agenda(skills,level,minutes,scripted=False):
     scope.extend(other)
     # Interleave lanes instead of consuming one subject to exhaustion.
     lanes=[]
-    for lane in 'CLHA':
+    for lane in SUBJECTS:
         group=sorted(k for k in skills if k.startswith(lane) and k not in scope)
         rng.shuffle(group)
         lanes.append(group)

@@ -5,7 +5,7 @@ import json
 import sys
 import coach, studio, evolution, reading, interviews
 import traceback
-import recognition, pathways
+import recognition, pathways, guided
 from urllib.parse import urlsplit
 from training import Course, ROOT, Problem, Conflict
 
@@ -26,7 +26,8 @@ FILES = {
 }
 
 
-for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css'):
+for name in ('studio.js','evolution.js','reader.js','traces.js','interview.js','extensions.css','pathways.js','pathways.css',
+             'steps.js','steps.css'):
     FILES['/'+name]=('web/'+name,'text/css' if name.endswith('.css') else 'text/javascript')
 
 
@@ -102,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.out(200,pathways.connections(db))
             if route=='/api/practice':
                 return self.out(200,studio.menu(store))
+            if route=='/api/steps':
+                return self.out(200,guided.outline(store))
             if route.startswith('/api/draft/'):
                 return self.out(200,studio.view(store,route.split('/')[-1]))
             if route=='/api/reflections':
