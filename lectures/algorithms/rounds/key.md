@@ -143,7 +143,7 @@ At the maximum sizes a rectangular table has `21×501×2=21,042` cells. At 16 by
 
 **Cases.** No sources, all empty sources, one source with timestamp 0 and maximum uint64_t, equal timestamps from 512 sources. Let source zero emit (2,A),(2,B),(4,C), source one (2,D),(3,E), source two empty. Expect A,B,D,E,C. Test early END, ERROR on initialisation and midway, sink failure on the second record, and a local descent 5,4. Check callback counts and no subsequent calls to exhausted sources.
 
-**Reference.** Read one record per source. Keep one head per nonempty source in a binary min-heap keyed by timestamp then source ID, never by payload. Bottom-up initialisation is linear. A hidden reading cannot precede its own source head. Thus the smallest current head can safely be emitted. Only one record per source is eligible, preserving local order. Reading a whole source before consulting other heads would wrongly put C before D above.
+**Reference.** Read one record per source in increasing source ID order, stopping immediately on the first error. Keep one head per nonempty source in a binary min-heap keyed by timestamp then source ID, never by payload. Bottom-up initialisation is linear. A hidden reading cannot precede its own source head. Thus the smallest current head can safely be emitted. Only one record per source is eligible, preserving local order. Reading a whole source before consulting other heads would wrongly put C before D above.
 
 ```text
 while heap nonempty
