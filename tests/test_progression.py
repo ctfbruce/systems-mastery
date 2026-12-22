@@ -8,7 +8,7 @@ import guided
 import progression as path
 import reading
 import studio
-from catalogue import SKILLS, TOPICS
+from catalogue import SKILLS, TOPICS, entry
 from lesson_theory import THEORY
 from training import CATALOGUE, Course, Problem
 
@@ -22,8 +22,8 @@ class CourseRecommendations(unittest.TestCase):
         self.cpu = offline.start()
         self.addCleanup(offline.stop)
 
-    def solve(self, key):
-        copy = studio.begin(self.course, dict(id=key))['id']
+    def solve(self, key, **options):
+        copy = studio.begin(self.course, dict(id=key, **options))['id']
         saved = studio.update(self.course, dict(draft=copy, op='save', revision=0, source=CATALOGUE[key]['solution']))
         result = studio.update(self.course, dict(draft=copy, op='submit', revision=saved['revision']))
         self.assertTrue(result['done'])
@@ -55,34 +55,75 @@ class CourseRecommendations(unittest.TestCase):
         self.assertEqual(path.checks()['L101'], 'two-words')
         self.assertEqual(self.course.programme()['path']['next']['skill'], 'C101.1')
         self.cpu.assert_not_called()
-        for k in path.CORE:
-            task = CATALOGUE[path.lesson_ids()[k][-1] if k in path.units() else path.checks()[k]]
-            self.assertFalse(task.get('transferFrom'))
-            self.assertIn(task['kind'], ('code', 'sv', 'shell'))
+        for key in path.lesson_numbers():
+            task = CATALOGUE[path.paired_id(key) or key]
+            self.assertFalse(task.get('transferFrom'), key)
+            self.assertIn(task['kind'], ('code', 'sv', 'shell'), key)
         self.assertEqual(self.course.state()['attempts'], 0)
 
-    def test_every_recommendation_matches_the_exact_skill_and_editor(self):
-        self.assertEqual(list(path.lesson_numbers().values()), list(range(1, 353)))
-        self.assertEqual(set(THEORY), set(path.CORE) - set(path.units()))
-        checks = set()
-        for k in path.CORE:
-            progress = {}
-            for key in path.lesson_ids()[k]:
-                task = CATALOGUE[key if k in path.units() else path.checks()[k]]
-                entry = path._entry(k, progress)
-                self.assertIn(entry['skill'], SKILLS)
-                self.assertEqual(entry['skill'], task['skill'])
-                self.assertEqual(entry['lesson'], task['title'])
-                self.assertFalse({'source', 'hints', 'cases', 'solution', 'rows'} & entry.keys())
-                if k in path.units():
-                    self.assertTrue(task['theory'] and task['prompt'])
-                    self.assertEqual(entry['route'], 'steps/'+key)
-                else:
-                    self.assertTrue(THEORY[k] and task['prompt'])
-                    self.assertEqual(entry['route'], 'lesson/'+k)
-                    checks.add(task['id'])
-                progress[key] = dict(passed=True)
-        self.assertEqual(len(checks), 94)
+    def test_every_step_and_lab_is_numbered_once_after_its_prerequisites(self):
+        paired = set(path.CORE) - set(path.units())
+        self.assertEqual(set(THEORY), paired)
+        self.assertEqual(len(paired), 94)
+        expected = paired | {key for key, t in CATALOGUE.items() if t['origin'] in ('steps', 'build', 'lab')}
+        lessons = [key for topic in path.CORE for key in path.lesson_ids()[topic]]
+        self.assertCountEqual(lessons, expected)
+        self.assertEqual(list(path.lesson_numbers().items()), list(zip(lessons, range(1, len(lessons)+1))))
+        seen = set()
+        for topic in path.CORE:
+            ids = path.lesson_ids()[topic]
+            if topic in paired:
+                book = reading.article(self.course, topic)
+                self.assertEqual(book['lessonTheory'], THEORY[topic])
+                self.assertEqual(book['pairedCheck'], path.paired_id(topic))
+                self.assertEqual([(r['id'], r['exercise']) for r in book['activities']],
+                                 [(key, path.paired_id(key)) for key in ids])
+                self.assertFalse(any(row['passed'] for row in book['activities']))
+            for key in ids:
+                task = CATALOGUE[path.paired_id(key) or key]
+                self.assertTrue(set(task['requires']) <= seen, (key, task['requires']))
+                if task.get('bridge'):
+                    self.assertEqual(task['unit'], topic)
+                    self.assertTrue(task['theory'], key)
+                    self.assertNotEqual('before' in task, 'after' in task)
+                    if 'before' in task:
+                        self.assertLess(ids.index(key), ids.index(task['before']))
+                    else:
+                        self.assertGreater(ids.index(key), ids.index(task['after']))
+                seen.update((key, task['id']))
+            seen.add(topic)
+
+    @patch('runner.assess', side_effect=lambda *args: dict(ok=True, results=[]))
+    def test_every_recommendation_matches_the_exact_skill_and_editor(self, assess):
+        # Drive real drafts and counted observations, stubbing only compilation and grading.
+        with self.course.db() as db:
+            for count, topic in enumerate(path.CORE):
+                for key in path.lesson_ids()[topic]:
+                    with self.subTest(topic=topic, lesson=key):
+                        plan = path.summary(db, set())
+                        self.assertEqual(plan['count'], count)
+                        focus = plan['next']
+                        self.assertEqual(focus['id'], topic)
+                        self.assertEqual(focus['number'], count+1)
+                        paired = topic not in path.units()
+                        task = CATALOGUE[path.paired_id(key) if paired else key]
+                        self.assertIn(focus['skill'], SKILLS)
+                        self.assertEqual(focus['skill'], task['skill'])
+                        self.assertEqual(focus['lesson'], task['title'])
+                        self.assertFalse({'source', 'hints', 'cases', 'solution', 'rows'} & focus.keys())
+                        self.assertTrue(task['prompt'])
+                        if paired:
+                            self.assertEqual(path.paired_unit(key), topic)
+                            self.assertEqual(focus['route'], 'lesson/'+key)
+                            self.solve(task['id'], lesson=key)
+                        else:
+                            self.assertTrue(task['theory'])
+                            self.assertEqual(focus['route'], 'steps/'+key)
+                            self.solve(key, resume=True)
+        self.assertEqual(assess.call_count, len(path.lesson_numbers()))
+        final = self.course.programme()['path']
+        self.assertEqual(final['count'], len(path.CORE))
+        self.assertIsNone(final['next'])
 
     def test_lesson_resumes_only_its_matching_visible_draft(self):
         topic = 'L101'
@@ -124,6 +165,8 @@ class CourseRecommendations(unittest.TestCase):
         self.solve('step-k101-5')
         check('C102', 2, CATALOGUE['step-c102-1']['skill'], 'steps/step-c102-1')
         self.solve('step-c102-6')
+        check('C102', 2, 'C102.5', 'steps/bridge-c102-marks')
+        self.solve('bridge-c102-marks')
         check('C102', 2, 'C102.3', 'steps/build-c102')
         self.solve('build-c102')
         self.solve('step-k102-5')
@@ -158,18 +201,70 @@ class CourseRecommendations(unittest.TestCase):
             self.assertEqual(path.summary(db, {'P040'})['next'], expected)
         self.cpu.assert_not_called()
 
-    def test_every_primary_project_or_check_can_advance_the_recommendation(self):
-        # Exercise draft closure even on machines without a simulator.
-        with patch('runner.assess', return_value=dict(ok=True, results=[])):
-            for k in path.units():
-                self.solve(path.lesson_ids()[k][-1])
+    def test_saved_steps_survive_starter_changes_but_an_old_build_needs_reassessment(self):
+        # Recreate the previous visible templates without relying on Git history.
+        keys = {'step-c101-2', 'step-s108-3'}
+        earlier = {t['id']: entry(t, 'steps') for t in guided.tasks() if t['id'] in keys}
+        self.assertEqual(set(earlier), keys)
+        for key, task in earlier.items():
+            self.assertNotEqual(task['starter'], CATALOGUE[key]['starter'])
+            with patch.dict(CATALOGUE, {key: task}):
+                copy = studio.begin(self.course, dict(id=key))
+            self.assertEqual(studio.begin(self.course, dict(id=key, resume=True)), copy)
+            self.assertEqual(studio.view(self.course, copy['id'])['source'], task['starter'])
+
+        key = 'build-c101'
+        old = dict(CATALOGUE[key], version=CATALOGUE[key]['version']-1)
+        with patch.dict(CATALOGUE, {key: old}), patch('runner.assess', return_value=dict(ok=True)):
+            self.solve(key)
+        self.assertNotIn(key, guided.outline(self.course)['progress'])
+        self.assertEqual(self.course.programme()['path']['count'], 0)
+        self.assertEqual(self.course.state()['attempts'], 1)
+
+    def test_paired_progress_uses_only_verified_submissions_of_current_checks(self):
+        topic = 'A115'
+        key = path.paired_id(topic)
+        current = CATALOGUE[key]
         with self.course.db() as db:
-            for k in path.CORE:
-                if k in path.units():
-                    continue
-                key = path.checks()[k]
-                self.course.log(db, key, 'practice', False, 'synthetic', dict(ok=True), 0,
-                                task=CATALOGUE[key], run='path:'+key)
+            def record(run, *, task=current, mode='practice', verified=True, ok=True):
+                self.course.log(db, key, mode, False, 'synthetic', dict(ok=ok), 0,
+                                task=task, run=run, verified=verified)
+            record('stale', task=dict(current, version=current['version']-1))
+            record('check', mode='trial')
+            record('unverified', verified=False)
+            record('failed', ok=False)
+            self.assertNotIn(topic, path.lab_progress(db))
+            record('current')
+            passed = path.lab_progress(db)
+            self.assertEqual(set(passed), {topic})
+            self.assertNotIn(topic, path._complete(passed))
+            self.assertEqual(path._entry(topic, passed)['route'], 'lesson/bridge-a115-capacity')
+        rows = reading.article(self.course, topic)['activities']
+        self.assertEqual([r['id'] for r in rows if r['passed']], [topic])
+
+    def test_existing_build_resumes_at_new_integration_lab(self):
+        with patch('runner.assess', side_effect=lambda *args: dict(ok=True, results=[])):
+            self.solve('build-s111')
+            with self.course.db() as db:
+                passed = guided.progress(db)
+                self.assertNotIn('S111', path._complete(passed))
+                self.assertEqual(path._entry('S111', passed)['route'], 'steps/bridge-s111-testbench')
+            self.solve('bridge-s111-testbench')
+        self.assertEqual(self.course.programme()['path']['count'], 1)
+
+    def test_only_required_checkpoints_and_followups_are_needed_for_coverage(self):
+        # Experienced learners can go straight to a build or paired exercise.
+        with patch('runner.assess', side_effect=lambda *args: dict(ok=True, results=[])):
+            for topic in path.CORE:
+                if topic in path.units():
+                    lessons = path.units()[topic]['lessons']
+                    anchor = next(l['id'] for l in lessons if l['stage']=='Build' or
+                                  (topic.startswith('K') and l['project']))
+                else:
+                    anchor = topic
+                ids = path.lesson_ids()[topic]
+                for key in ids[ids.index(anchor):]:
+                    self.solve(path.paired_id(key) or key)
         plan = self.course.programme()['path']
         self.assertEqual(plan['count'], len(path.CORE))
         self.assertIsNone(plan['next'])

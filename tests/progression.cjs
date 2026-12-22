@@ -7,17 +7,23 @@ const path=require('node:path'),os=require('node:os'),assert=require('node:asser
 const home=mkdtempSync(path.join(os.tmpdir(),'mastery-map-'));
 const script=`from server import make_server
 from training import CATALOGUE
+from progression import lesson_ids, paired_id
 import json, os
 with make_server(0) as http:
     assert str(http.course.home)==os.environ['MASTERY_HOME']
-    print(json.dumps([http.server_port,{k:t['solution'] for k,t in CATALOGUE.items()
-         if k in ('step-c101-1','step-c101-6','build-c101','step-k101-5','step-c102-6','build-c102','step-k102-5','two-words')}]),flush=True)
+    steps = ['step-c101-1', 'step-c101-6', 'build-c101', 'step-k101-5',
+             'step-c102-6', 'bridge-c102-marks', 'build-c102', 'step-k102-5']
+    solutions = {key:CATALOGUE[key]['solution'] for key in steps}
+    for topic in ('L101', 'A115'):
+        for key in lesson_ids()[topic]:
+            solutions[key] = CATALOGUE[paired_id(key)]['solution']
+    print(json.dumps([http.server_port,steps,solutions]),flush=True)
     http.serve_forever()`;
 const child=spawn('python3',['-B','-u','-c',script],{cwd:path.resolve(__dirname,'..'),
  env:{...process.env,MASTERY_HOME:home,MASTERY_INTERVIEW_PROVIDER:'test'},stdio:['ignore','pipe','inherit']});
 let browser,p;
 (async()=>{
- const [port,solutions]=await new Promise((resolve,reject)=>{
+ const [port,steps,solutions]=await new Promise((resolve,reject)=>{
   createInterface({input:child.stdout}).once('line',line=>resolve(JSON.parse(line)));
   child.once('exit',status=>reject(Error('Server exited · '+status)));
  });
@@ -78,8 +84,8 @@ let browser,p;
  assert.equal((await api('state')).attempts,0);
  await go('path');await p.waitForURL('**/#map');await checkMap('C101.1','steps/step-c101-1');
  await frame.locator('.hub a.primary').click();await hasLesson();
- for(const key of ['step-c101-1','step-c101-6','build-c101','step-k101-5','step-c102-6','build-c102','step-k102-5']){
-  if(key!=='step-c101-1')await go('steps/'+key);
+ for(const key of steps){
+  if(!p.url().endsWith('#steps/'+key))await go('steps/'+key);
   await p.waitForFunction(k=>document.querySelector('.stepPips [aria-current]')?.hash==='#steps/'+k&&!!document.querySelector('#code')?.oninput,key);
   await p.fill('#code',solutions[key]);await p.click('[data-action="stepCheck"]');await wait('#output .good');
   if(key==='step-c101-1'){
@@ -105,6 +111,15 @@ let browser,p;
    await frame.locator('#modal .open a.nextLesson[href="/#steps/step-k101-1"]').click();
    await hasLesson();
   }
+  if(key==='step-c102-6'){
+   assert.equal(await href('.nextAction .primary'),'#steps/bridge-c102-marks');
+   await p.click('.stepTrail a[href="#map"]');await checkMap('C102.5','steps/bridge-c102-marks');
+   await frame.locator('.hub a.primary').click();await hasLesson();
+  }
+  if(key==='bridge-c102-marks'){
+   assert.equal(await href('.nextAction .primary'),'#steps/build-c102');
+   await p.reload();await p.click('.nextAction .primary[href="#steps/build-c102"]');
+  }
  }
  assert.equal(await href('.nextAction .primary'),'#lesson/L101');
  await p.reload();await wait('.nextAction .primary[href="#lesson/L101"]');
@@ -116,11 +131,30 @@ let browser,p;
  await p.click('.courseActions a[href="#map"]');await checkMap('L101.3','lesson/L101');
  await frame.locator('.hub a.primary').click();await hasLesson();
  assert.equal(await p.inputValue('#code'),'# edit before leaving');
- await p.fill('#code',solutions['two-words']);await p.click('[data-action="submit"]');
+ await p.fill('#code',solutions.L101);await p.click('[data-action="submit"]');
  await p.click('#output a[href="#map"]');await checkMap('H102.5','lesson/H102');
  await go('lesson/L101');await wait('#output [data-action="retryLesson"]');
  await p.click('[data-action="retryLesson"]');await wait('[data-action="submit"]');await hasLesson();
- assert.notEqual(await p.inputValue('#code'),solutions['two-words']);
+ assert.notEqual(await p.inputValue('#code'),solutions.L101);
+ // A skipped-ahead chapter has two preparatory labs, a primary check and an integration lab.
+ const sequence=(await api('lecture/A115')).activities.map(a=>a.id);
+ assert.deepEqual(sequence,['bridge-a115-fares','bridge-a115-rebates','A115','bridge-a115-capacity']);
+ const coverage=(await api('plan')).path.count;
+ await go('lesson/'+sequence[0]);
+ for(const [i,key] of sequence.entries()){
+  const current='.labSequence [aria-current="step"][href="#lesson/'+key+'"]';
+  await wait(current);await hasLesson();
+  assert.deepEqual(await p.locator('.labSequence a').evaluateAll(links=>links.map(a=>a.hash)),
+                   sequence.map(k=>'#lesson/'+k));
+  await p.fill('#code',solutions[key]);await p.click('[data-action="submit"]');
+  const next='#output a.primary[href="#lesson/'+(sequence[i+1]||'H102')+'"]';
+  await wait(next);
+  const plan=(await api('plan')).path;
+  assert.equal(plan.count,coverage+Number(i===sequence.length-1));
+  assert.equal(plan.next.id,'H102');
+  if(key==='A115'){await p.reload();await wait(current);await wait(next)}
+  if(sequence[i+1])await p.click(next);
+ }
  await p.setViewportSize({width:360,height:820});
  await go('map');await checkMap('H102.5','lesson/H102');await shot('mobile');
  await frame.locator('.hub .nextName .nextStar').waitFor();
@@ -131,14 +165,22 @@ let browser,p;
  if(process.env.SM_ALL_LESSONS){
   const topics=Object.keys((await api('library')).items).filter(id=>/^[AHL]/.test(id));
   assert.equal(topics.length,94);
+  let checked=0;
   for(const id of topics){
-   await go('lesson/'+id);
-   await wait('.studybar a[href="#lecture/'+id+'"]');await hasLesson();
-   assert.ok((await p.innerText('#lessonTheory')).length>75,id);
-   await p.click('.lessonChapter>summary');await wait('.lessonChapter .chapter h1');
-   await fit();
+   const {activities}=await api('lecture/'+id);
+   assert.ok(activities.some(a=>a.id===id));
+   for(const activity of activities){
+    await go('lesson/'+activity.id);
+    await wait('.studybar a[href="#lecture/'+id+'"]');
+    if(activities.length>1)await wait('.labSequence [aria-current="step"][href="#lesson/'+activity.id+'"]');
+    await hasLesson();
+    assert.equal(await p.innerText('#lessonTheory h1'),activity.title);
+    assert.ok((await p.innerText('#lessonTheory')).length>75,activity.id);
+    await p.click('.lessonChapter>summary');await wait('.lessonChapter .chapter h1');
+    await fit();checked++;
+   }
   }
-  console.log('PASS all 94 paired chapter lessons with expanded theory at phone width');
+  console.log('PASS',checked,'paired lessons across all 94 chapters with expanded theory at phone width');
  }
  assert.deepEqual(errors,[]);
  console.log('PASS skill map recommendation, bookmarks, self-ratings, graded progress, guided to shell handoff and drafts, desktop and mobile');
