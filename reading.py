@@ -124,8 +124,8 @@ def validate():
         for href in re.findall(r'\]\(([^ )]+)',raw):
             if href.startswith('#steps/'):
                 target=href.removeprefix('#steps/')
-                if CATALOGUE.get(target,{}).get('origin')!='steps':
-                    problems.append(f'{k} · unknown guided step {href}')
+                if CATALOGUE.get(target,{}).get('origin') not in ('steps','build'):
+                    problems.append(f'{k} · unknown lesson {href}')
             if href.startswith(('https://','http://','#')):
                 continue
             target=(path.parent/href.split('#')[0]).resolve()

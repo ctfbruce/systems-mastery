@@ -37,6 +37,13 @@ let browser,page;
   await page.setViewportSize({width:360,height:810});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  };
+ for(const [topic,key] of [['S107','build-s107'],['S111','build-s111'],['C123','bridge-c123-stream']]){
+  const selector='#articleBody a[href="#steps/'+key+'"]';
+  await go('lecture/'+topic,selector);
+  await page.click(selector);
+  await wait('.stepsPage [data-action=stepCheck]');
+  assert.equal(new URL(page.url()).hash,'#steps/'+key);
+ }
  await go('lesson/A106','.lessonPrediction');
  assert.equal(await page.inputValue('#code'),'');
  await page.click('.lessonPrediction summary');
