@@ -80,6 +80,12 @@ All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
+### Watch an OS animation
+
+With the local [OS Visualized](https://os-visualized.com/) archive installed, choose **55 OS animations** on the [Lecture shelf](http://127.0.0.1:8731/#library) or **Watch** in a related lecture or exercise. For example, open [L124](http://127.0.0.1:8731/#lecture/L124), choose **Watch Page Replacement** and step through FIFO, optimal, LRU and Clock. Use the arrow keys inside the player to change steps. Press Escape to return to your work. The animations run offline and leave grading and progress unchanged.
+
+To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson.
+
 ### Practise one skill
 
 Open [Skill checks in Practice](http://127.0.0.1:8731/#practice/skills) or choose **Skill checks** in a lecture. The Practice mode menu also lets you filter by **Direct checks** or **Partial checks**. Try [packing two fields in C](http://127.0.0.1:8731/#studio/skill-c104-masks-and-shifts), [identifying hard links in Bash](http://127.0.0.1:8731/#studio/skill-l102-identify-an-object) or [tracing overflow](http://127.0.0.1:8731/#studio/skill-h101-overflow). You can save a draft, retry, and open the worked answer after an attempt.
@@ -199,6 +205,7 @@ SM_ALL_LECTURES=1 node tests/platform.cjs
 SM_ALL_STEPS=1 node tests/steps.cjs
 SM_ALL_LESSONS=1 node tests/progression.cjs
 node tests/depth.cjs
+node tests/osv.cjs
 node tests/cpu.cjs
 node tests/pathways.cjs
 python3 -B map/build.py
