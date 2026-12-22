@@ -1,10 +1,121 @@
 """Algorithm lab contracts and independent expected results for the isolated C runner."""
 from itertools import combinations
+import json
 from math import comb
 from pathlib import Path
 import random
 
 CHECKS = Path(__file__).parent / "lectures/algorithms/checks"
+
+
+def work_limited(task, limit, advice):
+    """Count GCC basic-block entries in submitted functions, including helpers.
+
+    Only trusted drivers are wrapped. Each case gets a fresh process. Exclude
+    the wrapper, its I/O loop and the coverage callback itself from the count.
+    A finite workload can detect repeated scans but cannot establish big-O.
+    """
+    driver = r"""
+#include <stdio.h>
+static unsigned long long sm_visits;
+__attribute__((no_sanitize_coverage))
+void __sanitizer_cov_trace_pc(void) {
+    ++sm_visits;
+}
+
+__attribute__((no_sanitize_coverage))
+static int sm_driver(void);
+#define main sm_driver
+""" + task['harness'] + rf"""
+#undef main
+__attribute__((no_sanitize_coverage))
+int main(void) {{
+    int status = sm_driver();
+    if (status) return status;
+    if (!sm_visits) {{
+        fputs("The compiler did not record any work. Check GCC coverage support.\n", stderr);
+        return 1;
+    }}
+    if (sm_visits > {limit}) {{
+        fprintf(stderr, "Work budget exceeded. Your code entered %llu blocks of statements "
+                "against a limit of {limit}.\n%s\n", sm_visits, {json.dumps(advice)});
+        return 65;
+    }}
+    fprintf(stderr, "Work used %llu / {limit} block visits.\n", sm_visits);
+    return 0;
+}}
+"""
+    note = (f'Each input allows {limit:,} block visits. GCC counts each time your code '
+            'enters a group of statements, including repeated loop iterations. '
+            'Run a custom input to see the count. Explain the time and space bounds separately.')
+    return dict(task, privateChecks=True, environment='work-budget', harness=driver,
+                prompt=task['prompt'] + '\n\n' + note)
+
+
+def ledger():
+    def case(label, values, queries):
+        endpoints = [x for pair in queries for x in pair]
+        data = [len(values), len(queries), *values, *endpoints]
+        # Direct summation gives a reference independent of the prefix table.
+        totals = [str(sum(values[left:right])) for left, right in queries]
+        return label, ' '.join(map(str, data)), '\n'.join(totals)
+
+    cases = [
+        case('Middle', [2, -5, 4], [(0, 2), (1, 3), (2, 2)]),
+        case('No rows', [], [(0, 0)]),
+        case('No queries', [7], []),
+        case('Wide totals', [10**9] * 64, [(0, 64), (3, 64), (63, 64)]),
+        case('Below zero', [-10**9] * 7, [(0, 7), (1, 1), (3, 6)]),
+        case('All pairs', [2, 0, -2, 5, 6, -8],
+             [(i, j) for i in range(7) for j in range(i, 7)]),
+        # Distinct, heavily overlapping intervals require 3,648 additions if rescanned.
+        case('Work budget · 64 overlapping ranges', [i % 13 - 6 for i in range(64)],
+             [(i, 64 - j) for i in range(8) for j in range(8)]),
+    ]
+    signature = """#include <stdio.h>
+#include <stdint.h>
+
+void ranges(const int a[], unsigned n, const unsigned l[], const unsigned r[], unsigned q) {
+"""
+    task = dict(
+        id='query-ledger', version=2, title='Return a slice of the ledger',
+        kind='code', type='Function', minutes=16, skill='A103.2', lecture='A103',
+        difficulty='Intermediate', evidence={'A103.1': ['implementation'], 'A103.2': ['implementation']},
+        prompt='Given n signed daily changes and q requests, print one total for each half-open '
+               'interval [l, r). The driver reads n, q, then n values, then q pairs. Both n and q '
+               'are at most 64. Each change is between minus and plus one billion. Build a prefix '
+               'table once and answer each request in constant time.',
+        starter=signature + '    (void)a; (void)n; (void)l; (void)r; (void)q;\n}\n',
+        solution=signature + r"""    long long prefix[65] = {0};
+    for (unsigned i = 0; i < n; ++i)
+        prefix[i + 1] = prefix[i] + a[i];
+    for (unsigned i = 0; i < q; ++i)
+        printf("%lld\n", prefix[r[i]] - prefix[l[i]]);
+}
+""",
+        cases=cases, examples=cases[:1],
+        hints=['Write down the prefix for zero entries.',
+               'The prefix at index r covers exactly r elements. Subtract the part before l.'],
+        explain='The empty prefix gives the left boundary a uniform meaning. A 64-bit accumulator '
+                'handles the largest valid sum. Building the table takes n additions. '
+                'Each request now needs two lookups and one subtraction.',
+        harness=r"""
+int main(void) {
+    unsigned n, q, l[64], r[64];
+    int a[64];
+    if (scanf("%u%u", &n, &q) != 2 || n > 64 || q > 64) return 1;
+    for (unsigned i = 0; i < n; ++i)
+        if (scanf("%d", &a[i]) != 1) return 1;
+    for (unsigned i = 0; i < q; ++i)
+        if (scanf("%u%u", &l[i], &r[i]) != 2 || l[i] > r[i] || r[i] > n) return 1;
+    ranges(a, n, l, r, q);
+    return 0;
+}
+""")
+    # GCC 15 uses under 600 visits for prefix/suffix tables with helpers,
+    # versus over 7,500 when every request recomputes its sum.
+    return work_limited(task, 2048, 'Check whether your query loop scans the same entries repeatedly. '
+                        'Build the totals once, then use only the two endpoints of each interval.')
 
 
 def lab(name, *, skills, cases, **metadata):
@@ -104,6 +215,7 @@ def booking_cases(exact=False):
 
 
 def tasks():
+    yield ledger()
     yield lab('merge', id='merge-readings', title='Recover the order of two batches',
               skills=['A105.2', 'A105.3'], minutes=30, difficulty='Intermediate',
               prompt="""Merge two adjacent batches of readings in place in a. Each batch is already sorted by tick. The split is the first index of the second batch. Keep all records and their IDs unchanged, with earlier arrivals first on ties. Return the number of pairs (i,j) with i < split ≤ j whose original tick at i exceeds that at j. Aim for linear time with one scratch array. Checks measure the output only.

@@ -2,6 +2,8 @@
 from functools import lru_cache
 from itertools import combinations, permutations
 
+from algorithm_tasks import work_limited
+
 from . import differential, lab
 
 
@@ -678,11 +680,28 @@ def tasks():
         return min((len(w) for w in spans(a) if sum(b for _, b in w) <= budget
                     and len({s for s, _ in w}) >= required), default=-1)
 
-    yield lab('A130.5', 'The smallest replay buffer', 45, 'budget required', 'source bytes',
+    replay_cases = list(differential(130, burst, [
+        ('Drop a duplicate', [(0, 8), (0, 1), (2, 2), (1, 2)], 5, 3),
+        ('Empty stream', [], 10, 1), ('No space', [(63, 1)], 0, 1),
+        ('Extra records', [(1, 1), (2, 1), (2, 1), (3, 1)], 4, 3),
+        ('Late win', [(1, 8), (2, 9), (3, 1), (63, 1)], 2, 2),
+        ('All sources', [(i, 1000) for i in range(64)], 64000, 64)],
+        lambda r: ([(r.randrange(6), r.randint(1, 8)) for _ in range(20)], r.randrange(30), r.randint(1, 6))))
+    # Keep the original output checks first, then test the work on full streams.
+    # Even a search that stops at its first match needs the final row in case one.
+    for label, rows, budget, required in [
+        ('Work budget · last source arrives at the end',
+         [(i % 7, i % 5 + 1) for i in range(127)] + [(63, 1000)], 128000, 8),
+        ('Work budget · repeated evictions',
+         [(i % 11, 11 - i % 11) for i in range(128)], 48, 8),
+    ]:
+        replay_cases.append((label, rows, burst(rows, budget, required), budget, required))
+
+    replay = lab('A130.5', 'The smallest replay buffer', 45, 'budget required', 'source bytes',
         'A recorder must preserve one nonempty contiguous burst containing at least required '
         'distinct sources and at most budget bytes in total. Return the smallest possible number '
         'of records, or −1. Source IDs are 0…63, sizes 1…1000, budget 0…128000 and required 1…64. '
-        'Try a single forward scan. The checks assess the result. Defend your memory bound separately.',
+        'Use a single forward scan. Maintain the distinct count as records enter and leave.',
         'When a burst is too expensive, can keeping its oldest record ever help a later ending?',
         'Shrink while over budget or while the source requirement holds. Record valid lengths before removing.',
         'Positive sizes make an over-budget start permanently unusable. A start already used in a valid burst cannot improve its length later.',
@@ -698,10 +717,9 @@ def tasks():
             }
         }
         return best <= n ? best : -1;
-        """, differential(130, burst, [
-            ('Drop a duplicate', [(0, 8), (0, 1), (2, 2), (1, 2)], 5, 3),
-            ('Empty stream', [], 10, 1), ('No space', [(63, 1)], 0, 1),
-            ('Extra records', [(1, 1), (2, 1), (2, 1), (3, 1)], 4, 3),
-            ('Late win', [(1, 8), (2, 9), (3, 1), (63, 1)], 2, 2),
-            ('All sources', [(i, 1000) for i in range(64)], 64000, 64)],
-            lambda r: ([(r.randrange(6), r.randint(1, 8)) for _ in range(20)], r.randrange(30), r.randint(1, 6))))
+        """, replay_cases)
+    replay['version'] = 2
+    # GCC 15 uses under 2,300 visits for either window direction and over 42,000
+    # for restarting at every row. Leave room for different compiler releases.
+    yield work_limited(replay, 16384, 'Check whether you restart the scan for each possible beginning. '
+                       'Keep both endpoints moving forward and update counts as the window changes.')
