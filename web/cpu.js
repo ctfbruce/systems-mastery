@@ -25,57 +25,118 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  const book=()=>pdf('book','Theory book');
  const groups=()=>[...new Set(course.levels.map(l=>l.group))].map(title=>({title,list:course.levels.filter(l=>l.group===title)}));
 
+ // A cutaway of the package, pins and four repeated banks on the die.
  function diagram(){
-  // An instructional five-stage datapath, drawn in the same palette as the editor.
-  const stages=['IF','ID','EX','MEM','WB'];
-  return `<svg class="cpuPipeline" viewBox="0 0 410 180" role="img" aria-label="Pipeline stages. Fetch, decode, execute, memory and writeback.">
-    <g fill="none" stroke="#639892" stroke-width="1.6">
-     <path d="M4 91h400M363 118v27H129v-27M205 64V35H47v29"/>
-     <path d="m42 55 5 9 5-9M124 127l5-9 5 9"/>
+  const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+  return `<svg class="cpuDie" viewBox="0 0 536 284" aria-hidden="true" focusable="false">
+   <defs>
+    <linearGradient id="pcb" x2="1" y2="1"><stop stop-color="#0c484a"/><stop offset="1" stop-color="#122932"/></linearGradient>
+    <linearGradient id="silicon" x2="1" y2=".6"><stop stop-color="#85ebc5"/><stop offset=".55" stop-color="#47b6aa"/><stop offset="1" stop-color="#39928d"/></linearGradient>
+    <pattern id="cells" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h4v3H0z" fill="#8ce9c7"/></pattern>
+    <pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 2h4" stroke="#12494c" stroke-width="2"/></pattern>
+    <g id="coreBank">
+     <rect width="62" height="61" fill="#155253" stroke="#92ebce" stroke-width="1.4"/>
+     <rect x="4" y="4" width="35" height="33" fill="url(#silicon)"/>
+     <rect x="7" y="7" width="14" height="26" fill="url(#lines)"/>
+     <path fill="#145757" d="M24 7h12v8H24zM24 18h12v15H24z"/>
+     <rect x="43" y="4" width="15" height="33" fill="url(#cells)"/>
+     <rect x="4" y="41" width="54" height="16" fill="#5cb8a4"/>
+     <rect x="5" y="42" width="51" height="14" fill="url(#lines)"/>
     </g>
-    ${stages.map((stage,i)=>`<g transform="translate(${16+i*79} 65)">
-      <rect width="62" height="52" rx="7" fill="${i===2?'#ffa66b':'#17494a'}" stroke="${i===2?'#ffa66b':'#81cbb9'}"/>
-      <text x="31" y="32" text-anchor="middle" font-size="17" fill="${i===2?'#102930':'#dff7ef'}">${stage}</text>
-      ${i!==4?'<path d="M66 22l7 4-7 4" stroke="#a4dcca" fill="none"/>':''}</g>`).join('')}
-    <g font-size="11" fill="#a0cebf" letter-spacing="1.2"><text x="47" y="24">BRANCH TARGET</text><text x="190" y="166">REGISTER WRITEBACK</text></g>
-   </svg>`;
+    <g id="wires">${repeat(12,i=>{
+     const x=17+i*13,y=-(23+(i%4)*12),bend=i<6?-24:24,stop=y-25-(i%5)*17;
+     return `<g transform="translate(${x} 0)" stroke="${i===2||i===10?'#f9ae70':'#5aafa0'}" opacity="${i===2||i===10?.96:.52}">
+      <path d="M0 0V${y}l${bend} -24V${stop}" stroke-width="1.2" fill="none"/>
+      <circle cx="${bend}" cy="${stop}" r="2.2" fill="#103c3e"/></g>`;
+    })}</g>
+    <g id="contacts">${repeat(21,i=>`<rect x="${7+i*8.25}" y="-5" width="4" height="11" rx="1" fill="${i%5===0?'#ffd19d':'#bb916b'}"/>`)}</g>
+   </defs>
+   <g transform="matrix(1 .51 -1 .51 264 79)">${repeat(4,i=>`<use href="#wires" transform="rotate(${i*90} 90 90)"/>`)}</g>
+   <path d="M75 148 264 245 453 148v13L264 259 75 162Z" fill="#092123" stroke="#376866"/>
+   <path d="M75 146 264 243 453 146v9L264 253 75 155Z" fill="#175853" stroke="#60aea2"/>
+   <g transform="matrix(1 .51 -1 .51 264 55)">
+    <rect x="-5" y="-5" width="190" height="190" rx="5" fill="url(#pcb)" stroke="#92dfc8" stroke-width="1.6"/>
+    ${repeat(4,i=>`<use href="#contacts" transform="rotate(${i*90} 90 90)"/>`)}
+    <rect x="11" y="11" width="158" height="158" rx="4" fill="none" stroke="#6ba79e" stroke-dasharray="2 4"/>
+   </g>
+   <path d="M107 125 264 205 421 125v14L264 219 107 139Z" fill="#107064" stroke="#59b3a3"/>
+   <g transform="matrix(1 .51 -1 .51 264 45)">
+    <rect x="11" y="11" width="158" height="158" rx="3" fill="#10363e" stroke="#baefd3" stroke-width="1.8"/>
+    <rect x="16" y="16" width="148" height="148" fill="none" stroke="#3b7d76"/>
+    ${repeat(4,i=>`<use href="#coreBank" transform="rotate(${i*90} 90 90) translate(21 21)"/>`)}
+    ${repeat(4,i=>`<g transform="rotate(${i*90} 90 90)"><path d="M86 19v52l4 4v7m4-63v46m-4-46v26" stroke="#e4a775" fill="none" stroke-width="1.5"/><circle cx="94" cy="65" r="2" fill="#f4bf8d"/></g>`)}
+    <rect x="77" y="77" width="26" height="26" fill="#fcaf6e" stroke="#ffe3c3" stroke-width="1.5"/>
+    <path d="M82 82h16v16H82z" fill="#ffbe87" stroke="#ce7740"/>
+   </g>
+  </svg>`;
+ }
+ const chapters=[
+  ['M2 8h4m-4 8h4M6 5h5a7 7 0 0 1 0 14H6zm12 7h4', 'Build gates, registers and memory, then move data between clocked components.'],
+  [shapes.chip, 'Fetch and execute RV64I instructions, then pipeline the core and handle hazards.'],
+  ['m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4', 'Add traps, address translation and caches on the way to booting Linux.'],
+  ['M3 5h9m4 0h5m-3-3 3 3-3 3M3 12h18m-3-3 3 3-3 3M3 19h5m5 0h8m-3-3 3 3-3 3', 'Rename registers, issue ready operations and retire their results in order.'],
+  ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', 'Connect cores through coherent caches and measure memory-system behavior.'],
+  ['M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6', 'Run guest systems, isolate an enclave and test the complete design.']
+ ];
+ let selectedChapter;
+ const chapterIcon=i=>`<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${chapters[i]?.[0]||shapes.chip}"/></svg>`;
+ function levelRow(level,currentLevel){
+  const passed=done(level.id),active=level===currentLevel&&!passed;
+  const checks=level.files.reduce((n,f)=>n+quick(f).length,0);
+  const target=active?course.resume:level.first.target;
+  return `<a class="cpuLevel ${passed?'complete':active?'now':''}" data-level="${esc(level.id)}" href="#cpu/${esc(target)}">
+   <span class="cpuNumber">${passed?icon('check'):num(level.id)}</span>
+   <span class="grow">${esc(level.title)}<small>${level.files.length} file${level.files.length===1?'':'s'} · ${checks} quick check${checks===1?'':'s'}</small></span>
+   ${passed?'<span class="cpuStatus">Passed</span>':active?'<span class="cpuStatus">Up next</span>':''}
+   ${icon(active?'arrow':'right',17)}</a>`;
  }
  function outline(){
   const l=course.levels.find(l=>l.files.some(f=>f.id===course.resume))||course.levels[0];
-  const total=course.levels.length,n=completed(course.levels);
+  const total=course.levels.length,n=completed(course.levels),parts=groups();
   const start=course.resume===course.levels[0].first.target&&!course.passed.length;
-  return `<div class="shell cpuOutline"><div class="cpuBread"><div>${link('steps/sv',icon('back')+' SystemVerilog','subtle')}</div>${book()}</div>
+  if(!parts[selectedChapter])selectedChapter=parts.findIndex(g=>g.title===l.group);
+  return `<div class="shell cpuOutline">
    <section class="cpuIntro">
-    <div><div class="meta">${icon('chip',21)}<span>CPU course</span><i></i>${total} levels</div>
-    <h1>Build a <span>64-bit</span> <span>RISC-V</span> CPU</h1>
-    <p>Start with NAND gates and build up to a pipelined processor. Follow an instruction through memory, retirement and a multicore system.</p>
-    <div class="actions"><a id="cpuStart" class="cta" href="#cpu/${esc(course.resume)}">${start?'Start':'Resume'} level ${esc(l.id)} ${icon('arrow')}</a>
-     <span>${n} of ${total} levels passed${ribbon(100*n/total)}</span></div></div>${diagram()}
+    <div class="cpuLead"><div class="meta">${icon('chip',19)}CPU course<i></i>${parts.length} chapters<i></i>${total} levels</div>
+    <h1>Build a <span>64-bit RISC-V</span> CPU</h1>
+    <p>Start with NAND gates. Build a pipelined core, boot Linux and bring up a multicore system. Write and test each design here.</p>
+    <div class="actions"><a id="cpuStart" class="cta" href="#cpu/${esc(course.resume)}">${n===total?'Revisit':start?'Start':'Resume'} level ${num(l.id)} ${icon('arrow')}</a>${book()}</div></div>
+    ${diagram()}
    </section>
-   <div class="cpuFind"><h2>Course outline</h2><label>${icon('cpuSearch')}<input id="cpuSearch" type="search" aria-label="Search CPU levels" placeholder="Search levels, files or cases"></label></div>
-   <div class="cpuContents"><aside>
-    <div class="cpuJump">${groups().map(({title},i)=>button('cpuGroup/'+i,`<span>${num(i+1)}</span>${esc(title)}`,'cpuJumpTo')).join('')}</div>
-    <details class="cpuTools" ${missing()?'open':''}><summary>Local tools</summary>${tools()}
-     ${missing()?'<p>You can still read and edit. Some checks need the missing tools.</p>':''}</details>
-    <p>Run quick cases in your browser. Passing the level’s quick checks with your own prerequisites records progress. Full runs and long boots are separate.</p>
-   </aside>
-   <div><p id="cpuEmpty" role="status" hidden>No matching levels. Try a level number, file name or instruction.</p>
-   ${groups().map(({title,list},i)=>`<section class="cpuGroup panel" id="cpuGroup${i}"><div class="cpuHeading">${group(num(i+1))}<h3>${esc(title)}</h3>
-    <small>${completed(list)} / ${list.length}</small></div>
-    ${list.map(level=>`<a class="cpuLevel item ${done(level.id)?'complete':level===l?'now':''}" data-level="${esc(level.id)}" href="#cpu/${esc(level.first.target)}">
-     <span class="tile">${done(level.id)?icon('check'):num(level.id)}</span>
-     <span class="grow">${esc(level.title)}<small>${done(level.id)?'Quick checks passed':esc(level.first.case)}${level.files.length>1?' · '+level.files.length+' files':''}</small></span>
-     ${icon('right')}</a>`).join('')}</section>`).join('')}</div></div></div>`;
+   <div class="cpuFind"><div class="cpuOutlineTitle"><h2>Course outline</h2><span>${n} of ${total} levels passed</span></div>
+    <label>${icon('cpuSearch')}<input id="cpuSearch" type="search" autocomplete="off" aria-label="Search CPU levels" placeholder="Search levels, files or cases"></label></div>
+   <div class="cpuContents">
+    <aside><div class="cpuJump" role="group" aria-label="Course chapters">
+     ${parts.map(({title,list},i)=>`<button class="cpuJumpTo" aria-pressed="${i===selectedChapter}" aria-controls="cpuGroup${i}" data-action="cpuGroup/${i}">
+       <span class="cpuSymbol">${chapterIcon(i)}</span><span class="grow">${esc(title)}<small>Levels ${num(list[0].id)}–${num(list.at(-1).id)}</small></span>
+       <span class="cpuTally">${completed(list)}/${list.length}</span></button>`).join('')}
+    </div>
+    <details class="cpuTools" ${missing()?'open':''}><summary>${icon('terminal',16)} Local tools ${missing()?'· Setup needed':''}</summary>${tools()}
+     <p>Run the quick checks with your own dependencies to pass a level. Full suites and long boots run separately.</p>
+    </details></aside>
+    <div class="cpuChapters"><p id="cpuEmpty" role="status" hidden>No matching levels. Try a level number, filename or instruction.</p>
+    ${parts.map(({title,list},i)=>`<section class="cpuGroup panel" id="cpuGroup${i}" ${i===selectedChapter?'':'hidden'}>
+     <div class="cpuHeading"><div class="eyebrow">Chapter ${num(i+1)}</div><h3>${esc(title)}</h3><p>${esc(chapters[i]?.[1])}</p>
+      <div class="cpuSegments" aria-label="${completed(list)} of ${list.length} levels passed">${list.map(x=>`<i class="${done(x.id)?'passed':l===x?'active':''}"></i>`).join('')}</div></div>
+     ${list.map(level=>levelRow(level,l)).join('')}
+     ${i+1<parts.length?button('cpuGroup/'+(i+1),'Next chapter · '+esc(parts[i+1].title)+' '+icon('arrow'),'cpuContinue subtle'):''}
+    </section>`).join('')}</div>
+   </div></div>`;
  }
  function mountOutline(){
   const search=$('#cpuSearch');
   const terms=course.levels.map(l=>[l.id,num(l.id),'level '+l.id,l.group,l.title,...l.files.flatMap(f=>[f.id,f.title,name(f),...f.cases.map(c=>c.id)])].join(' ').toLowerCase());
   search.oninput=()=>{
-   const query=search.value.trim().toLowerCase().split(/\s+/);
-   $$('.cpuLevel').forEach((a,i)=>a.hidden=!query.every(word=>terms[i].includes(word)));
-   $$('.cpuGroup').forEach(g=>g.hidden=!g.querySelector('.cpuLevel:not([hidden])'));
+   const query=search.value.trim().toLowerCase();
+   const words=query.split(/\s+/);
+   $$('.cpuLevel').forEach((a,i)=>a.hidden=!words.every(word=>terms[i].includes(word)));
+   $$('.cpuGroup').forEach((g,i)=>g.hidden=query?!g.querySelector('.cpuLevel:not([hidden])'):i!==selectedChapter);
+   $$('.cpuJumpTo').forEach((b,i)=>b.setAttribute('aria-pressed',String(!query&&i===selectedChapter)));
+   $$('.cpuContinue').forEach(b=>b.hidden=!!query);
    $('#cpuEmpty').hidden=!!$('.cpuLevel:not([hidden])');
   };
+  const b=$('.cpuJumpTo[aria-pressed=true]');
+  if(b)b.parentElement.scrollLeft=b.offsetLeft-b.parentElement.offsetLeft;
  }
  // The queue's main design grows between helper modules. Follow the order
  // in the level guide instead of requiring all five helpers up front.
@@ -411,11 +472,12 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   course=index;
   document.title='CPU course · Systems Mastery';
   if(!index.available)return `<div class="narrow panel reader">${group('CPU course')}<h1>Course files unavailable</h1>
-   <p>${esc(index.message)}</p>${link('steps/sv','Open SystemVerilog','primary')}</div>`;
+   <p>${esc(index.message)}</p>${link('map','Skill map','primary')}</div>`;
   if(!id)return outline();
   if(!index.levels.some(l=>l.files.some(f=>f.id===id)))throw Error('Choose a file from the CPU course outline.');
   const item=await api('cpu/file/'+id);
   if(path()!==expected)return '';
+  selectedChapter=groups().findIndex(g=>g.title===item.level.group);
   view={...item,sheetId:item.file.pdf,sheets:new Map([[item.file.pdf,item.theory]]),
         requested:quick(item.file).find(c=>c.id===expected.split('/')[2])?.id,
         companions:item.theory.companions||[],reading:'',offsets:new Map(),order:queueOrder(item.level)};
@@ -438,8 +500,12 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  };
  Object.assign(actionHandlers,{
   cpuGroup:id=>{
+   selectedChapter=Number(id);
    const search=$('#cpuSearch');search.value='';search.oninput();
-   $('#cpuGroup'+id).scrollIntoView({block:'start'});
+   const panel=$('#cpuGroup'+id),tab=$('.cpuJumpTo[aria-pressed=true]');
+   tab.focus({preventScroll:true});
+   tab.parentElement.scrollLeft=tab.offsetLeft-tab.parentElement.offsetLeft;
+   if(panel.getBoundingClientRect().top<100)panel.scrollIntoView({block:'start'});
   },
   cpuRead:readCompanion,cpuGuide:showGuide,cpuPrev:()=>turn(-1),cpuNext:()=>turn(1),
   cpuZoom:()=>{

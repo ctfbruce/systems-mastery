@@ -112,19 +112,33 @@ let browser,p;
   return run;
  };
 
- // Enter from the SystemVerilog path and test the real search controls.
- await go('steps/sv');
- await p.locator('a[href="#cpu"]').first().click();
+ // CPU is a primary section, including during editing.
+ await go('map');
+ await p.locator('#navigation a[href="#cpu"]').click();
  await p.waitForSelector('#cpuSearch');
+ assert.equal(await p.getAttribute('#navigation [aria-current]','href'),'#cpu');
+ assert.equal(await p.locator('.cpuOutline a[href="#steps/sv"]').count(),0);
  assert.equal(await p.locator('.cpuGroup').count(),6);
  assert.equal(await p.locator('.cpuLevel').count(),54);
  await fit();await shot('outline');
+ for(let i=0;i<6;i++){
+  await act('cpuGroup/'+i);
+  assert.equal(await p.locator('.cpuGroup:visible').count(),1);
+  assert.equal(await p.locator('.cpuGroup:visible').getAttribute('id'),'cpuGroup'+i);
+  assert.ok(await p.locator('.cpuLevel:visible').count());
+ }
+ await p.fill('#cpuSearch','missing-lesson-pattern');
+ await p.waitForSelector('#cpuEmpty');
  await p.fill('#cpuSearch','NAND');
  const start=p.locator('.cpuLevel[data-level="1"]');
  await start.waitFor();
  await p.locator('.cpuLevel[data-level="54"]').waitFor({state:'hidden'});
  await start.click();
  await current('1');
+ assert.equal(await p.getAttribute('#navigation [aria-current]','href'),'#cpu');
+ await p.locator('.cpuBread a[href="#cpu"]').click();
+ await p.waitForSelector('#cpuGroup0:not([hidden])');
+ await p.click('#cpuStart');await current('1');
  assert.equal(await p.inputValue('#cpuCases'),'inversion');
  if(first.theory.renderable){
   await page('1',1);
@@ -214,6 +228,8 @@ let browser,p;
  }
  await p.setViewportSize({width:360,height:800});
  await go('cpu');await p.waitForSelector('#cpuSearch');await fit();await shot('mobile-outline');
+ assert.equal(await p.locator('.cpuJumpTo[aria-pressed=true]').getAttribute('aria-controls'),'cpuGroup5');
+ await act('cpuGroup/0');
  assert.equal(await start.evaluate(a=>a.classList.contains('complete')),!!gradeReady);
  await start.click();await current('1');
  if(first.theory.renderable)await page('1',1);
