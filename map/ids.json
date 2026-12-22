@@ -3230,5 +3230,269 @@
   "A130.6": {
     "id": "a130-postmortem",
     "name": "Postmortem"
+  },
+  "S101.1": {
+    "id": "s101-connecting-a-port",
+    "name": "Connecting a port"
+  },
+  "S101.2": {
+    "id": "s101-inverting-a-bit",
+    "name": "Inverting a bit"
+  },
+  "S101.3": {
+    "id": "s101-two-conditions",
+    "name": "Two conditions"
+  },
+  "S101.4": {
+    "id": "s101-exclusive-choice",
+    "name": "Exclusive choice"
+  },
+  "S101.5": {
+    "id": "s101-half-adder",
+    "name": "Half adder"
+  },
+  "S101.6": {
+    "id": "s101-full-adder-cell",
+    "name": "Full adder cell"
+  },
+  "S102.1": {
+    "id": "s102-selecting-a-slice",
+    "name": "Selecting a slice"
+  },
+  "S102.2": {
+    "id": "s102-joining-fields",
+    "name": "Joining fields"
+  },
+  "S102.3": {
+    "id": "s102-choosing-a-bus",
+    "name": "Choosing a bus"
+  },
+  "S102.4": {
+    "id": "s102-keeping-the-carry",
+    "name": "Keeping the carry"
+  },
+  "S102.5": {
+    "id": "s102-decoding-an-operation",
+    "name": "Decoding an operation"
+  },
+  "S102.6": {
+    "id": "s102-four-operation-alu",
+    "name": "Four-operation ALU"
+  },
+  "S103.1": {
+    "id": "s103-sampling-on-an-edge",
+    "name": "Sampling on an edge"
+  },
+  "S103.2": {
+    "id": "s103-synchronous-reset",
+    "name": "Synchronous reset"
+  },
+  "S103.3": {
+    "id": "s103-holding-a-value",
+    "name": "Holding a value"
+  },
+  "S103.4": {
+    "id": "s103-wrapping-counter",
+    "name": "Wrapping counter"
+  },
+  "S103.5": {
+    "id": "s103-one-cycle-timer",
+    "name": "One-cycle timer"
+  },
+  "S103.6": {
+    "id": "s103-pulse-width-modulation",
+    "name": "Pulse-width modulation"
+  },
+  "S104.1": {
+    "id": "s104-stage-alignment",
+    "name": "Stage alignment"
+  },
+  "S104.2": {
+    "id": "s104-transfer-condition",
+    "name": "Transfer condition"
+  },
+  "S104.3": {
+    "id": "s104-payload-capture",
+    "name": "Payload capture"
+  },
+  "S104.4": {
+    "id": "s104-sticky-event-flag",
+    "name": "Sticky event flag"
+  },
+  "S104.5": {
+    "id": "s104-saturating-age",
+    "name": "Saturating age"
+  },
+  "S104.6": {
+    "id": "s104-stall-watchdog",
+    "name": "Stall watchdog"
+  },
+  "S105.1": {
+    "id": "s105-remembering-busy",
+    "name": "Remembering busy"
+  },
+  "S105.2": {
+    "id": "s105-capturing-a-request",
+    "name": "Capturing a request"
+  },
+  "S105.3": {
+    "id": "s105-low-bit-first",
+    "name": "Low bit first"
+  },
+  "S105.4": {
+    "id": "s105-last-bit-decision",
+    "name": "Last-bit decision"
+  },
+  "S105.5": {
+    "id": "s105-framing-a-serial-line",
+    "name": "Framing a serial line"
+  },
+  "S105.6": {
+    "id": "s105-uart-transmitter",
+    "name": "UART transmitter"
+  },
+  "S106.1": {
+    "id": "s106-mutual-exclusion",
+    "name": "Mutual exclusion"
+  },
+  "S106.2": {
+    "id": "s106-conditional-checks",
+    "name": "Conditional checks"
+  },
+  "S106.3": {
+    "id": "s106-one-edge-later",
+    "name": "One edge later"
+  },
+  "S106.4": {
+    "id": "s106-reset-cancels-a-promise",
+    "name": "Reset cancels a promise"
+  },
+  "S106.5": {
+    "id": "s106-held-payload",
+    "name": "Held payload"
+  },
+  "S106.6": {
+    "id": "s106-a-recording-monitor",
+    "name": "A recording monitor"
+  },
+  "S107.1": {
+    "id": "s107-replicate-a-bit",
+    "name": "Replicate a bit"
+  },
+  "S107.2": {
+    "id": "s107-parameterised-width",
+    "name": "Parameterised width"
+  },
+  "S107.3": {
+    "id": "s107-generated-wiring",
+    "name": "Generated wiring"
+  },
+  "S107.4": {
+    "id": "s107-adjacent-stages",
+    "name": "Adjacent stages"
+  },
+  "S107.5": {
+    "id": "s107-carry-through-ones",
+    "name": "Carry through ones"
+  },
+  "S107.6": {
+    "id": "s107-reusable-incrementer",
+    "name": "Reusable incrementer"
+  },
+  "S108.1": {
+    "id": "s108-generate-or-propagate",
+    "name": "Generate or propagate"
+  },
+  "S108.2": {
+    "id": "s108-group-carries",
+    "name": "Group carries"
+  },
+  "S108.3": {
+    "id": "s108-queue-occupancy",
+    "name": "Queue occupancy"
+  },
+  "S108.4": {
+    "id": "s108-ready-when-full",
+    "name": "Ready when full"
+  },
+  "S108.5": {
+    "id": "s108-oldest-item-first",
+    "name": "Oldest item first"
+  },
+  "S108.6": {
+    "id": "s108-two-slot-fifo",
+    "name": "Two-slot FIFO"
+  },
+  "S109.1": {
+    "id": "s109-instruction-slices",
+    "name": "Instruction slices"
+  },
+  "S109.2": {
+    "id": "s109-signed-immediates",
+    "name": "Signed immediates"
+  },
+  "S109.3": {
+    "id": "s109-register-zero",
+    "name": "Register zero"
+  },
+  "S109.4": {
+    "id": "s109-arithmetic-writeback",
+    "name": "Arithmetic writeback"
+  },
+  "S109.5": {
+    "id": "s109-branch-in-instruction-units",
+    "name": "Branch in instruction units"
+  },
+  "S109.6": {
+    "id": "s109-fetch-and-retire",
+    "name": "Fetch and retire"
+  },
+  "S110.1": {
+    "id": "s110-valid-work",
+    "name": "Valid work"
+  },
+  "S110.2": {
+    "id": "s110-read-after-write",
+    "name": "Read after write"
+  },
+  "S110.3": {
+    "id": "s110-forward-the-newest-value",
+    "name": "Forward the newest value"
+  },
+  "S110.4": {
+    "id": "s110-freeze-under-pressure",
+    "name": "Freeze under pressure"
+  },
+  "S110.5": {
+    "id": "s110-squash-younger-work",
+    "name": "Squash younger work"
+  },
+  "S110.6": {
+    "id": "s110-two-stage-arithmetic-pipeline",
+    "name": "Two-stage arithmetic pipeline"
+  },
+  "S111.1": {
+    "id": "s111-transactions-as-packed-records",
+    "name": "Transactions as packed records"
+  },
+  "S111.2": {
+    "id": "s111-reference-function",
+    "name": "Reference function"
+  },
+  "S111.3": {
+    "id": "s111-stimulus-sweep",
+    "name": "Stimulus sweep"
+  },
+  "S111.4": {
+    "id": "s111-checking-a-delayed-response",
+    "name": "Checking a delayed response"
+  },
+  "S111.5": {
+    "id": "s111-tracking-coverage",
+    "name": "Tracking coverage"
+  },
+  "S111.6": {
+    "id": "s111-self-checking-scoreboard",
+    "name": "Self-checking scoreboard"
   }
 }

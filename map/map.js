@@ -3,7 +3,7 @@ const app=$('#app'), modal=$('#modal'), tip=$('#tip');
 const ids=Object.keys(nodes), codes=Object.keys(lanes);
 const count=list=>list.reduce((n,id)=>n+nodes[id].skills.length,0);
 const total=count(ids);
-const suits={C:'M7 5L2 12l5 7m10-14 5 7-5 7m-3-16-4 18',L:'M3 5h18v14H3zM7 9l3 3-3 3m6 0h4',H:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',A:'M10 2h4v5h-4zM2 17h5v5H2zm15 0h5v5h-5zM12 7v5H4.5v5m7.5-5h7.5v5'};
+const suits={C:'M7 5L2 12l5 7m10-14 5 7-5 7m-3-16-4 18',L:'M3 5h18v14H3zM7 9l3 3-3 3m6 0h4',H:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',A:'M10 2h4v5h-4zM2 17h5v5H2zm15 0h5v5h-5zM12 7v5H4.5v5m7.5-5h7.5v5',S:'M2 17h4V7h6v10h6V7h4'};
 const icon=k=>'<span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+suits[k]+'"/></svg></span>';
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function rich(text){
@@ -35,7 +35,8 @@ const available=id=>nodes[id].requires.every(completed);
 const due=k=>Number.isInteger(saved[k]?.when) && saved[k].when<=day();
 const pending=()=>flat.filter(s=>due(s.key)).sort((a,b)=>saved[a.key].when-saved[b.key].when);
 const progress=list=>list.reduce((n,id)=>n+nodes[id].skills.filter((s,i)=>saved[id+'.'+(i+1)]?.level>0).length,0);
-const names={overview:'Overview',C:'C',L:'Linux',H:'Hardware',A:'Algorithms'};
+const shortNames={C:'C',L:'Linux',H:'Hardware'};
+const names={overview:'Overview',...Object.fromEntries(codes.map(k=>[k,shortNames[k]||lanes[k].title]))};
 let active='', dest='', lastFocus='', chosen='', next='';
 function dot(id,n,clickable=false) {
  const k=id+'.'+n, state=due(k)?'wait':saved[k]?.level?'done':k===next?'next':available(id)?'available':'';
@@ -49,9 +50,13 @@ function chip(id,compact=false){
 }
 function overview(){
  const done=progress(ids);
- let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, four paths</h1></div>'+(next?'<button class="primary" data-nav="'+next+'">'+(done?'Continue · '+next.split('.')[0]:'Start in C')+' &nbsp;→</button>':'<button class="primary" data-nav="review">Review</button>')+'</div>';
- html+='<p>Follow a path down. Pick any circle for its task and check.</p><div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
- html+='<svg class="fan" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">'+[120,373,627,880].map(x=>'<path d="M500 0 C500 24 '+x+' 12 '+x+' 44"/><polygon points="'+(x-4)+',41 '+(x+4)+',41 '+x+',50" fill="#94a9c2"/>').join('')+'</svg><div class="paths">';
+ let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+codes.length+' paths</h1></div>'+(next?'<button class="primary" data-nav="'+next+'">'+(done?'Continue · '+next.split('.')[0]:'Start in C')+' &nbsp;→</button>':'<button class="primary" data-nav="review">Review</button>')+'</div>';
+ html+='<p>Pick a path to see its topics. Open any skill to try it.</p><div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
+ const arrows=codes.map((_,i)=>{
+  const x=1000*(i+.5)/codes.length;
+  return '<path d="M500 0 C500 24 '+x+' 12 '+x+' 44"/><polygon points="'+(x-4)+',41 '+(x+4)+',41 '+x+',50" fill="#94a9c2"/>';
+ });
+ html+='<svg class="fan" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">'+arrows.join('')+'</svg><div class="paths" style="--path-count:'+codes.length+'">';
  for(const k of codes) {
   const lane=lanes[k], list=lane.groups.flatMap(g=>g.ids);
   html+='<article data-l="'+k+'"><button class="card cap" data-nav="'+k+'">'+icon(k)+'<span><strong>'+esc(lane.title)+'</strong><small>'+list.length+' topics · '+count(list)+' skills</small></span><span class="chev">›</span></button>';
@@ -69,6 +74,8 @@ function overview(){
 function laneView(k){
  const l=lanes[k], list=l.groups.flatMap(g=>g.ids);
  let html='<div data-l="'+k+'"><div class="lanehead flex">'+icon(k)+'<div><span class="mono">'+list.length+' topics · '+progress(list)+' / '+count(list)+' skills</span><h1>'+esc(l.title)+'</h1><p>'+esc(l.blurb)+'. Select a skill for practice or a topic for prerequisites.</p></div></div>';
+ const track=hosted&&({C:'c',S:'sv'})[k];
+ if(track) html+='<div class="courseJump"><a class="primary" href="/#steps/'+track+'" target="_parent">Open guided steps →</a><small>Start a short exercise or resume your last one.</small></div>';
  if(k==='A') html+='<div class="flex" style="margin-bottom:18px"><button class="primary" data-draw>Draw a blind problem ↗</button><small>Eight sample rounds · topic hidden until you ask</small></div>';
  html+='<div class="jump">'+l.groups.map(g=>'<a href="#'+k+'-'+g.ids[0]+'">'+esc(g.title)+'</a>').join('')+'</div>';
  for (const g of l.groups){
@@ -102,7 +109,7 @@ function render(page,keepPosition=false){
  active=Object.hasOwn(lanes,target) || target==='review'?target:'overview';
  dest=page;
  next=practice.find(t=>t.ready&&!t.done)?.skill||flat.find(s=>available(s.id)&&!saved[s.key])?.key||flat.find(s=>!saved[s.key])?.key||'';
- $('#nav').innerHTML=Object.entries(names).map(([k,n])=>'<button aria-current="'+(k===active)+'" data-nav="'+k+'">'+n+'</button>').join('');
+ $('#nav').innerHTML=Object.entries(names).map(([k,n])=>'<button aria-current="'+(k===active)+'" data-nav="'+k+'">'+esc(n)+'</button>').join('');
  const n=pending().length;
  $('#due').textContent=(hosted?'Map review':'Review')+(n?' · '+n:'');
  $('#due').toggleAttribute('data-count',!!n);
@@ -134,8 +141,10 @@ function topic(id,num=0,retain=false){
  const previous=modal.scrollTop;
  chosen=id+(center?'.'+center:'');
  let html=heading(t.title,id+' / '+lanes[k].title+' / '+group.title)+'<div class="mcontent"><p>'+rich(t.goal)+'</p>';
- if(hosted&&window.parent.lectureIndex?.[id]){
+ const lecture=hosted&&window.parent.lectureIndex?.[id];
+ if(lecture){
   html+='<div class="courseList topicLinks">'+
+   (lecture.guided?'<a href="/#steps/'+esc(lecture.guided)+'" target="_parent">Learn by doing <small>Guided steps →</small></a>':'')+
    '<a href="/#discover/'+id+'" target="_parent">Try first <small>Two puzzles →</small></a>'+
    '<a href="/#lecture/'+id+'" target="_parent">Read the lecture <small>Open →</small></a>'+
    '<a href="/#practice/'+id+'" target="_parent">Browse exercises <small>'+id+' →</small></a></div>';
@@ -157,7 +166,12 @@ function topic(id,num=0,retain=false){
      return '<a href="/#'+(t.ready?'learn':'preview')+'/'+esc(t.id)+'" target="_parent">'+esc(t.title)+'<small>'+state+' →</small></a>';
     }).join('')+'</div>';
    }
-   if(check&&hosted)html+='<div class="courseList"><a href="/#practice/'+item+'" target="_parent">Practise this skill →</a></div>';
+   if(check&&hosted){
+    const step=lecture?.guidedSkills?.[item];
+    html+='<div class="courseList">'+
+     (step?'<a href="/#steps/'+esc(step)+'" target="_parent">Try this guided step →</a>':'')+
+     '<a href="/#practice/'+item+'" target="_parent">Practise this skill →</a></div>';
+   }
    if(check) html+='<details><summary>Check your work</summary><p>'+rich(check)+'</p></details>'+action(item);
    if(n<contents.length) html+='<div class="actions"><button class="smallbtn" data-toggle="'+id+'.'+(n+1)+'">Next · '+esc(contents[n][0])+' →</button></div>';
    html+='</div>';
@@ -174,7 +188,7 @@ function topic(id,num=0,retain=false){
  (section?.querySelector('.skill')||modal.querySelector('.close')).focus({preventScroll:true});
 }
 function search(){
- show(heading('Find a skill','All four paths')+'<div class="mcontent"><input id="query" class="searchbox" aria-label="Search by skill or topic" placeholder="Try SLUB, rolling array, permissions or C108…" autocomplete="off"><div id="matches"></div></div>','');
+ show(heading('Find a skill','All '+codes.length+' paths')+'<div class="mcontent"><input id="query" class="searchbox" aria-label="Search by skill or topic" placeholder="Try adder, SLUB or C108…" autocomplete="off"><div id="matches"></div></div>','');
  const field=$('#query');
  field.focus();
  function update(){
@@ -187,11 +201,15 @@ function search(){
   for(const id of ids){
    const t=nodes[id];
    const group=lanes[id[0]].groups.find(g=>g.ids.includes(id));
-   rows.push([score(id+' '+t.title,t.goal,t.challenge+' '+t.return,group.title), id, t.title, id+' · '+lanes[id[0]].title]);
-   t.skills.forEach(([name,body,verify],i)=>rows.push([score(name,body,verify,id+' '+t.title)+.1,id+'.'+(i+1),name,id+' · '+t.title]));
+   const lane=lanes[id[0]].title;
+   rows.push([score(id+' '+t.title,t.goal,t.challenge+' '+t.return,group.title,lane), id, t.title, id+' · '+lane]);
+   t.skills.forEach(([name,body,verify],i)=>{
+    const key=id+'.'+(i+1);
+    rows.push([score(name,body,verify,key+' '+t.title,lane)+.1,key,name,id+' · '+t.title]);
+   });
   }
   rows=rows.filter(r=>Number.isFinite(r[0])).sort((a,b)=>a[0]-b[0]);
-  if(!field.value.trim()) rows=['C108','L103','L121','H107','H125','A119','A128'].map(id=>[0,id,nodes[id].title,id+' · '+lanes[id[0]].title]);
+  if(!field.value.trim()) rows=['C108','L103','L121','H107','H125','A119','A128','S101','S111'].map(id=>[0,id,nodes[id].title,id+' · '+lanes[id[0]].title]);
   $('#matches').innerHTML=rows.map(([,k,n,d])=>result(k,n,d)).join('')||'<p style="margin-top:22px">No match. Try a shorter name or a topic ID.</p>';
   modal.scrollTop=0;
  }

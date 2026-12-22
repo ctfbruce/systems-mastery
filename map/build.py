@@ -1,4 +1,4 @@
-"""Build the shareable, offline skill map from the four Markdown paths."""
+"""Build the shareable, offline skill map from the Markdown syllabi."""
 import json
 import re
 from pathlib import Path
@@ -26,6 +26,10 @@ LANES = {
         (117, 'Strings and range queries'), (119, 'Dynamic programming'),
         (123, 'Subsequences, intervals and trees'), (126, 'Advanced DP'),
         (129, 'Blind problem solving')]),
+    'S': ('systemverilog', 'SystemVerilog', 'Build a processor one wire at a time', [
+        (101, 'Gates and arithmetic'), (103, 'Clocks and state'),
+        (106, 'Monitors, wiring and queues'), (109, 'Processors and pipelines'),
+        (111, 'Verification lab')]),
 }
 
 
