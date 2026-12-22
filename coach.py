@@ -251,7 +251,7 @@ def profile(course,db,catalogue):
             except ValueError:
                 allowed=False
         factor=speeds.get((t['kind'],t['difficulty'],new),1)
-        minutes=max(1,round(t['minutes']*factor))
+        minutes=t['minutes'] if t.get('clocked') else max(1,round(t['minutes']*factor))
         last=past[-1] if past else {}
         # Rotation is a tiebreaker after prerequisites, suitable difficulty and need.
         score=(10 if lane==prefs_now['priority'] else 0)+min(8,days_since[lane]/3)
@@ -313,11 +313,11 @@ def programme(course,db,catalogue,session):
     today=str(course.clock())
     # Guided steps have their own ordered resume point. Randomly selecting
     # one here can put a first-time learner in the middle of a project.
-    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin'] not in ('card','steps','build')]
+    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin'] not in ('card','steps','build','lab','contest','round')]
     # Hold back the changed contract, including its title, until its first
     # scheduled blind attempt. The full Practice catalogue remains browsable.
     cold=[t for t in p['deck'] if t['resume']]
-    cold.extend(t for t in available if t['cold'])
+    cold.extend(t for t in p['deck'] if t['cold'] and not t['resume'])
     def prepared(k):
         return all(q in p['studied'] for q in progression.EXTRA_BEFORE.get(k, ()) if q in TOPICS)
     # Reading and independent practice remain open. Use the ramp when

@@ -61,10 +61,11 @@ class Mastery(unittest.TestCase):
             self.assertTrue(all(x['ready'] for x in p['deck'] if x['kind']!='guest'))
             self.assertIn('lab-7-delay',seen)
             self.assertIn('lab-a130',seen)
-            # The replay-buffer lab verifies one streaming implementation.
-            # The blind round journals still confer no timed or transfer credit.
+            # Six executable rounds now add implementation evidence. Neither
+            # timed practice nor the older journals can confer transfer credit.
+            self.assertTrue({f'contest-a{n:02}' for n in range(1, 7)} <= seen)
             self.assertEqual({k for k in p['state'] if k[0].startswith('A130.')},
-                             {('A130.5','implementation')})
+                             {(f'A130.{n}','implementation') for n in (3, 4, 5)})
 
     def test_two_unrelated_early_programs_do_not_skip_two_chapters(self):
         with self.course.db() as db:

@@ -52,20 +52,20 @@ def tasks(*, original=False):
 def index():
     """Public navigation only. Never include solutions, private vectors or hints."""
     from training import CATALOGUE
-    from catalogue import freeze, TOPICS
+    from catalogue import entry, freeze, TOPICS
+    from .curriculum import order
     by_unit, links, definitions = {}, {}, {}
     for code, unit in sequence():
         by_unit[code]=dict(id=code, topic=unit['topic'], title=unit['title'],
                            intro=unit['intro'], after=unit.get('after'), lessons=[])
     # A larger starter edit does not invalidate work on an identical contract.
     # Exercises whose tests changed are separate versions in History.
-    for prior in tasks(original=True):
-        if prior['id'] in SUPPORTED:
-            current = CATALOGUE[prior['id']]
-            fields = set(SUPPORTED[prior['id']]) | {'supported', 'explain'}
-            previous = {k:v for k,v in current.items() if k not in fields}
-            previous.update({field:prior[field] for field in fields if field in prior})
-            definitions[freeze(previous)[0]] = prior['id']
+    for original in (True, False):
+        for prior in tasks(original=original):
+            previous = entry(prior, 'steps')
+            key = prior['id']
+            if CATALOGUE[key]['version'] == previous['version']:
+                definitions[freeze(previous)[0]] = key
     for t in CATALOGUE.values():
         if t['origin'] not in ('steps', 'build'):
             continue
@@ -77,13 +77,17 @@ def index():
             prior = dict(t, requires=TOPICS[t['skill'][:4]]['requires'])
             definitions[freeze(prior)[0]] = key
         info = {k:t[k] for k in ('id','title','skill','project','minutes')}
-        info['stage'] = 'Build' if t.get('build') else 'Supported' if t.get('supported') or t['project'] else 'Guided'
+        info['stage'] = ('Build' if t.get('build') else 'Independent' if not t['guided']
+                         else 'Supported' if t.get('supported') or t['project'] else 'Guided')
         by_unit[t['unit']]['lessons'].append(info)
-        if t.get('build'):
+        if t.get('build') or t.get('bridge'):
             continue
         topic = links.setdefault(t['stepTopic'],dict(guided=key,guidedSkills={}))
         if t['skill'].startswith(t['stepTopic']+'.'):
             topic['guidedSkills'].setdefault(t['skill'], key)
+    for unit in by_unit.values():
+        lessons = {l['id']: l for l in unit['lessons']}
+        unit['lessons'] = [lessons[key] for key in order(lessons, CATALOGUE)]
     return list(by_unit.values()), links, definitions
 
 
@@ -96,7 +100,8 @@ def progress(db):
     definitions = index()[2]
     result = {}
     for copy, key, closed in db.execute(
-            "SELECT id,definition,closed FROM drafts WHERE exercise LIKE 'step-%' OR exercise LIKE 'build-%' ORDER BY id"):
+            """SELECT id,definition,closed FROM drafts WHERE exercise LIKE 'step-%'
+               OR exercise LIKE 'build-%' OR exercise LIKE 'bridge-%' ORDER BY id"""):
         if key in definitions:
             row = result.setdefault(definitions[key], {})
             row.update(copy=copy, passed=bool(closed or row.get('passed')), open=not closed)

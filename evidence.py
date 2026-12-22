@@ -31,6 +31,8 @@ MIGRATIONS = [
     ),
     ('CREATE TABLE reflections(day TEXT PRIMARY KEY, body TEXT, revision INT)',),
     pathways.MIGRATION,
+    ('''CREATE TABLE round_changes(draft INTEGER PRIMARY KEY, at TEXT NOT NULL,
+           baseline TEXT NOT NULL, early INTEGER NOT NULL)''',),
 ]
 
 

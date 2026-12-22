@@ -38,7 +38,30 @@ def units():
 
 @lru_cache(maxsize=1)
 def lesson_ids():
-    return {k: [l['id'] for l in units()[k]['lessons']] if k in units() else [k] for k in ORDER}
+    from training import CATALOGUE
+    from guided.curriculum import order
+    result = {k: [l['id'] for l in units()[k]['lessons']] if k in units() else [k] for k in ORDER}
+    for task in CATALOGUE.values():
+        if task['origin'] == 'lab':
+            result[task['unit']].append(task['id'])
+    for k in CORE:
+        if k not in units():
+            result[k] = order(result[k], CATALOGUE)
+    return result
+
+
+def paired_unit(key):
+    """Accept only a public paired lesson or one of its associated graded labs."""
+    from training import CATALOGUE
+    if key in CORE and key not in units():
+        return key
+    task = CATALOGUE.get(key)
+    return task['unit'] if task and task['origin'] == 'lab' else None
+
+
+def paired_id(key):
+    topic = paired_unit(key)
+    return (checks()[topic] if key == topic else key) if topic else None
 
 
 @lru_cache(maxsize=1)
@@ -50,48 +73,57 @@ def lesson_numbers():
 @lru_cache(maxsize=1)
 def checks():
     from training import CATALOGUE
-    # Prefer a lecture's own executable contract. Some early lectures borrow
-    # a week-one lab. Start Linux with shell arguments, before CPU masks.
-    first = {'L101': 'two-words', 'H102': 'pair-kind', 'A101': 'lab-5-streak',
-             'A119': 'step-count', 'C111': 'two-objects'}
-    result = {}
-    for key, tasks in pathways.builds(CATALOGUE).items():
-        choices = [t for t in tasks if not t.get('transferFrom')]
-        if choices:
-            result[key] = min(choices, key=lambda t: (first.get(key) != t['id'],
-                              t.get('lecture') != key, t['minutes'], t['id']))['id']
-    return result
+    return pathways.primary_checks(CATALOGUE)
 
 
-def _complete(studied, steps):
-    # A supported project opens other topics for exploration. Coverage on the
-    # recommended route requires the final build, or the project in a kernel lab.
-    return (set(studied) - units().keys()) | {
-        key for key, unit in units().items()
-        if steps.get(unit['lessons'][-1]['id'], {}).get('passed')}
+def lab_progress(db):
+    from training import CATALOGUE
+    # Replaying a different exercise in the same topic never closes a lab.
+    keys = {paired_id(k): k for topic in CORE if topic not in units() for k in lesson_ids()[topic]}
+    passed = {}
+    for exercise, version in db.execute("""
+            SELECT DISTINCT a.exercise,a.version FROM attempts a
+            JOIN observations o ON o.attempt=a.id WHERE o.counted AND a.ok"""):
+        if exercise in keys and version == CATALOGUE[exercise]['version']:
+            passed[keys[exercise]] = dict(passed=True)
+    return passed
+
+
+def _complete(steps):
+    done = set()
+    for key in CORE:
+        ids = lesson_ids()[key]
+        if key in units():
+            # Completing the build lets an experienced learner skip earlier drills.
+            last = next((l['id'] for l in units()[key]['lessons'] if l['stage']=='Build'), ids[-1])
+        else:
+            last = key
+        if all(steps.get(item, {}).get('passed') for item in ids[ids.index(last):]):
+            done.add(key)
+    return done
 
 
 def _entry(key, steps):
-    """Use the actual exercise skill, including C work in early kernel models."""
     from training import CATALOGUE
     unit = units().get(key)
-    if unit:
-        lessons = unit['lessons']
-        if lessons[-1]['stage']=='Build' and steps.get(lessons[-2]['id'], {}).get('passed'):
-            step = lessons[-1]
-        else:
-            step = next((l for l in lessons if not steps.get(l['id'], {}).get('passed')), lessons[-1])
-        return dict(title=unit['title'], route='steps/'+step['id'], lesson=step['title'],
-                    skill=step['skill'])
-    task = CATALOGUE[checks()[key]]
-    return dict(title=TOPICS[key]['title'], route='lesson/'+key, lesson=task['title'],
-                skill=task['skill'])
+    ids = lesson_ids()[key]
+    # After the checkpoint, lead straight into its integration work.
+    checkpoints = ([l['id'] for l in unit['lessons'] if l['project'] or l['stage']=='Build']
+                   if unit else [key])
+    for check in reversed(checkpoints):
+        if steps.get(check, {}).get('passed'):
+            ids = ids[ids.index(check):]
+            break
+    item = next((i for i in ids if not steps.get(i, {}).get('passed')), ids[-1])
+    task = CATALOGUE[item if unit else paired_id(item)]
+    return dict(title=(unit or TOPICS[key])['title'], route=('steps/' if unit else 'lesson/')+item,
+                lesson=task['title'], skill=task['skill'])
 
 
 def summary(db, studied):
     """Lightweight handoff for Today and lesson pages, without reading the CPU checkout."""
-    steps = guided.progress(db)
-    done = _complete(studied, steps)
+    steps = guided.progress(db) | lab_progress(db)
+    done = _complete(steps)
     key = next((k for k in CORE if k not in done), None)
     focus = dict(id=key, number=NUMBERS[key], why=WHY[key], **_entry(key, steps)) if key else None
     return dict(count=len(done.intersection(CORE)), total=len(CORE), next=focus, numbers=NUMBERS,

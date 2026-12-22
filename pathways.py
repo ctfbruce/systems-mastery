@@ -143,7 +143,7 @@ def builds(catalogue):
     """Executable contracts by topic, including ordinary exercises without a lecture link."""
     choices={}
     for task in catalogue.values():
-        if task['kind'] not in ('code','shell','sv') or task['origin'] in ('diagnostic','return','skill','build'):
+        if task['kind'] not in ('code','shell','sv') or task['origin'] in ('diagnostic','return','skill','build','lab','contest'):
             continue
         if task['origin']=='steps' and (not task['project'] or task['kind']!='sv'):
             continue
@@ -151,6 +151,19 @@ def builds(catalogue):
                       if set(dims).intersection(('implementation','diagnosis'))}:
             choices.setdefault(topic,[]).append(task)
     return choices
+
+
+def primary_checks(catalogue):
+    """Use the same exercise for the chapter, its editor and its delayed variant."""
+    first = {'L101': 'two-words', 'H102': 'pair-kind', 'A101': 'lab-5-streak',
+             'A119': 'step-count', 'C111': 'two-objects'}
+    result = {}
+    for key, tasks in builds(catalogue).items():
+        choices = [t for t in tasks if not t.get('transferFrom')]
+        if choices:
+            result[key] = min(choices, key=lambda t: (first.get(key) != t['id'],
+                              t.get('lecture') != key, t['minutes'], t['id']))['id']
+    return result
 
 
 def study_progress(rows,catalogue):
@@ -166,7 +179,7 @@ def study_progress(rows,catalogue):
     for r in rows:
         key=r['exercise']
         task=catalogue.get(key)
-        if not task or task['origin']=='skill':
+        if not task or task['origin'] in ('skill','lab','contest'):
             continue
         if task['origin']=='steps' and (not task['project'] or task['unit'].startswith('K')):
             continue

@@ -22,11 +22,16 @@ class SkillChecks(unittest.TestCase):
         self.course = Course(Path(tmp.name))
 
     def test_scope_and_reachability(self):
-        # Guided C/K steps deliberately overlap the existing skill bank.
-        old = {s for t in CATALOGUE.values() if t['origin']!='skill' and
+        # Preserve the original bank. Later coding labs and timed rounds
+        # add implementation evidence for some of these same skills.
+        old = {s for t in CATALOGUE.values() if t['origin'] not in ('skill','lab','contest') and
+               not t.get('bridge') and
                (t['origin']!='steps' or t['kind']=='sv') and
                t['kind'] in ('quiz','code','shell','guest','sv') for s in t['evidence']}
         self.assertEqual(set(CHECKS), SKILLS.keys() - old)
+        self.assertEqual(set(SKILLS),{s for t in CATALOGUE.values()
+                         if t['kind'] in ('quiz','response','code','shell','guest','sv')
+                         for s in t['evidence']})
         self.assertEqual(Counter(k[0] for k in CHECKS), dict(C=120,A=142,L=215,H=155))
         self.assertEqual(Counter(t['scope'] for t in CHECKS.values()),dict(D=153,P=479))
         self.assertEqual(Counter(t['kind'] for t in CHECKS.values()),

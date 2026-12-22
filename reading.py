@@ -11,7 +11,9 @@ import guided
 
 
 def library(course):
+    from progression import lab_progress, lesson_ids, paired_unit
     with course.db() as db:
+        passed=lab_progress(db)
         seen={r['topic']:dict(section=r['section'],marks=json.loads(r['marks']),updated=r['updated'])
               for r in db.execute('SELECT topic,section,marks,updated FROM reading')}
     items={}
@@ -22,13 +24,21 @@ def library(course):
                 title=f.readline().strip().lstrip('# ').split(' · ',1)[-1]
             items[k]=dict(title=title,topic=t['title'],pilot=PILOTS.get(k),requires=t['requires'],
                           reading=seen.get(k),**guided.links(k))
+            if paired_unit(k):
+                sequence=lesson_ids()[k]
+                if k in passed:
+                    sequence=sequence[sequence.index(k):]
+                items[k]['paired']=next((item for item in sequence if item not in passed), k)
     return dict(items=items,subjects=SUBJECTS)
 
 
 def article(course,k):
     if k not in TOPICS or not (path:=lecture_path(k)):
         raise Problem('Lecture unavailable.')
+    from progression import lab_progress, paired_unit
+    from guided.paired import context
     with course.db() as db:
+        lesson=context(k, lab_progress(db)) if paired_unit(k) else {}
         bridges=pathways.connections(db,k)
         intro=pathways.introduction(db,course,k)
         r=db.execute("SELECT * FROM reading WHERE topic=?",(k,)).fetchone()
@@ -61,7 +71,7 @@ def article(course,k):
             check.update(copy=d['id'],revision=d['revision'],starter=d['source'])
         checks.append(check)
     from progression import checks as paired_checks
-    return dict(intro=intro,pairedCheck=paired_checks().get(k),lessonTheory=THEORY.get(k),
+    return dict(intro=intro,pairedCheck=paired_checks().get(k),lessonTheory=THEORY.get(k),**lesson,
                 bridges=bridges,topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
                 requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
                 checks=checks,skillChecks=sorted(skills,key=lambda t:int(t['skill'].split('.')[1])),

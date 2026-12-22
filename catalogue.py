@@ -113,20 +113,25 @@ def validate(entries):
     walk(graph)
 
 
+def entry(obj, source):
+    """Normalize a trusted task, including earlier starter-only revisions."""
+    skill = obj['skill']
+    t = dict(version=1, difficulty=LEVELS[0], requires=TOPICS[skill[:4]]['requires'],
+             verification=MODES[obj['kind']], environment=MODES[obj['kind']],
+             hints=[], theory='', explain='', examples=[], type=obj['kind'])
+    t.update(obj, origin=source)
+    if 'main' in t.get('files', {}):
+        t['starter'] = t['files']['main']
+    return t
+
+
 def build(exercises, days, cards):
     items = {}
     def add(obj,source):
         k=obj['id']
         if k in items:
             raise ValueError('Duplicate ID '+k)
-        skill=obj['skill']
-        t=dict(version=1, difficulty=LEVELS[0], requires=TOPICS[skill[:4]]['requires'],
-               verification=MODES[obj['kind']], environment=MODES[obj['kind']],
-               hints=[], theory='', explain='', examples=[], type=obj['kind'], **{})
-        t.update(obj, origin=source)
-        if 'main' in t.get('files',{}):
-            t['starter']=t['files']['main']
-        items[k]=t
+        items[k]=entry(obj,source)
 
     from pace import GUIDED
     for k,x in exercises.items():
@@ -143,9 +148,10 @@ def build(exercises, days, cards):
     for k,x in cards.items():
         add(dict(x,id=k,skill=CARDS[k],title=x['question'],prompt=x['question'],kind='quiz',
                  evidence={CARDS[k]:['recall']},type='Recall',minutes=1), 'card')
+    from algorithm_tasks import measured_checks
     for p in sorted((ROOT/'content').glob('*.exercise.json')):
         for x in json.loads(p.read_text()):
-            add(x,'studio')
+            add(measured_checks(x),'studio')
     from algorithm_tasks import tasks as algorithm_tasks
     from changed_tasks import tasks as changed_tasks
     for task in changed_tasks():
@@ -273,6 +279,8 @@ def build(exercises, days, cards):
             credit['C102.4']=['implementation']
         add(dict(t,day=i,kind='code',type='Cold return',requires=[],
                  transferFrom=f'placement-{i}', evidence=credit),'return')
+    from guided.curriculum import extend
+    extend(items, add)
     validate(items)
     return items
 

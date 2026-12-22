@@ -13,6 +13,7 @@ from grader import grade, experiment
 from training import CATALOGUE, Problem, Conflict, MAX_SOURCE, stamp
 
 TIMERS={'Quick draw':45,'Speed round':300,'Investigation':720,'Wildcard':1500}
+RULE_MINUTE = 35
 
 
 def menu(course):
@@ -31,7 +32,7 @@ def offer(course,forced=False):
         p=coach.profile(course,db,CATALOGUE)
         groups={k:[] for k in TIMERS}
         for t in p['deck']:
-            if t['origin'] in ('steps','build') or t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
+            if t['origin'] in ('steps','build','lab','contest') or t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
                 continue
             group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
                    else 'Investigation' if t['minutes']<=15 else 'Wildcard')
@@ -69,16 +70,19 @@ def begin(course,p):
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
         if p.get('lesson'):
-            from progression import checks
-            topic=p['lesson']
-            if (not isinstance(topic, str) or topic[:1] not in ('A','H','L')
-                    or checks().get(topic)!=task['id'] or task.get('transferFrom')
+            from progression import paired_id
+            from guided.paired import KEEP_SOURCE
+            item=p['lesson']
+            if (not isinstance(item, str) or paired_id(item)!=task['id'] or task.get('transferFrom')
                     or timer or p.get('blind') or p.get('inline') or p.get('blank')):
                 raise Problem('Choose a lesson with a paired exercise.')
-            previous=db.execute("""SELECT id FROM drafts WHERE definition=? AND blind=0
-                AND timer IS NULL ORDER BY closed, id DESC LIMIT 1""",(key,)).fetchone()
-            if previous:
-                return dict(id=previous[0])
+            if task['id'] not in KEEP_SOURCE and task['origin']!='lab':
+                source=''
+            if not p.get('retry'):
+                previous=db.execute("""SELECT id FROM drafts WHERE definition=? AND blind=0
+                    AND timer IS NULL ORDER BY closed, id DESC LIMIT 1""",(key,)).fetchone()
+                if previous:
+                    return dict(id=previous[0])
         if task['origin'] in ('steps','build'):
             # Opening a step twice must resume the same versioned copy, even
             # when the two tabs open concurrently. A retry is always explicit.
@@ -103,8 +107,17 @@ def begin(course,p):
                 raise Conflict('Another tab started this exercise. Copy your text and reload.')
         blind=bool(p.get('blind') or timer)
         kind='inline' if p.get('inline') else task['kind']
+        if p.get('lesson'):
+            kind='lesson'
         if task['origin'] in ('steps','build'):
-            kind='build' if task.get('build') else 'scratch' if p.get('blank') else 'step'
+            if task.get('build'):
+                kind='build'
+            elif p.get('blank'):
+                kind='scratch'
+            else:
+                # An old 'step' draft always had a guided starter. Keep that
+                # distinction even if a lesson now opens on a blank editor.
+                kind='step' if task.get('guided') else 'independent'
         if task.get('transferFrom') and blind and kind!='inline':
             due=evidence.transfer_dates(db,CATALOGUE).get(task['id'])
             if due and course.clock()>=due:
@@ -130,6 +143,30 @@ def guided_copy(t,d):
     return bool(t.get('guided') or t['id'].startswith('bench-c'))
 
 
+def elapsed(d):
+    return max(1,int(time.time()-datetime.fromisoformat(d['born']).timestamp()))
+
+
+def rule_change(db, num):
+    return db.execute('SELECT at,baseline,early FROM round_changes WHERE draft=?',(num,)).fetchone()
+
+
+def prior_metrics(db,d,result):
+    """Compare only complete, measured runs against this exact frozen contract."""
+    meter=result.get('metrics')
+    if not meter or not result['ok'] or meter['cases']!=result['total']:
+        return
+    previous=[]
+    for row in db.execute("""SELECT outcome FROM drafts WHERE definition=? AND closed=1
+            AND hints=0 AND revealed=0 ORDER BY id DESC LIMIT 10""",(d['definition'],)):
+        prior=json.loads(row[0] or '{}')
+        sample=prior.get('metrics')
+        if sample and sample['cases']==result['total'] and prior.get('ok') and not prior.get('assisted'):
+            previous.append(sample['elapsedNs'])
+    if previous:
+        meter.update(priorNs=round(median(previous)), priorRuns=len(previous))
+
+
 def view(course,num):
     with course.db() as db:
         d,t=load(db,num)
@@ -141,8 +178,21 @@ def view(course,num):
             if d['closed'] and t['scope']=='P' and t['notebook'] in CATALOGUE:
                 obj['fullTask']=CATALOGUE[t['notebook']]['prompt']
         obj['guided']=guided_copy(t,d)
+        if d['kind']=='lesson':
+            from guided.paired import presentation
+            obj.update(presentation(t,d))
+            obj['lessonKey']=t['id'] if t['origin']=='lab' else t['skill'][:4]
+            obj.pop('harness',None)
+        if t['origin']=='contest':
+            obj.update(contest=True)
+            if t.get('change'):
+                change=rule_change(db,num)
+                obj['changeMinute']=RULE_MINUTE
+                if change:
+                    obj.update(change=t['change'],baseline=change['baseline'],early=bool(change['early']))
         if t['origin'] in ('steps','build'):
-            obj.update({k:t[k] for k in ('unit','stepTopic','project','build','supported','inputs','outputs','seq','hold') if k in t})
+            obj.update({k:t[k] for k in ('unit','stepTopic','project','build','supported','bridge','inputs','outputs','seq','hold') if k in t})
+            obj['fromSpec']=not t['guided']
             obj['scratch']=d['kind']=='scratch'
             obj['attempted']=bool(db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone())
             if 'files' in obj:
@@ -155,16 +205,19 @@ def view(course,num):
                 obj['editLine']=next((i for i,(x,y) in enumerate(lines,1) if x!=y),1)
             if t['kind']=='sv':
                 obj['sample']='\n'.join(' '.join(map(str,row[:len(t['inputs'])])) for row in t['rows'][:5])
-            if t.get('build') and d['closed']:
-                due=evidence.transfer_dates(db,CATALOGUE).get('changed-'+t['unit'].lower())
-                if due:
-                    obj['returnDue']=str(due)
         elif t['kind']=='sv':
             obj.update({k:t[k] for k in ('inputs','outputs','seq','hold') if k in t})
+        if d['closed'] and (t.get('build') or d['kind']=='lesson'):
+            due=evidence.transfer_dates(db,CATALOGUE)
+            dates=[day for key,day in due.items() if CATALOGUE[key]['transferFrom']==t['id']]
+            if dates:
+                obj['returnDue']=str(min(dates))
         if t.get('privateChecks') or t.get('transferFrom'):
             obj.pop('harness',None)
         if d['blind'] and not d['closed']:
             obj.update(title='Mystery problem',skill='',theory='',lecture='',requires=[],type='Blind challenge')
+            if t['origin']=='contest':
+                obj.update(title=t['title'],type='Timed programming round')
             obj.pop('notebook',None)
         obj.update(draft=d['id'],revision=d['revision'],source=d['source'],born=d['born'],
                    timer=d['timer'],blind=d['blind'],done=bool(d['closed']),hints=t['hints'][:d['hints']],
@@ -179,6 +232,10 @@ def view(course,num):
                       if not CATALOGUE.get(k,{}).get('transferFrom')]
             obj.update(solution=t.get('solution',''),answer=t.get('answer'),explain=t['explain'],
                        variants=variants,mistakes=t.get('mistakes',[]))
+            if t['origin']=='contest' and d['closed']:
+                guide=CATALOGUE.get('round-'+t['id'][-2:])
+                if guide:
+                    obj['examiner']=guide['explain']
         if d['hints'] or obj['outcome']:
             obj['remedial']=t.get('remedial',[])
             obj['repair']=t.get('repair')
@@ -201,21 +258,30 @@ def update(course,p):
                 raise Problem('Use plain text up to 32 KiB.')
             db.execute('UPDATE drafts SET source=?,revision=revision+1,outcome=NULL WHERE id=?',(text,num))
             return dict(revision=d['revision']+1)
-        if op=='hint':
+        pending=bool(t.get('change') and t['origin']=='contest' and not rule_change(db,num))
+        if op=='change':
+            if not pending:
+                raise Problem('No new rule for this draft.')
+            db.execute('INSERT INTO round_changes(draft,at,baseline,early) VALUES(?,?,?,?)',
+                       (num,stamp(),d['source'],int(elapsed(d)<RULE_MINUTE*60)))
+            db.execute('UPDATE drafts SET revision=revision+1,outcome=NULL WHERE id=?',(num,))
+        elif op=='hint':
             if t['origin']=='diagnostic':
                 pathways.probe(db,d,t,p)
             db.execute('UPDATE drafts SET hints=min(hints+1,?), revision=revision+1 WHERE id=?',(len(t['hints']),num))
         elif op=='reveal':
+            if pending:
+                raise Problem('Save your baseline before opening the second requirement.')
             if not db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone():
                 raise Problem('Make one attempt before opening the solution.')
             db.execute('UPDATE drafts SET revealed=1, revision=revision+1 WHERE id=?',(num,))
-    if op in ('hint','reveal'):
+    if op in ('hint','reveal','change'):
         return view(course,num)
     if op not in ('run','submit','check'):
         raise Problem('Unknown practice operation.')
     answer=d['source']
     verified=t['kind'] not in ('journal','experiment')
-    if op=='run' and t.get('clocked'):
+    if op=='run' and t.get('clocked') and t['kind']=='journal':
         from runner import assess
         inp=p.get('stdin','')
         if not isinstance(inp,str) or len(inp.encode())>8192:
@@ -237,20 +303,38 @@ def update(course,p):
         if not isinstance(stdin,str) or len(stdin.encode())>8192:
             raise Problem('Use at most 8 KiB of input.')
         from runner import assess
-        result=assess(t,answer,stdin if op=='run' else None)
+        target=dict(t,cases=t['cases'][:t['baselineCases']]) if pending else t
+        result=assess(target,answer,stdin if op=='run' else None)
         if op=='run':
             return result
         if result.get('unavailable'):
             raise Problem(result['error'])
+        if pending:
+            # A successful baseline test is feedback only. Require the full suite to submit.
+            result['baseline']=True
+            op='check'
+        if t['origin']=='contest':
+            result.pop('reduced',None)
+            for i,case in enumerate(result.get('results',[])):
+                if i>=len(t['examples']):
+                    case.update(hidden=True)
+                    for field in ('input','expected','actual'):
+                        case.pop(field,None)
+                    # Never replay learner prints of a private fixture.
+                    if not case['ok'] and not case['reason'].startswith('Work budget exceeded'):
+                        result['diagnostics']=''
     closed=op=='submit' and (result['ok'] or result.get('unverified'))
     guided=guided_copy(t,d)
     assisted=bool(d['hints'] or d['revealed'] or guided)
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
         load(db,num,p['revision'])
+        if not pending:
+            prior_metrics(db,d,result)
         if d['timer'] and closed:
-            elapsed=max(1,int(time.time()-datetime.fromisoformat(d['born']).timestamp()))
-            result.update(elapsed=elapsed,limit=d['timer'])
+            result.update(elapsed=elapsed(d),limit=d['timer'])
+            if t['origin']=='contest' and t.get('change'):
+                result['earlyChange']=bool(rule_change(db,num)['early'])
             if result['ok'] and not assisted:
                 past=[json.loads(row[0])['elapsed'] for row in db.execute('''SELECT outcome FROM drafts
                     WHERE definition=? AND timer=? AND closed=1 AND hints=0 AND revealed=0''',

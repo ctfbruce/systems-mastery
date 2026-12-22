@@ -176,6 +176,8 @@ class CourseRecommendations(unittest.TestCase):
         self.solve('step-c123-5')
         check('H102', 5, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
         self.solve('build-c123')
+        check('H102', 5, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
+        self.solve('bridge-c123-stream')
         check('H102', 6, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
 
     def test_model_hooks_and_earlier_definition_resume(self):

@@ -46,11 +46,11 @@ class GuidedSteps(unittest.TestCase):
         self.assertEqual(Counter(u['id'][0] for u in units),dict(C=23,K=7,S=11))
         self.assertEqual([u['id'] for u in units[:5]],['C101','K101','C102','K102','C103'])
         lessons=[l for u in units for l in u['lessons']]
-        self.assertEqual(len(lessons),279)
+        self.assertEqual(len(lessons),280)
         self.assertEqual(sum(l['stage']=='Build' for l in lessons),34)
         bridges=[l for l in lessons if l['id'].startswith('bridge-')]
-        self.assertEqual(Counter(l['skill'][0] for l in bridges),dict(C=16,S=5))
-        self.assertEqual(Counter(l['stage'] for l in bridges),dict(Independent=18,Guided=3))
+        self.assertEqual(Counter(l['skill'][0] for l in bridges),dict(C=17,S=5))
+        self.assertEqual(Counter(l['stage'] for l in bridges),dict(Independent=19,Guided=3))
         self.assertEqual({l['id'] for l in lessons},{k for k,t in CATALOGUE.items() if t['origin'] in ('steps','build')})
         self.assertEqual({l['skill'] for l in lessons if l['skill'][0]=='S'},{k for k in SKILLS if k[0]=='S'})
         shelf=reading.library(self.course)['items']
