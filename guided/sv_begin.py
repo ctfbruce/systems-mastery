@@ -40,15 +40,15 @@ _WORDS = range(16)
 
 WIRES = dict(
     topic='S101', title='From one wire to a full adder',
-    intro='Turn on a lamp. Then build a tiny scoreboard that can count three players pressing at once.',
+    intro='Connect a switch to a lamp. Then build a one-bit adder by counting how many inputs are high.',
     lessons=[
         _lesson(
             'S101.1', 'Light your first lamp', ['button'], ['lamp'],
             [(0, 0), (1, 1), (0, 0)],
-            explain="A wire can carry a low bit (0) or a high bit (1). "
-                    "The simulator moves the `button` input for you. "
-                    "`assign` connects the `lamp` output to whatever is on the right. "
-                    "Right now `1'b0` is a single bit stuck at zero.",
+            explain="A `module` describes a circuit. Here each `logic` signal carries one bit, low (0) or high (1). "
+                    "The simulator changes the `button` input. "
+                    "`assign` continuously drives the `lamp` output with the value on the right of `=`. "
+                    "The constant `1'b0` means one binary bit set to zero.",
             prompt="Replace just `1'b0` so the lamp follows the button. "
                    "Keep the semicolon. Predict the lamp for button values 0, 1, 0.",
             body="assign lamp = button;",
@@ -68,14 +68,14 @@ WIRES = dict(
             edit=('~closed', 'closed'),
             hints=["Try the two sensor positions separately. Each needs the opposite output.",
                    "Put a tilde immediately before `closed` on the assignment line."],
-            takeaway="You just built a NOT gate. Giving a signal a clear name makes its meaning easier to check.",
+            takeaway="This is a NOT gate. With the door open, `closed` goes low and `warning` goes high.",
         ),
         _lesson(
             'S101.3', 'Require both keys', ['left_key', 'right_key'], ['go'],
             [(a, b, a & b) for a, b in _PAIRS],
-            explain="An OR gate (`|`) opens with either key. An AND gate (`&`) requires both. "
-                    "Two one-bit inputs give four possible pairs. The simulator checks them all.",
-            prompt="Allow `go` only when both keys are high. Which single-key pair would fool an OR gate?",
+            explain="An OR gate (`|`) outputs 1 when either or both inputs are high. AND (`&`) requires both. "
+                    "A truth table lists all four input pairs and their outputs. Read 01 as left input low, right input high.",
+            prompt="Set `go` high only when both keys are high. Which rows distinguish OR from AND?",
             body="assign go = left_key & right_key;",
             edit=(' & ', ' | '),
             hints=["Try 01. A lone right key should keep `go` low.",
@@ -95,29 +95,29 @@ WIRES = dict(
             takeaway="XOR answers two questions at once. Do these two bits differ? Is their total odd?",
         ),
         _lesson(
-            'S101.5', 'Count two players', ['a', 'b'], ['sum', 'carry'],
+            'S101.5', 'Count the high inputs', ['a', 'b'], ['sum', 'carry'],
             [(a, b, (a+b) % 2, (a+b) // 2) for a, b in _PAIRS],
-            explain="A scoreboard has a lamp worth one (`sum`) and a lamp worth two (`carry`). "
-                    "The score is `2*carry + sum`. XOR already gives the ones lamp. "
+            explain="Adding two bits can give 0, 1 or 2. Write that count on two wires, `carry` on the left and `sum` on the right. "
+                    "In binary, 10 means two. XOR already gives the low bit. "
                     "Each `assign` drives its own wire at the same time.",
-            prompt="Count the lit buttons with `2*carry + sum`. When both are high the score should be two. "
-                   "Which lamp must stay dark?",
+            prompt="Connect `carry` so `2*carry + sum` equals the number of high inputs. "
+                   "For `a=1` and `b=1`, which output must be zero?",
             body="""
                 assign sum = a ^ b;
                 assign carry = a & b;
             """,
             edit=('a & b', "1'b0"),
-            hints=["The carry lamp lights on just one input pair.",
+            hints=["Only one input pair produces a carry.",
                    "Reuse the two-key rule. Both inputs must be high."],
-            takeaway="That pair of gates is a half adder. For 11 the sum lamp goes dark and the carry lamp lights.",
+            takeaway="These gates form a half adder. Two high inputs produce `carry=1` and `sum=0`.",
         ),
         _lesson(
             'S101.6', 'Build a full adder', ['a', 'b', 'cin'], ['sum', 'carry'],
             [(*bits, sum(bits) % 2, sum(bits) // 2) for bits in product(_BITS, repeat=3)],
-            explain="Add a bonus button `cin` worth one. A named internal wire (`logic pair_sum`) carries "
+            explain="A full adder includes a third input, the carry-in `cin`. An internal signal (`logic pair_sum`) carries "
                     "the first pair’s low bit. Feed that bit and `cin` into a second half adder. "
                     "Either half can make a carry.",
-            prompt="Finish the two output lines. Count all three buttons with `2*carry + sum`. "
+            prompt="Finish the two output lines so `2*carry + sum` equals `a + b + cin`. "
                    "Try 011, 110 and 111 on paper before checking all eight rows.",
             body="""
                 logic pair_sum;
@@ -126,7 +126,7 @@ WIRES = dict(
                 assign carry = (a & b) | (pair_sum & cin);
             """,
             edit=[("pair_sum ^ cin", "pair_sum"), ("(a & b) | (pair_sum & cin)", "a & b")],
-            hints=["The final low bit is odd when exactly one of `pair_sum` and `cin` is high.",
+            hints=["The final low bit is 1 when exactly one of `pair_sum` and `cin` is high.",
                    "Use XOR for the new sum. OR together the carry from `a & b` and the carry from `pair_sum & cin`."],
             takeaway="Eight rows cover every binary input to this cell. A neighbouring cell can use its carry as `cin`.",
         ),
@@ -158,7 +158,7 @@ BUSES = dict(
         _lesson(
             'S102.1', 'Pick out two wires', [('x', 4)], [('pair', 2)],
             [(x, x // 4) for x in _WORDS],
-            explain="`logic [3:0] x` is four bits side by side. The leftmost bit has index 3, the rightmost 0. "
+            explain="`logic [3:0] x` groups four bits into a bus. Positions 3, 2, 1, 0 have weights 8, 4, 2, 1. "
                     "`x[1:0]` reads the lower pair, including both endpoints. The simulator shows values in decimal.",
             prompt="Select the upper pair. For binary 1101 (decimal 13), return 11 (decimal 3).",
             body="assign pair = x[3:2];",
@@ -173,7 +173,7 @@ BUSES = dict(
             explain="Braces join bits from left to right. `{high, low}` puts `high` on the left and `low` on the right. "
                     "This is called concatenation.",
             prompt="Exchange the upper and lower pairs of `x`. Keep the order within each pair. "
-                   "Predict 1101 → 0111 before checking.",
+                   "What should 1101 become?",
             body="assign y = {x[1:0], x[3:2]};",
             edit=('{x[1:0], x[3:2]}', '{x[3:2], x[1:0]}'),
             hints=["The right-hand pair of the input must end up in the left-hand position of the output.",
@@ -193,7 +193,7 @@ BUSES = dict(
             takeaway="The data buses stay four bits wide. A single control wire chooses which one reaches the output.",
         ),
         _lesson(
-            'S102.4', 'Rescue the fifth bit', _BUSES, [('y', 4), 'carry'],
+            'S102.4', 'Keep the fifth bit', _BUSES, [('y', 4), 'carry'],
             [(a, b, (a+b) % 16, (a+b) // 16) for a, b in _words()],
             explain="Four bits hold 0 through 15. Here `+` adds two values with a leading zero each, "
                     "so the full sum fits in `total[4:0]`. A single index such as `total[2]` reads one bit.",
@@ -214,9 +214,9 @@ BUSES = dict(
             'S102.5', 'Give each operation a code', [*_BUSES, ('op', 2)], [('y', 4)],
             [(a, b, op, y) for a, b in _words()
              for op, y in enumerate((a & b, a | b, a ^ b, 15-a))],
-            explain="`always_comb` recalculates when inputs change. A `case` picks one branch. "
-                    "Each uses `=` to give `y` its value. `2'd1` means decimal 1 on two bits. "
-                    "Bitwise operators work on each matching pair of wires.",
+            explain="`always_comb` recalculates when inputs change. `begin` and `end` group its statements. "
+                    "`case` selects a matching branch or `default`. `endcase` closes it. `2'd1` means decimal 1 on two bits. "
+                    "`=` sets `y` immediately. The gates act on matching bit positions. `//` starts a comment.",
             prompt="Add a branch for code 2 that computes XOR. Keep 0 for AND, 1 for OR and the default for "
                    "inverting `a` (code 3). Predict code 2 on 1010 and 0011.",
             body="""
@@ -294,13 +294,13 @@ def _brightness():
 
 CLOCKS = dict(
     topic='S103', title='A clock, a timer and a dimmer',
-    intro='Give your circuit a memory. Use it to mark time, flash once, then control how long a lamp stays bright.',
+    intro='Store a value between clock edges, generate a periodic pulse and control the brightness of an LED.',
     lessons=[
         _lesson(
             'S103.1', 'Catch a bit on the edge', ['d'], ['q'],
             [(d, d) for d in (0, 1, 1, 0, 1, 0, 0)], seq=True, hold=True,
             explain="A clock is a repeating low and high signal. `always_ff @(posedge clk)` runs when it rises. "
-                    "Inside, `q <= d` schedules a register to capture `d` at that edge and keep the value until the next. "
+                    "The nonblocking assignment `q <= d` captures `d` in a register at that edge. The register holds its value between edges. "
                     "Each row shows inputs offered before the rise and outputs just after it.",
             prompt="Make the register `q` capture `d` on each rising edge. "
                    "For 0, 1, 1 at the input, predict the three samples of `q`.",
@@ -335,7 +335,7 @@ CLOCKS = dict(
             takeaway="The first branch sets the priority. A new data bit has to wait until an edge with reset low.",
         ),
         _lesson(
-            'S103.3', 'Freeze a score', ['rst', 'en', ('d', 4)], [('q', 4)],
+            'S103.3', 'Hold a register value', ['rst', 'en', ('d', 4)], [('q', 4)],
             [(1, 1, 15, 0), (0, 1, 9, 9), (0, 0, 2, 9), (0, 0, 15, 9),
              (0, 1, 0, 0), (0, 1, 4, 4), (1, 0, 8, 0), (0, 0, 6, 0), (0, 1, 15, 15)],
             seq=True, hold=True,
@@ -352,10 +352,10 @@ CLOCKS = dict(
             edit=('else if (en)', 'else'),
             hints=["The reset line is already right. Restrict the line that accepts new data.",
                    "Change `else` to `else if (en)`. Leave out a final else."],
-            takeaway="The frozen score stays at 9. Omitting the last assignment in a clocked block describes a hold.",
+            takeaway="The register holds 9. Omitting the last assignment in a clocked block describes a hold.",
         ),
         _lesson(
-            'S103.4', 'Make a four-step wheel', ['rst', 'en'], [('phase', 2)],
+            'S103.4', 'Build a two-bit counter', ['rst', 'en'], [('phase', 2)],
             _ticks(), seq=True, hold=True,
             explain="Feed the current register value back through an adder. The right side of `<=` sees the old "
                     "value at the edge. A two-bit register keeps just the low two bits, so 11 plus 1 wraps to 00.",
@@ -373,7 +373,7 @@ CLOCKS = dict(
             takeaway="The trace reads 1, 2, 3, 3, 0. The narrow register supplies the wrap for free.",
         ),
         _lesson(
-            'S103.5', 'Ring once every four ticks', ['rst', 'en'], [('phase', 2), 'pulse'],
+            'S103.5', 'Pulse every four ticks', ['rst', 'en'], [('phase', 2), 'pulse'],
             _ticks(pulses=True), seq=True, hold=True,
             explain="An equality test (`==`) produces one bit. All nonblocking assignments on an edge read "
                     "the old register values. To pulse when the new phase is zero, ask which old phase advances into it.",
@@ -483,7 +483,7 @@ TRACES = dict(
             _pipeline(), seq=True, hold=True,
             explain="Read a trace left to right. Find the first wrong sample, then look one edge back. "
                     "In a pair of registers, `first` captures the new input while `second` copies the previous `first`. "
-                    "A one-edge flash should travel through them in turn.",
+                    "A one-cycle pulse should appear in each stage in turn.",
             prompt="Reset both stages to zero. Otherwise capture `d` in `first` and the old `first` in `second`. "
                    "If `d` goes 0, 1, 0 after reset, which stage is high on the final edge?",
             body="""
@@ -498,12 +498,12 @@ TRACES = dict(
                 end
             """,
             edit=('second <= first;', 'second <= d;'),
-            hints=["The starter makes both stages flash together. Inspect the source each stage samples.",
+            hints=["The starter raises both outputs together. Inspect the source each stage samples.",
                    "Drive `second` from `first` using `<=`. It sees the first stage’s old value."],
-            takeaway="The second stage is high on the last edge. A one-edge flash makes an accidental shortcut easy to spot.",
+            takeaway="The second stage is high on the last edge. A one-cycle pulse makes a missing delay easy to spot.",
         ),
         _lesson(
-            'S104.2', 'Agree to a handoff', ['valid', 'ready'], ['take'],
+            'S104.2', 'Detect a transfer', ['valid', 'ready'], ['take'],
             [(v, r, int(v and r)) for v, r in _PAIRS],
             explain="A sender raises `valid` when offering a word. A receiver raises `ready` when it has room. "
                     "If both are high at a rising edge, one word crosses. For now, just build the decision wire.",
@@ -537,7 +537,7 @@ TRACES = dict(
         _lesson(
             'S104.4', 'Remember a brief event', ['rst', 'arrived', 'ack'], ['pending'],
             _flags(), seq=True, hold=True,
-            explain="A one-edge event can be easy for software to miss. A sticky flag remembers it until an acknowledgement "
+            explain="A one-cycle pulse can be easy for software to miss. A sticky flag remembers it until an acknowledgement "
                     "(`ack`). An `if` chain picks the first true branch. The order decides what survives a tie.",
             prompt="Reset always clears `pending`. Otherwise set it on arrival and clear on acknowledgement alone. "
                    "A fresh arrival must survive an acknowledgement on the same edge. Hold when neither occurs.",
@@ -558,7 +558,7 @@ TRACES = dict(
             'S104.5', 'Stop the counter at three', ['rst', 'stalled'], [('age', 2)],
             _waits(), seq=True, hold=True,
             explain="A wrapping counter would make a long wait look short. A saturating counter stops at its maximum. "
-                    "Here `!stalled` means there is no wait. A comparison that fails inside a clocked block can leave a register alone.",
+                    "Logical NOT (`!`) tests for zero. Here `!stalled` is 1 when there is no wait.",
             prompt="Clear `age` on reset or a non-stalled edge. Count consecutive stalled edges up to three, then hold. "
                    "Predict the fourth wait before you check.",
             body="""
@@ -723,9 +723,9 @@ SERIAL = dict(
             'S105.3', 'Feed a wire from a byte',
             ['rst', 'load', 'en', ('data', 8)], [('q', 8), 'tx'],
             _shifts(), seq=True, hold=True,
-            explain="The line `tx` shows bit zero of a stored word. A logical right shift `q >> 1` moves bit one "
+            explain="`tx` shows bit zero. `<<` shifts left. A logical right shift `q >> 1` moves bit one "
                     "into bit zero and fills the high end with zero because `q` is unsigned. "
-                    "Hexadecimal 0x96 (150) is binary 10010110.",
+                    "Each hexadecimal digit represents four bits. In 0x96, 9 is 1001 and 6 is 0110, giving 150 in decimal.",
             prompt="Reset clears `q`. Load `data` before considering enable. Each enabled shift towards bit zero "
                    "fills the high end with zero. Show `q[0]` on `tx`. Predict it on loading 150 and on the first shift.",
             body="""
@@ -767,8 +767,8 @@ SERIAL = dict(
         _lesson(
             'S105.5', 'Frame a single data bit', ['rst', 'start', 'data'], ['tx', 'busy'],
             _frames(1), seq=True, hold=True,
-            explain="A serial line idles high. Give four states names with `localparam`. The state picks the line "
-                    "level. `!=` means unequal. Only IDLE can accept a request. Each rise advances one symbol.",
+            explain="A serial line sends one bit at a time and idles high. `localparam` names a constant state code. The state picks the line "
+                    "level. `!=` means unequal. Only IDLE can accept a request. Each rising edge while busy advances one symbol.",
             prompt="An idle start captures `data` and enters START (low), then DATA "
                    "(saved bit), STOP (high), then IDLE (high). Keep busy high through STOP. "
                    "Reset returns to idle. For a zero bit, how long is the low stretch?",
@@ -800,7 +800,7 @@ SERIAL = dict(
             'S105.6', 'Build an 8N1 UART transmitter',
             ['rst', 'start', ('data', 8)], ['tx', 'busy'],
             _frames(8), seq=True, hold=True,
-            explain="A UART sends bits over a serial line. Here one clock equals one bit period. "
+            explain="A UART (universal asynchronous receiver/transmitter) sends bits over a serial line. Here one clock equals one bit period. "
                     "8N1 means eight data bits, no parity and one stop bit. The scaffold handles framing. "
                     "During DATA, the index names the bit on the wire right now.",
             prompt="Capture `data` on an idle start. Ignore requests while busy. Send a low start, eight saved bits "
