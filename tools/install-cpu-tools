@@ -1,0 +1,30 @@
+#!/bin/sh
+# User-local Verilator and RISC-V binutils for CPU quick checks on Debian/Ubuntu.
+set -eu
+base="$HOME/.local/opt/systems-mastery"
+mkdir -p "$base"
+work=$(mktemp -d "$base/.cpu-tools.XXXXXXXX")
+trap 'rm -r "$work"' EXIT
+cd "$work"
+for package in verilator binutils-riscv64-unknown-elf; do
+    case "$package" in
+        verilator) program=verilator ;;
+        binutils-riscv64-unknown-elf) program=riscv64-unknown-elf-as ;;
+    esac
+    target="$base/$package"
+    if [ -x "/usr/bin/$program" ] || [ -x "$target/usr/bin/$program" ]; then
+        echo "Keeping the installed $package."
+        continue
+    fi
+    apt-get download "$package"
+    dpkg-deb -x "$package"_*.deb package
+    test -x "package/usr/bin/$program"
+    mv -T package "$target"
+    echo "Installed $package in $target. No PATH change needed."
+done
+for tool in g++ make perl; do
+    if ! command -v "$tool" >/dev/null; then
+        echo "Verilator also needs $tool. Install build-essential and Perl." >&2
+        exit 1
+    fi
+done
