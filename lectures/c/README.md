@@ -4,7 +4,7 @@ Where is the first write you would regret if the **next** byte turned out to be 
 
 ## How to use a lecture
 
-1. Start with the puzzle and a blank file. Draw the objects and mark what may change on failure.
+1. Use the [guided path](http://127.0.0.1:8731/#steps/c) for short runnable exercises. Open the [lectures in the app](http://127.0.0.1:8731/#library) to follow the embedded links directly into the editor. Each chapter builds toward a separate implementation. Draw the objects and mark what may change on failure.
 2. Build the smallest useful part. Check it against a tiny example you can solve by hand. Keep the first failing input. The **bench** names the precise interface tested here. Leave out `main` when using that check.
 3. Read the code again as a maintainer. Can a function do one less job? Change one rule and check how many places you touch. Open one hint at a time. If you read the solution, close it and rebuild independently the next day.
 4. Keep prediction, implementation, diagnosis and unaided transfer as separate results. Try the **return** from a blank file after a week, then again with a changed constraint. Start the **surprise** clock only when ready. Explain a wrong answer before going faster.
@@ -25,29 +25,29 @@ Assume Linux, eight-bit bytes, ASCII-compatible text and available fixed-width i
 
 | Topic | Bring | What to keep |
 |---|---|---|
-| [C101 · Did you just sell half a family?](C101.md) | Begin here | Capacity policy and independent ledger |
-| [C102 · How long is nothing?](C102.md) | C101 | Binary-safe field splitter |
-| [C103 · Which seven did you change?](C103.md) | C102 | A decimal parser that preserves both outputs on error |
-| [C104 · Nine bytes walk into a compiler](C104.md) | C103 | Portable wire codec and independent fixtures |
-| [C105 · There is a B behind the silence](C105.md) | C103 | Failure-preserving text builder |
-| [C106 · The photograph that fits after multiplication](C106.md) | C104 | Checked image geometry |
-| [C107 · Was the chair still yours?](C107.md) | C106 | Growable archive with allocation failure tests |
-| [C108 · A map of the map](C108.md) | C107 | Ragged rows and partial cleanup |
-| [C109 · Did you ask C?](C109.md) | C107 | Object model audit and bounded deletion |
-| [C110 · A beautiful little lie called success](C110.md) | C104 | Failure priority and an explicit API |
-| [C111 · Catch the first incorrect write](C111.md) | C104 | Broken build, debugger trace and repair |
-| [C112 · Build a witness that can disagree with you](C112.md) | C107, C110, C111 | Independent ledger comparison |
-| [C113 · Where did my last eight bytes go?](C113.md) | C104, C105 | Exact record reader and CLI |
-| [C114 · Delete one key and lose three](C114.md) | C108, C112 | Bounded hash probes and scheduling |
-| [C115 · Give the loop a job interview](C115.md) | C110, C111 | Reentrant traversal and sorting |
-| [C116 · Your program sent exactly the right message. Twice.](C116.md) | C113, C112 | POSIX retries and pressure control |
-| [C117 · The last passenger and the sleeping driver](C117.md) | C107, C111 | Draining queue with explicit close |
-| [C118 · Who gave you permission to write there again?](C118.md) | C117, C109 | Publication and safe ring reuse |
-| [C119 · How much memory does forgetting cost?](C119.md) | C109, C112 | Aligned arena and rollback |
-| [C120 · Your colleague changed every field](C120.md) | C114, C115 | Opaque library and linked clients |
-| [C121 · Faster from where to where?](C121.md) | C119, C120 | Verified workload and timing plan |
-| [C122 · The bug that survived the rewrite](C122.md) | C116, C120 | Inherited relay and reduced regression |
-| [C123 · Who owns the last event?](C123.md) | C118, C121, C122 | Concurrent event processor and shutdown tests |
+| [C101 · Admission control in C](C101.md) | Begin here | Capacity policy and independent ledger |
+| [C102 · Byte buffers, bounds and empty fields](C102.md) | C101 | Binary-safe field splitter |
+| [C103 · Pointers and updates that can fail](C103.md) | C102 | A decimal parser that preserves both outputs on error |
+| [C104 · Decode a nine-byte event](C104.md) | C103 | Portable wire codec and independent fixtures |
+| [C105 · C strings and bounded byte ranges](C105.md) | C103 | Failure-preserving text builder |
+| [C106 · Check buffer sizes before arithmetic wraps](C106.md) | C104 | Checked image geometry |
+| [C107 · Ownership across allocation and resize](C107.md) | C106 | Growable archive with allocation failure tests |
+| [C108 · Rectangular arrays and tables of pointers](C108.md) | C107 | Ragged rows and partial cleanup |
+| [C109 · Decode unaligned records and compact a trace buffer](C109.md) | C107 | Object model audit and bounded deletion |
+| [C110 · Specify decoder errors and preserve output on failure](C110.md) | C104 | Failure priority and an explicit API |
+| [C111 · Trace a decoder fault from the linker to a GDB watchpoint](C111.md) | C104 | Broken build, debugger trace and repair |
+| [C112 · Find the first incorrect state transition](C112.md) | C107, C110, C111 | Independent ledger comparison |
+| [C113 · Detect truncated records and report stream errors](C113.md) | C104, C105 | Exact record reader and CLI |
+| [C114 · Preserve lookup paths after hash table deletion](C114.md) | C108, C112 | Bounded hash probes and scheduling |
+| [C115 · Design a callback API for ordered event traversal](C115.md) | C110, C111 | Reentrant traversal and sorting |
+| [C116 · Resume a partial write without duplicating bytes](C116.md) | C113, C112 | POSIX retries and pressure control |
+| [C117 · Threads, shared state and queue shutdown](C117.md) | C107, C111 | Draining queue with explicit close |
+| [C118 · Atomic publication and safe slot reuse](C118.md) | C117, C109 | Publication and safe ring reuse |
+| [C119 · Arena allocation under a fixed memory budget](C119.md) | C109, C112 | Aligned arena and rollback |
+| [C120 · Ownership and binary compatibility in a C library](C120.md) | C114, C115 | Opaque library and linked clients |
+| [C121 · Measuring the cost of a data layout](C121.md) | C119, C120 | Verified workload and timing plan |
+| [C122 · Diagnosing duplicate output after a short write](C122.md) | C116, C120 | Inherited relay and reduced regression |
+| [C123 · A bounded event processor with a verifiable shutdown](C123.md) | C118, C121, C122 | Concurrent event processor and shutdown tests |
 
 ## How far does each check go?
 

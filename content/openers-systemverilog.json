@@ -1,22 +1,22 @@
 {
   "S101": [
     {
-      "question": "Two players each light a button. A scoreboard counts lit buttons with a lamp worth one and a lamp worth two. Only the first button is lit. Which lamps turn on?",
-      "theory": "Just the one-point lamp. Swapping the players keeps the same score. Each button contributes one point."
+      "question": "Two input wires feed a circuit that counts how many are high. Its two output bits have weights 2 and 1. What should the output be for inputs 10 and 01?",
+      "theory": "Both produce 01. In each case exactly one input is high. The output encodes the count, so it loses the identity of the active wire."
     },
     {
-      "question": "Both buttons light up together. Does the one-point lamp stay on? What if a bonus button worth one also lights up?",
-      "theory": "At two points only the two-point lamp lights. With the bonus, both lamps light. The low bit tracks whether the total is odd. The high bit tells us there are at least two points."
+      "question": "Now both inputs are high. What happens to the low output bit? Add a third input and set that high too. Can the same two output bits still encode the total?",
+      "theory": "Two active inputs give 10 and three give 11. The low bit indicates an odd count. The high bit indicates that at least two of the three inputs are high."
     }
   ],
   "S102": [
     {
-      "question": "Four lamps have weights 8, 4, 2 and 1. They show fourteen. Add one point. Which lamps light?",
-      "theory": "All four. Fourteen is 1110 in binary. One more fills the last position, giving 1111."
+      "question": "A four-bit counter has weights 8, 4, 2 and 1. Its value is fourteen. Which bits change on the next increment?",
+      "theory": "Fourteen is 1110 in binary. Adding one sets the lowest bit, giving 1111."
     },
     {
-      "question": "Add one more point to 1111. Only the four low bits reach the display. What do you see, and could you tell this result from adding zero to zero?",
-      "theory": "The display reads 0000 in both cases. The full sum of fifteen and one is 10000. Preserve the fifth wire as a carry flag to tell the cases apart."
+      "question": "Add one to 1111. Only the four low bits reach the output. Could you distinguish this result from adding zero to zero?",
+      "theory": "Both outputs read 0000. The full sum of fifteen and one is 10000. Preserve the fifth wire as a carry flag to tell the cases apart."
     }
   ],
   "S103": [

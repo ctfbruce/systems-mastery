@@ -1,14 +1,14 @@
 # Think in C
 
-A stadium has 30 seats left. Can a party of 40 come in? Before you type, decide which facts may change if the answer is no. Later the question will involve a full queue, a half-written message and two threads. That habit of mind will still serve you.
+A queue has room for one more task. Two tasks must enter together. If the kernel rejects the request, which values should change? You will return to the same question with a half-written message, a failed allocation and two threads competing for space.
 
-Start in [Guided steps](http://127.0.0.1:8731/#steps/c). Your first C17 program already runs. Change one number to wake three tasks, then teach a music player to ask the kernel for space. Each unit starts with a small edit and finishes with a project. When you can explain the rule, choose **Start from scratch** to try it with a blank editor.
+Start in [Guided steps](http://127.0.0.1:8731/#steps/c). Your first C17 program already runs. Change one number to record three ready tasks, handle a stream of requests, then build a system call dispatcher. Each unit starts with a small edit and finishes with a project. When you can explain the rule, choose **Start from scratch** to try it with a blank editor.
 
 The [kernel labs](http://127.0.0.1:8731/#steps/kernel) fit between the first six C units. Each uses an ordinary C program to make one kernel decision visible. You can change a rule, break a test and fix it without changing the running kernel.
 
 | After | Build | Question to test |
 |---|---|---|
-| C101 · Conditions | A syscall dispatcher | Can an unknown request change the volume? |
+| C101 · Conditions | A syscall dispatcher | Which error takes precedence if the call number and the priority are both invalid? |
 | C102 · Arrays | A descriptor table | When two handles share a file, which byte comes next? |
 | C103 · Pointers | A four-task scheduler | Who runs after the current task falls asleep? |
 | C104 · Bits | A frame allocator and a page-table walker | Can a buffer cross a boundary or land on a protected page? |

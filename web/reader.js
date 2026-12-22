@@ -43,6 +43,7 @@ function lectureBody(raw){
  for(const a of body.querySelectorAll('a')){
   const url=a.getAttribute('href');
   const id=url.match(/(?:^|\/)([CHLAS]\d{3})\.md(?:#.*)?$/)?.[1];
+  if(/^#steps\/step-[cks]\d{3}-\d+$/.test(url))continue;
   if(id)a.href='#'+(library.items[id]?'lecture/':'map/')+id;
   else if(/^rounds\/\d{2}\.md$/.test(url))a.href='#studio/round-'+url.slice(7,9);
   else if(url==='rounds/key.md')a.href='#practice/A130.3';
@@ -151,6 +152,15 @@ mounts.lecture=()=>{
   {left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});
  chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2').filter(h=>!h.closest('details'));
  chapter.forEach(h=>h.dataset.key=h.textContent.trim().slice(0,300));
+ // Retain bookmarks when a numbered lecture or section gets a clearer title.
+ function renamed(key){
+  const prefix=key?.match(/^[CS]\d{3}(?:\.\d+(?:[–-]\d+)?)? · /)?.[0];
+  if(!prefix)return key;
+  const matches=chapter.filter(h=>h.dataset.key.startsWith(prefix));
+  return matches.length===1?matches[0].dataset.key:key;
+ }
+ article.section=renamed(article.section);
+ article.marks=article.marks.map(renamed);
  const current=chapter.find(h=>h.dataset.key===article.section);
  if(current)current.scrollIntoView();
  else article.section=chapter[0]?.dataset.key||'';
