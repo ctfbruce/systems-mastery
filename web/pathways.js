@@ -76,7 +76,11 @@ function investigation(r){
 }
 function reviewExtras(){
  const due=data.days.filter(d=>d.placement?.due);
- return `${due.length?`<div class="panel reader">${group('One week later')}<h2>Same idea, different problem</h2>${due.map(d=>link('return/'+d.day,'Day '+d.day+' · Try the new problem '+icon('arrow'),'item')).join('')}</div>`:''}
+ const changed=data.plan.changed||[];
+ return `${changed.length?`<div class="panel reader" id="changedProblems">${group('Transfer practice')}<h2>A different problem, one week later</h2>
+ <p>Use what you remember. A hint or a worked answer records this attempt as assisted.</p>
+ ${changed.map((t,i)=>link(t.route,(t.started?'Resume':'Try')+' blind challenge '+(i+1)+' · '+t.minutes+' min '+icon('arrow'),'item')).join('')}</div>`:''}
+ ${due.length?`<div class="panel reader">${group('One week later')}<h2>Same idea, different problem</h2>${due.map(d=>link('return/'+d.day,'Day '+d.day+' · Try the new problem '+icon('arrow'),'item')).join('')}</div>`:''}
  ${data.patterns?.length?`<div class="panel reader">${group('Across attempts')}<h2>Patterns worth checking</h2><p>These outputs recurred on different days or tasks. Test the hypothesis yourself.</p>
  ${data.patterns.map(s=>`<details class="recap"><summary>${esc(s.title)} · ${s.count} encounters</summary><p>${esc(s.question)}</p><div class="actions">${link('studio/'+s.id,'Test it','primary')}${s.attempts.map(i=>button('record/'+i,'Attempt '+i,'subtle')).join('')}</div></details>`).join('')}</div>`:''}
  <div class="actions">${link('recognition',icon('flash')+' Rapid recognition')}${link('connections',icon('map')+' Connections')}</div>`;

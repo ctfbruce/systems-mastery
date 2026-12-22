@@ -428,6 +428,26 @@ _block('S109.5', 7, """
     "then converts the instruction count to bytes.",
 ])
 
+_block('S109.6', 20, sv_advanced._FIELDS + """
+    assign counter = regs[1];
+    assign total = regs[2];
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            pc <= 0;
+            halted <= 0;
+            for (int i = 0; i < 8; i++) regs[i] <= 0;
+        end else if (!halted) begin
+            // Execute the decoded instruction here.
+        end
+    end
+""", theory=(
+    "Program memory supplies `inst` before every rising edge. The starter decodes the fields "
+    "and handles reset. Write the execution logic. First predict one edge by hand. At PC 6, "
+    "`0x423d` is a branch testing r1 with offset −3. The next address is 8 if r1 is zero "
+    "and 8 + 2 × (−3) = 2 otherwise. Check both paths, then check what happens after HALT."
+))
+
 _block('S110.3', 8, """
     wire hazard = 1'b0;
     wire [31:0] operand = old_data;

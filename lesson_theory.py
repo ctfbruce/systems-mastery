@@ -6,7 +6,7 @@ visible before an attempt, so keep worked solutions and test cases separate.
 
 THEORY = {
     # Algorithms
-    'A101': 'A run is a group of equal readings next to each other. In `4 4 9 4` the final four starts a new run. Keep the current run separate from the best one seen so far. What ends the final run if the stream stops?',
+    'A101': 'A run is a group of equal readings next to each other. In `4 4 9 4` the final four starts a new run. Keep the current run separate from the best one seen so far. What ends the final run if the stream stops?\n\nThe integer exercise uses `-1 0` for an empty input. The byte exercise in the full chapter uses `0 0`. Check the output contract before you code.',
     'A102': 'One bit can record whether an ID occurred. In a four-bit word, IDs 0 and 2 give `0101`. Seeing 2 again leaves the same bits set. In C, `1ULL` gives the shift a wide enough left operand to reach bit 63.',
     'A103': 'A prefix total at position `i` counts the values strictly before that position. For changes `+4 −1 +2` the totals are `0 4 3 5`. Two endpoints enclose a range even when a change is negative. Think about how wide the running total must be.',
     'A104': 'Once a window contains too many different senders, extending it cannot help. A frequency table tells you when removing the leftmost message actually removes a sender. Compare which windows qualify under two neighbouring limits.',

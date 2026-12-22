@@ -60,7 +60,7 @@ function filterMenu(reset=true){
  $('#skill').innerHTML=options({'':'All skills',...Object.fromEntries(skills.map(([k,v])=>[k,k+' · '+v]))},f.skill);
  f.skill=$('#skill').value;
  subset=shelf.tasks.filter(t=>{
-  const flags={Failed:t.failed,Assisted:t.assisted,Unseen:!t.seen,Rusty:t.rusty,Due:t.due,'Without hints':t.independent,Ready:t.ready};
+  const flags={Failed:t.failed,Assisted:t.assisted,Unseen:!t.seen,Rusty:t.rusty,Due:t.due||t.cold||t.resume,'Without hints':t.independent,Ready:t.ready};
   return rules[+f.mode||0](t)&&t.skills.some(s=>s.startsWith(f.skill||f.topic||f.subject||'')&&(!f.skill||s===f.skill))
     &&(!f.status||flags[f.status])&&(!f.duration||t.minutes<=+f.duration)&&(!f.level||f.level===t.difficulty)
     &&(!f.format||t.type===f.format)&&[t.title,t.id,t.skill,shelf.skills[t.skill]].join(' ').toLowerCase().includes((f.query||'').toLowerCase());
@@ -69,7 +69,7 @@ function filterMenu(reset=true){
  $('#count').textContent=subset.length+' exercises';
  $('#matches').innerHTML=subset.slice(0,pageSize).map(t=>`<button class="item" data-action="choose/${t.id}">
  <span class="tile">${icon(t.kind==='code'?'code':t.kind==='quiz'?'quiz':'list')}</span>
- <span class="grow">${esc(t.title)}<small>${esc(t.skill)} · ${esc(t.type)} · ${esc(t.difficulty)}${t.scope==='P'?' · Partial check':t.scope==='D'?' · Direct check':''}${t.kind==='journal'?' · Self-check':t.reserved?' · Saved for later':''}${t.rusty?' · Rusty':t.due?' · Due':t.guided?' · Guided':t.independent?' · Passed without hints':t.assisted?' · Assisted':!t.seen?' · New':''}</small></span>
+ <span class="grow">${t.reserved?'Blind challenge':esc(t.title)}<small>${t.reserved?(t.resume?'Resume':t.cold?'Due':'Saved for later'):esc(t.skill)+' · '+esc(t.type)+' · '+esc(t.difficulty)}${t.scope==='P'?' · Partial check':t.scope==='D'?' · Direct check':''}${t.kind==='journal'?' · Self-check':''}${t.reserved?'':t.rusty?' · Rusty':t.due?' · Due':t.guided?' · Guided':t.independent?' · Passed without hints':t.assisted?' · Assisted':!t.seen?' · New':''}</small></span>
  <span class="time">${t.minutes} min</span>${icon('right',16)}</button>`).join('')+
  (subset.length>pageSize?button('moreTasks','Show more','item subtle'):'')+
  (!subset.length?'<div class="reader"><h3>No matches yet</h3><p>Try a different time limit or clear your filters to see every exercise.</p></div>':'');
@@ -93,7 +93,9 @@ function timedGroup(t){
 }
 function chooseExercise(id,blind=false){
  const t=shelf.tasks.find(t=>t.id===id);
- if(t.origin==='steps'){location.hash='steps/'+id;return}
+ if(t.resume){location.hash='draft/'+t.resume;return}
+ if(t.cold){location.hash='blind/'+id;return}
+ if(['steps','build'].includes(t.origin)){location.hash='steps/'+id;return}
  const drafts=shelf.drafts.filter(d=>d.exercise===id);
  show(blind?'Blind challenge':t.title,`<p>${blind?'The title and topic stay hidden until you finish.':esc(shelf.skills[t.skill])+' · '+esc(t.type)} · ~${t.minutes} min</p>
  ${t.reserved?'<p>This problem is reserved for a delayed challenge. Opening it now makes it practice. You can wait for Today to offer it blind.</p>':''}
@@ -113,7 +115,7 @@ pageHandlers.studio=async id=>{
  shelf=await api('practice');
  const task=shelf.tasks.find(t=>t.id===id);
  if(!task)throw Error('Exercise unavailable.');
- if(task.origin==='steps')return `<section class="narrow panel reader">${group('Guided steps')}<h1>${esc(task.title)}</h1>${link('steps/'+id,'Open exercise '+icon('arrow'),'primary')}</section>`;
+ if(['steps','build'].includes(task.origin))return `<section class="narrow panel reader">${group(task.type)}<h1>${esc(task.title)}</h1>${link('steps/'+id,'Open exercise '+icon('arrow'),'primary')}</section>`;
  const latest=task.scope&&shelf.drafts.find(d=>d.exercise===id&&(d.closed||!d.blind));
  return `<section class="narrow panel reader">${group('Independent practice')}<h1>${esc(task.title)}</h1><p>${id.startsWith('round-')?'The clock starts when you open this round. Save your code and reasoning as comments before comparing with the examiner’s notes.':'Open a fresh copy. You can always return to earlier attempts in Practice and History.'}</p><div class="actions">
  ${latest?link('draft/'+latest.id,latest.closed?'Review last pass':'Resume latest draft'):''}
@@ -133,7 +135,7 @@ function drillFeedback(t){
   const next=t.done?link('today','See my plan '+icon('arrow'),'primary'):'';
   return feedback(r,true)+(hint||next?'<div class="actions">'+hint+next+'</div>':'');
  }
- return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
+ return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}${r.trace?steps.waveform(r.trace):''}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
  ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${link('map','Skill map','subtle')}${link('practice','Back to practice','subtle')}</div>`:''}`;
@@ -151,6 +153,7 @@ function drillHelp(){
 }
 function studioEditor(){
  let html=editor().replace('data-action="files"','data-action="draftInfo"').replace('Files ','Copy ');
+ if(ex.kind==='sv')html=html.replace('C17 · GCC','SystemVerilog · Icarus').replace('data-action="trial"','data-action="stepTrial"').replace('Try input','Try signals');
  if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':'Bash · private files').replace('C source code','Shell script');
  if(ex.clocked)html=html.replace(/<button [^>]*data-action="check".*?<\/button>/,'').replace('Submit ','Save & compare ');
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
@@ -237,6 +240,7 @@ mounts.draft=()=>{
   $('#code').readOnly=ex.done;
  }
  $('#output').innerHTML=drillFeedback(ex);
+ if(ex.kind==='sv')steps.centerSignal();
 };
 function sourceChanged(){
  ex.dirty=true;$('#saved').textContent='Unsaved';
@@ -249,7 +253,7 @@ async function drillAction(op){
   await flush();
   if(op==='run'){
    const r=await runProgram();
-   $('#output').innerHTML=programOutput(r);return;
+   $('#output').innerHTML=r.trace?steps.waveform(r.trace):programOutput(r);return;
   }
   if(['check','submit'].includes(op))$('#output').innerHTML='<div class="idle">Checking…</div>';
   const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds(),prediction:$('#pathPrediction')?.value});
@@ -283,7 +287,8 @@ async function suggest(el,manual=false){
  else if(el?.isConnected&&!$('#timer'))el.insertAdjacentHTML('beforeend',asideOffer(o));
 }
 function dayPlan(p){
- return `<details class="panel dayPlan" ${!data.next?'open':''}><summary>${icon('clock')}<span>Adaptive programme<small>${p.spent} min recorded today · ${p.budget} min target</small></span></summary>
+ return `<details class="panel dayPlan" ${!data.next||p.changed?.length?'open':''}><summary>${icon('clock')}<span>Adaptive programme<small>${p.spent} min recorded today · ${p.budget} min target</small></span></summary>
+ ${p.changed?.length?link('review',p.changed.length+' blind challenge'+(p.changed.length>1?'s':'')+' ready in Review '+icon('arrow'),'subtle'):''}
  ${p.picks.map(x=>`<div class="between">${x.route?link(x.route,esc(x.title),'subtle'):esc(x.title)}<small>${x.reason} · ${x.minutes} min</small></div>`).join('')||'<p>You’ve reached today’s target. Keep going whenever you like.</p>'}
  ${p.free>0?'<small>'+p.free+' min free for a stretch problem or notes.</small>':''}
  <div class="actions">${link('practice','More practice','subtle')}${button('settings','Adjust plan','subtle')}</div></details>`;
@@ -321,7 +326,7 @@ Object.assign(actionHandlers,{
  },
  shuffle:()=>subset.length?chooseExercise(subset[Math.floor(Math.random()*subset.length)].id):toast('No matching exercises.'),
  blind:()=>{
-  const choices=subset.filter(t=>t.origin!=='steps');
+  const choices=subset.filter(t=>!['steps','build'].includes(t.origin));
   return choices.length?chooseExercise(choices[Math.floor(Math.random()*choices.length)].id,true):toast('Choose an independent exercise for a blind challenge.');
  },
  guide:()=>$('#supports').scrollIntoView({block:'center'}),

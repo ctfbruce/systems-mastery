@@ -11,7 +11,7 @@ import json, os
 with make_server(0) as http:
     assert str(http.course.home)==os.environ['MASTERY_HOME']
     print(json.dumps([http.server_port,{k:t['solution'] for k,t in CATALOGUE.items()
-         if k in ('step-c101-1','step-c101-6','step-k101-5','step-c102-6','step-k102-5','two-words')}]),flush=True)
+         if k in ('step-c101-1','step-c101-6','build-c101','step-k101-5','step-c102-6','build-c102','step-k102-5','two-words')}]),flush=True)
     http.serve_forever()`;
 const child=spawn('python3',['-B','-u','-c',script],{cwd:path.resolve(__dirname,'..'),
  env:{...process.env,MASTERY_HOME:home,MASTERY_INTERVIEW_PROVIDER:'test'},stdio:['ignore','pipe','inherit']});
@@ -55,9 +55,15 @@ let browser,p;
  if(cpu.available){
   await frame.locator('#cpuPath .dot').first().waitFor();
   assert.equal(await frame.locator('#cpuPath .dot').count(),cpu.levels.length);
-  assert.equal(await frame.locator('#cpuPath .dot').first().getAttribute('href'),'/#cpu/'+cpu.levels[0].first.target);
+  assert.deepEqual(await frame.locator('#cpuPath .dot').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+                   cpu.levels.map(l=>'/#cpu/'+l.first.target));
+  await frame.locator('#cpuPath .cap').click();
+  await wait('.cpuOutline');
+  assert.equal(await p.getAttribute('#navigation [aria-current]','href'),'#cpu');
+  await go('map');await checkMap('C101.1','steps/step-c101-1');
  }
  await frame.locator('nav .cpuNav').click();await p.waitForURL('**/#cpu');await wait('h1');
+ assert.equal(await p.getAttribute('#navigation [aria-current]','href'),'#cpu');
  await go('map');await checkMap('C101.1','steps/step-c101-1');
  await frame.locator('.mini .dot.next').click();
  await frame.locator('#modal .open a.nextLesson[href="/#steps/step-c101-1"]').waitFor();
@@ -72,7 +78,7 @@ let browser,p;
  assert.equal((await api('state')).attempts,0);
  await go('path');await p.waitForURL('**/#map');await checkMap('C101.1','steps/step-c101-1');
  await frame.locator('.hub a.primary').click();await hasLesson();
- for(const key of ['step-c101-1','step-c101-6','step-k101-5','step-c102-6','step-k102-5']){
+ for(const key of ['step-c101-1','step-c101-6','build-c101','step-k101-5','step-c102-6','build-c102','step-k102-5']){
   if(key!=='step-c101-1')await go('steps/'+key);
   await p.waitForFunction(k=>document.querySelector('.stepPips [aria-current]')?.hash==='#steps/'+k&&!!document.querySelector('#code')?.oninput,key);
   await p.fill('#code',solutions[key]);await p.click('[data-action="stepCheck"]');await wait('#output .good');
@@ -88,6 +94,12 @@ let browser,p;
    await wait('#output a[href="#studio/bench-c101"]');
    await p.locator('#output summary').filter({hasText:'Test your understanding'}).click();
    assert.match(await p.innerText('#output'),/two tasks arrive/);
+   await p.click('.stepTrail a[href="#map"]');await checkMap('C101.4','steps/build-c101');
+   await frame.locator('.hub a.primary').click();await hasLesson();
+   assert.equal(await p.inputValue('#code'),'');
+  }
+  if(key==='build-c101'){
+   assert.match(await p.innerText('#output'),/blind attempt/);
    await p.click('.stepTrail a[href="#map"]');await checkMap('L105.7','steps/step-k101-1');
    await frame.locator('.hub .nextName').click();
    await frame.locator('#modal .open a.nextLesson[href="/#steps/step-k101-1"]').click();
@@ -95,6 +107,7 @@ let browser,p;
   }
  }
  assert.equal(await href('.nextAction .primary'),'#lesson/L101');
+ await p.reload();await wait('.nextAction .primary[href="#lesson/L101"]');
  await p.click('.nextAction .primary');await hasLesson();
  await p.click('.lessonChapter summary');await wait('.lessonChapter .chapter h2');
  await p.click('.lessonChapter>summary');

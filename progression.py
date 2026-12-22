@@ -64,8 +64,11 @@ def checks():
 
 
 def _complete(studied, steps):
-    return set(studied) | {key for key, unit in units().items()
-                            if steps.get(unit['lessons'][-1]['id'], {}).get('passed')}
+    # A supported project opens other topics for exploration. Coverage on the
+    # recommended route requires the final build, or the project in a kernel lab.
+    return (set(studied) - units().keys()) | {
+        key for key, unit in units().items()
+        if steps.get(unit['lessons'][-1]['id'], {}).get('passed')}
 
 
 def _entry(key, steps):
@@ -74,7 +77,10 @@ def _entry(key, steps):
     unit = units().get(key)
     if unit:
         lessons = unit['lessons']
-        step = next((l for l in lessons if not steps.get(l['id'], {}).get('passed')), lessons[-1])
+        if lessons[-1]['stage']=='Build' and steps.get(lessons[-2]['id'], {}).get('passed'):
+            step = lessons[-1]
+        else:
+            step = next((l for l in lessons if not steps.get(l['id'], {}).get('passed')), lessons[-1])
         return dict(title=unit['title'], route='steps/'+step['id'], lesson=step['title'],
                     skill=step['skill'])
     task = CATALOGUE[checks()[key]]

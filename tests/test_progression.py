@@ -62,7 +62,7 @@ class CourseRecommendations(unittest.TestCase):
         self.assertEqual(self.course.state()['attempts'], 0)
 
     def test_every_recommendation_matches_the_exact_skill_and_editor(self):
-        self.assertEqual(list(path.lesson_numbers().values()), list(range(1, 319)))
+        self.assertEqual(list(path.lesson_numbers().values()), list(range(1, 353)))
         self.assertEqual(set(THEORY), set(path.CORE) - set(path.units()))
         checks = set()
         for k in path.CORE:
@@ -117,16 +117,22 @@ class CourseRecommendations(unittest.TestCase):
         self.solve('step-c101-1')
         check('C101', 0, 'C101.3', 'steps/step-c101-2')
         self.solve('step-c101-6')
+        check('C101', 0, 'C101.4', 'steps/build-c101')
+        self.solve('build-c101')
         self.assertFalse(guided.outline(self.course)['progress'].get('step-c101-2', {}).get('passed'))
         check('K101', 1, 'L105.7', 'steps/step-k101-1')
         self.solve('step-k101-5')
         check('C102', 2, CATALOGUE['step-c102-1']['skill'], 'steps/step-c102-1')
         self.solve('step-c102-6')
+        check('C102', 2, 'C102.3', 'steps/build-c102')
+        self.solve('build-c102')
         self.solve('step-k102-5')
         check('L101', 4, 'L101.3', 'lesson/L101')
         self.solve('two-words')
         check('H102', 5, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
         self.solve('step-c123-5')
+        check('H102', 5, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
+        self.solve('build-c123')
         check('H102', 6, CATALOGUE['pair-kind']['skill'], 'lesson/H102')
 
     def test_model_hooks_and_earlier_definition_resume(self):
@@ -153,14 +159,15 @@ class CourseRecommendations(unittest.TestCase):
         self.cpu.assert_not_called()
 
     def test_every_primary_project_or_check_can_advance_the_recommendation(self):
-        for k in path.CORE:
-            if k.startswith('K'):
+        # Exercise draft closure even on machines without a simulator.
+        with patch('runner.assess', return_value=dict(ok=True, results=[])):
+            for k in path.units():
                 self.solve(path.lesson_ids()[k][-1])
         with self.course.db() as db:
             for k in path.CORE:
-                if k.startswith('K'):
+                if k in path.units():
                     continue
-                key = path.lesson_ids()[k][-1] if k in path.units() else path.checks()[k]
+                key = path.checks()[k]
                 self.course.log(db, key, 'practice', False, 'synthetic', dict(ok=True), 0,
                                 task=CATALOGUE[key], run='path:'+key)
         plan = self.course.programme()['path']

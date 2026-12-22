@@ -169,7 +169,7 @@ async function act(action){
   case 'trial':return trial();
   case 'experiment':return experiment();
   case 'download':{
-   return saveBlob(ex.id+(ex.kind==='sv'?'.sv':'.c'),$('#code').value);
+   return saveBlob(ex.id+(ex.kind==='sv'?'.sv':ex.kind==='shell'?'.sh':'.c'),$('#code').value);
   }
   case 'reload':
    clearTimeout(savedTimer);ex.dirty=false;ex.conflict=false;dismiss();working=false;return render();

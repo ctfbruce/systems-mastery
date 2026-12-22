@@ -33,7 +33,7 @@ let browser,p;
  const act=name=>p.locator('[data-action="'+name+'"]').first().click();
  const current=key=>p.waitForFunction(key=>document.querySelector('.stepPips [aria-current]')?.hash==='#steps/'+key &&
      document.querySelector('#code')?.oninput!=null,key);
- const go=async hash=>{await p.goto(base+'#'+hash);if(hash.startsWith('steps/step-'))await current(hash.slice(6))};
+ const go=async hash=>{await p.goto(base+'#'+hash);if(/^steps\/(step|build)-/.test(hash))await current(hash.slice(6))};
  const shot=async name=>{if(process.env.SM_SHOTS)await p.screenshot({path:path.join(process.env.SM_SHOTS,name+'.png')})};
  const solve=async key=>{
   await current(key);await p.fill('#code',solutions[key]);await act('stepCheck');await wait('#output .good');
@@ -64,7 +64,7 @@ let browser,p;
    assert.match(await p.innerText('#trialResult'),/Ready = 3/);await act('dismiss');
   }
   if(n===6){
-   assert.match(await p.innerText('#output'),/Unit complete/);
+   assert.match(await p.innerText('#output'),/Build independently/);
    await act('stepTrial');
    for(const [edit,state] of [['1','1 ready'],['2','3 ready'],['2','3 ready · 1 refused'],['-1','2 ready'],['0','0 ready']]){
     await act('burst/'+edit);await p.locator('#readySlots').filter({hasText:state}).waitFor();
@@ -74,7 +74,9 @@ let browser,p;
   }
   await p.click('.nextAction .primary');
  }
- await current('step-k101-1');
+ await current('build-c101');assert.equal(await p.inputValue('#code'),'');
+ await solve('build-c101');assert.match(await p.innerText('#output'),/Unit complete/);
+ await p.click('.nextAction .primary');await current('step-k101-1');
  await act('stepList');await wait('dialog .item');await act('dismiss');
  await solve('step-k101-1');await shot('steps-kernel');
  await go('steps/kernel');await wait('.kernelUnit');assert.equal(await p.locator('.kernelUnit').count(),7);
@@ -88,6 +90,10 @@ let browser,p;
  assert.equal(await p.inputValue('#code'),'');await act('stepHint');await wait('#stepHelp details');
  await act('stepAgain');await p.waitForFunction(()=>document.querySelector('#code')?.value.includes('('));
  await act('stepTools');await wait('dialog[open]');await act('dismiss');
+ await go('steps/build-c123');
+ assert.equal(await p.getAttribute('.stepLinks a[href^="#studio/"]','href'),'#studio/bench-c123');
+ assert.match(await p.textContent('.stepExtras'),/struct stream/);
+ await solve('build-c123');
  await go('steps/sv');await wait('.courseUnit');
  assert.equal(await p.locator('.courseUnit').count(),11);
  await p.click('.courseActions .cta');await current('step-s101-1');

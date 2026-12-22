@@ -15,7 +15,8 @@ class SupportedCircuits(unittest.TestCase):
                    for n, lesson in enumerate(unit['lessons'], 1)}
         self.assertEqual({key.split('-')[1] for key in SUPPORTED},
                          {f's{i}' for i in range(102, 112)})
-        self.assertFalse({'step-s107-6', 'step-s109-6'} & SUPPORTED.keys())
+        self.assertNotIn('step-s107-6', SUPPORTED)
+        self.assertIn('step-s109-6', SUPPORTED)
         for key, changes in SUPPORTED.items():
             with self.subTest(step=key):
                 base = lessons[key]

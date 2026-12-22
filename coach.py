@@ -313,7 +313,7 @@ def programme(course,db,catalogue,session):
     today=str(course.clock())
     # Guided steps have their own ordered resume point. Randomly selecting
     # one here can put a first-time learner in the middle of a project.
-    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin'] not in ('card','steps')]
+    available=[t for t in p['deck'] if t['ready'] and t['last']!=today and t['origin'] not in ('card','steps','build')]
     # Hold back the changed contract, including its title, until its first
     # scheduled blind attempt. The full Practice catalogue remains browsable.
     cold=[t for t in p['deck'] if t['resume']]
@@ -424,5 +424,9 @@ def programme(course,db,catalogue,session):
             covered.add(t['skill'])
     remaining+=reserve
     put('Debrief',reserve,'reflect/'+str(day['day']) if early else 'debrief','One decision to revisit')
-    return dict(picks=picks,budget=budget,spent=p['spent'],free=remaining,settings=p['settings'],path=path)
+    # Review stays available even on a short study day. Keep titles hidden.
+    changed = [dict(route='draft/'+str(t['resume']) if t['resume'] else 'blind/'+t['id'],
+                    minutes=t['minutes'], started=bool(t['resume'])) for t in cold]
+    return dict(picks=picks,budget=budget,spent=p['spent'],free=remaining,settings=p['settings'],
+                path=path, changed=changed)
 

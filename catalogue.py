@@ -68,7 +68,7 @@ def validate(entries):
         graph[key] = t['requires']
         if t.get('transferFrom'):
             check(t['transferFrom'] in entries and t['skill']==entries[t['transferFrom']]['skill']
-                  and t['kind']=='code','unrelated transfer source')
+                  and t['kind'] in ('code','sv','shell'),'unrelated transfer source')
         for field in ('remedial','transfer','variants'):
             check(all(k in entries and k!=key for k in t.get(field,[])), 'missing '+field)
         if t.get('lecture'):
@@ -258,6 +258,12 @@ def build(exercises, days, cards):
     from guided import tasks as step_tasks
     for t in step_tasks():
         add(t,'steps')
+    from guided import builds, c_returns, c_returns_early, c_returns_late, c_returns_systems, sv_returns
+    for t in builds.tasks(items):
+        add(t, 'build')
+    for module in (c_returns, c_returns_early, c_returns_late, c_returns_systems, sv_returns):
+        for t in module.tasks():
+            add(t, 'studio')
     for t in entries(exercises):
         add(t,'diagnostic')
     from week.returns import RETURNS

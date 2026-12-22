@@ -46,13 +46,15 @@ class GuidedSteps(unittest.TestCase):
         self.assertEqual(Counter(u['id'][0] for u in units),dict(C=23,K=7,S=11))
         self.assertEqual([u['id'] for u in units[:5]],['C101','K101','C102','K102','C103'])
         lessons=[l for u in units for l in u['lessons']]
-        self.assertEqual(len(lessons),224)
-        self.assertEqual({l['id'] for l in lessons},{k for k,t in CATALOGUE.items() if t['origin']=='steps'})
+        self.assertEqual(len(lessons),258)
+        self.assertEqual(sum(l['stage']=='Build' for l in lessons),34)
+        self.assertEqual({l['id'] for l in lessons},{k for k,t in CATALOGUE.items() if t['origin'] in ('steps','build')})
         self.assertEqual({l['skill'] for l in lessons if l['skill'][0]=='S'},{k for k in SKILLS if k[0]=='S'})
         shelf=reading.library(self.course)['items']
         for unit in units:
             ids=[l['id'] for l in unit['lessons']]
-            self.assertEqual([l['id'] for l in unit['lessons'] if l['project']],[ids[-1]])
+            self.assertEqual([l['id'] for l in unit['lessons'] if l['project']],
+                             [ids[-1] if unit['after'] else ids[-2]])
             if unit['after']:
                 self.assertIn(unit['after'],[u['id'] for u in units[:units.index(unit)]])
             for l in unit['lessons']:
@@ -60,8 +62,8 @@ class GuidedSteps(unittest.TestCase):
             links=shelf[unit['topic']]
             self.assertIn(links['guided'],CATALOGUE)
             if unit['id'][0]=='S':
-                self.assertEqual(list(links['guidedSkills'].values()),ids)
-                self.assertEqual(reading.article(self.course,unit['topic'])['intro']['build'],ids[-1])
+                self.assertEqual(list(links['guidedSkills'].values()),ids[:-1])
+                self.assertEqual(reading.article(self.course,unit['topic'])['intro']['build'],ids[-2])
         self.assertEqual(self.course.state()['attempts'],0)
 
     def test_resume_conflict_hints_and_scratch_credit(self):

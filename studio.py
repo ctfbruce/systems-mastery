@@ -31,7 +31,7 @@ def offer(course,forced=False):
         p=coach.profile(course,db,CATALOGUE)
         groups={k:[] for k in TIMERS}
         for t in p['deck']:
-            if t['origin']=='steps' or t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
+            if t['origin'] in ('steps','build') or t['reserved'] or not t['ready'] or t['kind'] not in ('quiz','response','code','shell') or t['minutes']>30:
                 continue
             group=('Quick draw' if t['kind']=='quiz' else 'Speed round' if t['minutes']<=5
                    else 'Investigation' if t['minutes']<=15 else 'Wildcard')
@@ -79,7 +79,7 @@ def begin(course,p):
                 AND timer IS NULL ORDER BY closed, id DESC LIMIT 1""",(key,)).fetchone()
             if previous:
                 return dict(id=previous[0])
-        if task['origin']=='steps':
+        if task['origin'] in ('steps','build'):
             # Opening a step twice must resume the same versioned copy, even
             # when the two tabs open concurrently. A retry is always explicit.
             if p.get('resume'):
@@ -103,8 +103,8 @@ def begin(course,p):
                 raise Conflict('Another tab started this exercise. Copy your text and reload.')
         blind=bool(p.get('blind') or timer)
         kind='inline' if p.get('inline') else task['kind']
-        if task['origin']=='steps':
-            kind='scratch' if p.get('blank') else 'step'
+        if task['origin'] in ('steps','build'):
+            kind='build' if task.get('build') else 'scratch' if p.get('blank') else 'step'
         if task.get('transferFrom') and blind and kind!='inline':
             due=evidence.transfer_dates(db,CATALOGUE).get(task['id'])
             if due and course.clock()>=due:
@@ -141,20 +141,26 @@ def view(course,num):
             if d['closed'] and t['scope']=='P' and t['notebook'] in CATALOGUE:
                 obj['fullTask']=CATALOGUE[t['notebook']]['prompt']
         obj['guided']=guided_copy(t,d)
-        if t['origin']=='steps':
-            obj.update({k:t[k] for k in ('unit','stepTopic','project','inputs','outputs','seq','hold') if k in t})
+        if t['origin'] in ('steps','build'):
+            obj.update({k:t[k] for k in ('unit','stepTopic','project','build','supported','inputs','outputs','seq','hold') if k in t})
             obj['scratch']=d['kind']=='scratch'
             obj['attempted']=bool(db.execute('SELECT 1 FROM observations WHERE run=?',(f'draft:{num}',)).fetchone())
             if 'files' in obj:
                 obj['files'].pop('main',None)
             if not obj['scratch'] or d['hints'] or d['closed']:
                 obj['starter']=t['starter']
-            if not obj['scratch'] and d['source']==t['starter']:
+            if not obj['scratch'] and not t.get('build') and d['source']==t['starter']:
                 # Long projects can have a complete driver above a one-line edit.
                 lines=zip(t['starter'].splitlines(), t['solution'].splitlines())
                 obj['editLine']=next((i for i,(x,y) in enumerate(lines,1) if x!=y),1)
             if t['kind']=='sv':
                 obj['sample']='\n'.join(' '.join(map(str,row[:len(t['inputs'])])) for row in t['rows'][:5])
+            if t.get('build') and d['closed']:
+                due=evidence.transfer_dates(db,CATALOGUE).get('changed-'+t['unit'].lower())
+                if due:
+                    obj['returnDue']=str(due)
+        elif t['kind']=='sv':
+            obj.update({k:t[k] for k in ('inputs','outputs','seq','hold') if k in t})
         if t.get('privateChecks') or t.get('transferFrom'):
             obj.pop('harness',None)
         if d['blind'] and not d['closed']:
@@ -187,7 +193,7 @@ def update(course,p):
     with course.db() as db:
         db.execute('BEGIN IMMEDIATE')
         d,t=load(db,num,p['revision'],read_only=op=='run')
-        if d['closed'] and t['origin']!='steps':
+        if d['closed'] and t['origin'] not in ('steps','build'):
             raise Conflict('This copy is closed. Start a fresh copy to run it.')
         if op=='save':
             text=p['source']

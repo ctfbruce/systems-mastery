@@ -12,8 +12,8 @@ import coach
 h=make_server(0)
 with h.course.db() as db:
     coach.settings(db,dict(coach.DEFAULTS,frequency='Off'))
-h.course.clock=lambda: dt.date(2026,12,16)+dt.timedelta(days=7 if (h.course.home/'later').exists() else 0)
-print(json.dumps([h.server_port,{k:CATALOGUE[k].get('solution') for k in ['placement-1','placement-2','revisit-1','bench-c107','changed-echo','first-diagnostic','free-rows']}]))
+h.course.clock=lambda: dt.date(2026,12,16)+dt.timedelta(days=7*sum((h.course.home/k).exists() for k in ('later','again')))
+print(json.dumps([h.server_port,{k:CATALOGUE[k].get('solution') for k in ['placement-1','placement-2','revisit-1','bench-c107','changed-echo','first-diagnostic','free-rows','build-s101','changed-s101']}]))
 h.serve_forever()`],{cwd:path.resolve(__dirname,'..'),env:{...process.env,MASTERY_HOME:home},stdio:['ignore','pipe','inherit']});
 let browser,p;
 (async()=>{
@@ -139,7 +139,7 @@ let browser,p;
  await p.waitForSelector('.passnote');
  assert.ok((await state()).days[0].placement.retained);
  await go('today','.dayPlan');
- await p.locator('.dayPlan summary').click();
+ assert.ok(await p.isVisible('.dayPlan[open] a[href="#review"]'));
  await p.click('a[href="#blind/changed-echo"]');
  await act('mystery/changed-echo');
  await p.waitForSelector('#code');
@@ -149,6 +149,24 @@ let browser,p;
  await act('submit');
  await p.waitForSelector('.passnote');
  assert.match(await p.innerText('.passnote'),/Independent transfer/);
+ if((await (await p.request.get(url+'api/steps')).json()).simulator){
+  await go('steps/build-s101','.stepPips');
+  assert.doesNotMatch(await p.inputValue('#code'),/assign/);
+  await p.fill('#code',answers['build-s101']);await act('stepCheck');
+  await p.waitForSelector('#output .good');
+  fs.writeFileSync(path.join(home,'again'),'');
+  await go('review','#changedProblems a[href="#blind/changed-s101"]');
+  await p.click('#changedProblems a[href="#blind/changed-s101"]');
+  await act('mystery/changed-s101');await p.waitForSelector('#code');
+  assert.match(await p.innerText('.paper h1'),/Mystery problem/);
+  assert.match(await p.textContent('.runbar'),/Icarus/);
+  await act('check');await p.waitForSelector('#output .wave .off');
+  await p.fill('#code',answers['changed-s101']);await act('stepTrial');
+  await p.fill('#stepInput','1 1 0 1 0');await act('stepSim');await p.waitForSelector('#trialResult .wave');
+  await act('dismiss');await act('submit');await p.waitForSelector('.passnote');
+  assert.match(await p.innerText('.passnote'),/Independent transfer/);
+  await shot('delayed-sv');
+ }
  assert.deepEqual(errors,[]);
  console.log('PASS challenges, skipped work, learning steps, evidence, bridges, recognition, mobile, delayed check');
 })().catch(async e=>{

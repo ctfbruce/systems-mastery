@@ -2,6 +2,9 @@
 from functools import lru_cache
 
 from . import c_foundations, c_middle, c_advanced, kernel, sv_begin, sv_advanced, sv_verification
+from . import c_support, sv_support
+
+SUPPORTED = {**c_support.SUPPORTED, **sv_support.SUPPORTED}
 
 
 def sequence():
@@ -15,7 +18,7 @@ def sequence():
         yield unit['topic'], unit
 
 
-def tasks():
+def tasks(*, original=False):
     for code, unit in sequence():
         sv = code.startswith('S')
         level = (int(code[1:]) - 101) // (4 if sv else 8)
@@ -37,6 +40,11 @@ def tasks():
                 # The Linux skill describes what this models. Only the C
                 # hook is needed to run the model in the introductory path.
                 task['requires'] = [unit['after']]
+            if not original and task['id'] in SUPPORTED:
+                # Grading is unchanged. The digest still identifies the exact starter.
+                task.update(SUPPORTED[task['id']], supported=True)
+                if task['id']=='step-s108-5':
+                    task['explain'] = 'With two bytes queued, a simultaneous pop and push makes the old tail the new front. The new offer waits its turn.'
             yield task
 
 
@@ -49,8 +57,17 @@ def index():
     for code, unit in sequence():
         by_unit[code]=dict(id=code, topic=unit['topic'], title=unit['title'],
                            intro=unit['intro'], after=unit.get('after'), lessons=[])
+    # A larger starter edit does not invalidate work on an identical contract.
+    # Exercises whose tests changed are separate versions in History.
+    for prior in tasks(original=True):
+        if prior['id'] in SUPPORTED:
+            current = CATALOGUE[prior['id']]
+            fields = set(SUPPORTED[prior['id']]) | {'supported', 'explain'}
+            previous = {k:v for k,v in current.items() if k not in fields}
+            previous.update({field:prior[field] for field in fields if field in prior})
+            definitions[freeze(previous)[0]] = prior['id']
     for t in CATALOGUE.values():
-        if t['origin'] != 'steps':
+        if t['origin'] not in ('steps', 'build'):
             continue
         key = t['id']
         definitions[freeze(t)[0]] = key
@@ -59,8 +76,11 @@ def index():
             # metadata-only correction must not orphan a saved model.
             prior = dict(t, requires=TOPICS[t['skill'][:4]]['requires'])
             definitions[freeze(prior)[0]] = key
-        by_unit[t['unit']]['lessons'].append({k:t[k] for k in
-                                              ('id','title','skill','project','minutes')})
+        info = {k:t[k] for k in ('id','title','skill','project','minutes')}
+        info['stage'] = 'Build' if t.get('build') else 'Supported' if t.get('supported') or t['project'] else 'Guided'
+        by_unit[t['unit']]['lessons'].append(info)
+        if t.get('build'):
+            continue
         topic = links.setdefault(t['stepTopic'],dict(guided=key,guidedSkills={}))
         if t['skill'].startswith(t['stepTopic']+'.'):
             topic['guidedSkills'].setdefault(t['skill'], key)
@@ -76,7 +96,7 @@ def progress(db):
     definitions = index()[2]
     result = {}
     for copy, key, closed in db.execute(
-            "SELECT id,definition,closed FROM drafts WHERE exercise LIKE 'step-%' ORDER BY id"):
+            "SELECT id,definition,closed FROM drafts WHERE exercise LIKE 'step-%' OR exercise LIKE 'build-%' ORDER BY id"):
         if key in definitions:
             row = result.setdefault(definitions[key], {})
             row.update(copy=copy, passed=bool(closed or row.get('passed')), open=not closed)

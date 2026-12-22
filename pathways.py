@@ -143,7 +143,7 @@ def builds(catalogue):
     """Executable contracts by topic, including ordinary exercises without a lecture link."""
     choices={}
     for task in catalogue.values():
-        if task['kind'] not in ('code','shell','sv') or task['origin'] in ('diagnostic','return','skill'):
+        if task['kind'] not in ('code','shell','sv') or task['origin'] in ('diagnostic','return','skill','build'):
             continue
         if task['origin']=='steps' and (not task['project'] or task['kind']!='sv'):
             continue
@@ -179,7 +179,7 @@ def study_progress(rows,catalogue):
                 studied.add(topic)
         elif (r['version']==task['version'] and r['counted'] and r['ok']
               and task['kind'] in ('code','shell','sv')):
-            if task['origin']=='steps':
+            if task['origin'] in ('steps','build'):
                 studied.add(task['stepTopic'])
                 continue
             for skill,dim in r['facets']:

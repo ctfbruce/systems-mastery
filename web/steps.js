@@ -6,9 +6,10 @@ const steps=(()=>{
  const track=u=>u.id[0]==='S'?'sv':'c';
  const passed=l=>!!progress[l.id]?.passed;
  const count=list=>list.filter(passed).length;
- const part=key=>units.filter(u=>track(u)===key);
+ const part=key=>units.filter(u=>track(u)===key)
+  .sort((a,b)=>data.plan.path.numbers[a.id]-data.plan.path.numbers[b.id]);
  const latest=list=>list.reduce((last,l)=>(progress[l.id]?.copy||0)>(progress[last?.id]?.copy||0)?l:last,null);
- const activeKey=()=>latest(all)?.id.startsWith('step-s')?'sv':'c';
+ const activeKey=()=>latest(all)?.skill.startsWith('S')?'sv':'c';
  const findUnit=id=>units.find(u=>u.lessons.some(l=>l.id===id));
  const go=(l,text,cls='primary')=>link('steps/'+l.id,text,cls);
  const hintCount=()=>ex.hints.length;
@@ -52,6 +53,7 @@ const steps=(()=>{
   const started=!!latest(list),done=count(list),complete=done===list.length;
   const heading=complete?'Every project passed':l.title;
   const caption=complete?'Rebuild a project from a blank file or choose a new challenge in Practice.':
+   l.stage==='Build'?'Build from the specification. Try it without hints, then check your work.':
    started?unit.intro:key==='sv'?'Connect one wire, try a switch and watch the signal change. Build up to a processor that runs your own instructions.':
    'Change one number in a working C program. See how the kernel counts tasks waiting for a turn on the CPU.';
   return `<section class="hero scene5 courseHero"><div class="heroCopy">
@@ -67,11 +69,11 @@ const steps=(()=>{
  function strip(){
   const key=activeKey(),l=resume(part(key).flatMap(u=>u.lessons));
   return `<div class="panel courseStrip"><span class="tile">${icon('code')}</span><div class="grow">${label[key]} · ${esc(l.title)}
-    <small>${l.minutes} min · A guided coding step</small></div>${go(l,'Open step '+icon('arrow'))}${link('steps','All paths','subtle')}</div>`;
+    <small>${l.minutes} min · ${l.stage==='Build'?'Independent build':l.stage+' practice'}</small></div>${go(l,'Open step '+icon('arrow'))}${link('steps','All paths','subtle')}</div>`;
  }
  function lessonRows(u,current){
   return u.lessons.map((l,i)=>go(l,`<span class="tile">${passed(l)?icon('check'):l.project?icon('flag'):num(i+1)}</span>
-    <span class="grow">${esc(l.title)}<small>${l.project?'Mini-project · ':''}${l.minutes} min${progress[l.id]?.open?' · In progress':passed(l)?' · Passed':''}</small></span>
+    <span class="grow">${esc(l.title)}<small>${l.stage==='Build'?'Independent build':l.project?'Supported project':l.stage} · ${l.minutes} min${progress[l.id]?.open?' · In progress':passed(l)?' · Passed':''}</small></span>
     ${icon('right',15)}`,'item '+(current===l.id?'now':passed(l)?'complete':''))).join('');
  }
  function outline(key){
@@ -118,7 +120,7 @@ const steps=(()=>{
     `${ex.examples.map(([name,input,expected])=>`<b>${esc(name)}</b>${input?'<pre>'+esc(input)+'</pre>':''}
       <small>Expected output</small><pre>${esc(expected)}</pre>`).join('')}`;
   const file=(name,body)=>body?`<details><summary>${esc(name)}</summary><pre>${esc(body)}</pre></details>`:'';
-  return `<details ${ex.scratch?'open':''}><summary>${sv()?'Ports & timing':'Example check'}</summary>${input}</details>
+  return `${input?`<details ${ex.scratch?'open':''}><summary>${sv()?'Ports & timing':'Example check'}</summary>${input}</details>`:''}
     ${file('Provided interface',ex.prelude)}${Object.entries(ex.files||{}).map(([k,v])=>k==='main'?'':file(k,v)).join('')}
     ${file('Test driver',ex.harness)}`;
  }
@@ -138,21 +140,23 @@ const steps=(()=>{
    </div>
    <div class="split"><article class="paper">
     <section id="lessonTheory">
-    ${group('Lesson '+num(data.plan.path.lessonNumbers[ex.id])+' · '+(kernel(u)?'Kernel lab':u.id)+' · '+(ex.project?'Mini-project':'Step '+(n+1)+' of '+u.lessons.length)+' · '+ex.minutes+' min')}
+    ${group('Lesson '+num(data.plan.path.lessonNumbers[ex.id])+' · '+(kernel(u)?'Kernel lab':u.id)+' · '+(ex.build?'Independent build':ex.project?'Supported project':ex.supported?'Supported practice':'Guided practice')+' · '+ex.minutes+' min')}
     <h1>${esc(ex.title)}</h1>
     ${ex.scratch?'<p class="muted">From scratch · The first hint also unlocks a read-only copy of the starting code.</p>':''}${md(ex.theory)}
     </section>
-    <div class="taskBrief" id="lessonExercise">${group('Your turn')}${md(ex.prompt)}</div>
+    <div class="taskBrief" id="lessonExercise">${group(ex.build?'Specification':'Your turn')}${md(ex.prompt)}</div>
     <div id="stepHelp">${support()}</div>
     <div class="stepExtras">${contract()}</div>
     <div class="actions stepLinks">
       ${link('steps/'+key,icon('list',16)+' '+label[key],'subtle')}
       ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}
+      ${ex.id==='build-c123'?link('studio/'+u.check,'Practise the ledger alone','subtle'):''}
       ${link('map/'+ex.skill,'Map · '+ex.skill,'subtle')}
-      ${!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
+      ${ex.build?'':!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
    </article>
    <div class="stepDesk">${sv()?setupNote():''}
-    <section class="panel" id="work">${editor({menu:button('stepTools','Files '+icon('terminal',15),'edbutton'),actions,feedback:output()})}</section>
+    <section class="panel" id="work">${editor({menu:button('stepTools','Files '+icon('terminal',15),'edbutton'),
+      ...ex.kind==='shell'?{filename:'build.sh',language:'Bash',actions:actions.replace('C17 · GCC','Bash · GCC')}:{actions},feedback:output()})}</section>
    </div></div></div>`;
  }
  function mount(){
@@ -217,9 +221,12 @@ const steps=(()=>{
   const last=r.results?.at(-1),u=findUnit(ex.id);
   const checks=r.total===1?'1 check passed':r.passed+' / '+r.total+(sv()?' samples':' checks')+' passed';
   const actions=next=>{
-   if(ex.handoff&&ex.handoff.route!=='steps/'+next?.id)
-    return link(ex.handoff.route,'Next · '+esc(ex.handoff.id)+' '+icon('arrow'),'primary')+
-     `<span class="nextTitle">${esc(ex.handoff.title)}</span>${next?go(next,'Stay on '+label[track(u)],'subtle'):''}`;
+   if(next?.stage==='Build'&&findUnit(next.id)===u)
+    return go(next,'Build independently '+icon('arrow'))+`<span class="nextTitle">${esc(next.title)}</span>`;
+   const path=data.plan.path,focus=path.next;
+   if((ex.project||ex.build)&&focus&&path.numbers[u.id]<focus.number&&focus.route!=='steps/'+next?.id)
+    return link(focus.route,'Next · '+esc(focus.id)+' '+icon('arrow'),'primary')+
+     `<span class="nextTitle">${esc(focus.lesson)}</span>${next?go(next,'Stay on '+label[track(u)],'subtle'):''}`;
    if(!next)return link('steps/'+track(u),'See your finished path '+icon('arrow'),'primary');
    const v=findUnit(next.id);
    return go(next,(v===u?'Next step':kernel(v)?'Start kernel lab':'Next unit')+' '+icon('arrow'),'primary')+
@@ -233,6 +240,7 @@ const steps=(()=>{
    const next=nextAfter(part(track(u)).flatMap(v=>v.lessons),ex);
    const completed=u.lessons.every(passed);
    return `<div class="good">${icon('check')} ${completed?'Unit complete · ':''}${checks}</div>
+    ${ex.build?`<p>${r.assisted?'Passed with support.':'Passed without hints.'} ${ex.returnDue?'A different problem will be available for a blind attempt on '+esc(dateString(ex.returnDue))+'.':''}</p>`:''}
     ${last&&!sv()?result(r.results[0].label+' · Your output',r.results[0].actual):''}
     <div class="stepTakeaway">${md(ex.explain)}</div>
     <div class="actions nextAction">${actions(next)}</div>
@@ -261,9 +269,8 @@ const steps=(()=>{
     beginFocus();
     if(ex.done){
      progress[ex.id]={copy:ex.draft,passed:true};
-     if(ex.project&&data.plan.path.next?.id===ex.unit){
+     if((ex.project||ex.build)&&data.plan.path.next?.id===ex.unit){
       const plan=await api('plan');
-      ex.handoff=plan.path.next;
       data.plan=plan;
      }
      app.innerHTML=lesson();mount();
@@ -295,7 +302,7 @@ const steps=(()=>{
    'Edits save on this computer. Ctrl + Enter runs the checks. Ctrl + Shift + Enter lets you try your own input.'}</p>
    <div class="actions">${button('download',icon('copy')+' Download file') }${button('reload','Reload saved copy')}</div>
    ${!ex.conflict?`<h3>Fresh copy</h3><p>Your previous code stays in Practice. Earlier passes stay on your record.</p>
-    <div class="actions">${button('stepAgain','Use starter code','primary')}${button('stepBlank','Start from scratch')}</div>`:''}`);
+    <div class="actions">${button('stepAgain',ex.build?'New attempt':'Use starter code','primary')}${ex.build?'':button('stepBlank','Start from scratch')}</div>`:''}`);
  }
  async function fresh(blank){
   await flush();
@@ -386,6 +393,6 @@ const steps=(()=>{
    target.scrollIntoView({block:'nearest'});
   }
  });
- return {load,primary,hero,strip,lesson,mount};
+ return {load,primary,hero,strip,lesson,mount,waveform,centerSignal};
 })();
 Object.assign(shapes,{wave:'M2 16h5V6h8v10h7',layers:'m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5'});
