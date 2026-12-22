@@ -14,7 +14,35 @@ const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d
 let saved={}, local=true;
 try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{local=false;}
 const hosted=location.protocol==='http:' && window.parent!==window;
+const paths=hosted?[...codes,'P']:codes;
+let cpu;
+function cpuCards(){
+ const levels=cpu?.levels||[],passed=new Set(cpu?.passed);
+ const status=levels.length?levels.filter(l=>passed.has(l.id)).length+' of '+levels.length+' levels passed':
+  cpu?'Course files unavailable':'64-bit RISC-V';
+ let html='<a class="card cap" target="_parent" href="/#cpu">'+icon('P')+'<span><strong>CPU course</strong><small>'+status+'</small></span><span class="chev">›</span></a>';
+ if(!levels.length)return html;
+ html+='<div class="stem"></div><div class="card stack"><a class="groupname" target="_parent" href="/#cpu"><h3>64-bit RISC-V</h3><small>↗</small></a>';
+ for(const group of new Set(levels.map(l=>l.group))){
+  const list=levels.filter(l=>l.group===group);
+  const href=l=>' target="_parent" href="/#cpu/'+esc(l.first.target)+'"';
+  html+='<div class="miniline"><a class="titlebtn"'+href(list.find(l=>!passed.has(l.id))||list[0])+'>'+esc(group)+'</a><div class="mini">';
+  for(const l of list){
+   const label=esc('Level '+l.id+' · '+l.title+(passed.has(l.id)?' · Passed':''));
+   html+='<a class="dot '+(passed.has(l.id)?'done':'available')+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
+  }
+  html+='</div></div>';
+ }
+ return html+'</div>';
+}
 if(hosted){
+ suits.P='M3 6h18v12H3zM7 10h4v4H7zM15 10h2m-2 4h2M7 3v3m5-3v3m5-3v3M7 18v3m5-3v3m5-3v3';
+ // CPU levels use the course's quick checks, separate from skill self-assessments.
+ fetch('/api/cpu').then(r=>r.json()).then(index=>{
+  cpu=index;
+  const column=$('#cpuPath');
+  if(column)column.innerHTML=cpuCards();
+ }).catch(()=>{}); // The course link still works if the optional outline is offline.
  document.body.classList.add('hosted');
  $('.brand').outerHTML='<a class="brand" href="/#library" target="_parent">Lecture shelf</a>';
  document.querySelector('#backup').hidden=true;
@@ -62,14 +90,14 @@ function overview(){
  const done=progress(ids);
  const action=recommendation?'<a class="primary" target="_parent" href="/#'+esc(recommendation.route)+'">Next lesson →</a>':
   next?'<button class="primary" data-nav="'+next+'">Next skill →</button>':'<button class="primary" data-nav="review">Review</button>';
- let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+codes.length+' paths</h1></div>'+action+'</div>';
+ let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+paths.length+' paths</h1></div>'+action+'</div>';
  html+=next?'<button class="nextName" data-nav="'+next+'" title="Show the recommended skill">'+star+esc(next+' · '+(recommendation?.lesson||itemByKey[next].title))+'</button>':'<p>Pick a path to see its topics. Open any skill to try it.</p>';
  html+='<div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
- const arrows=codes.map((_,i)=>{
-  const x=1000*(i+.5)/codes.length;
+ const arrows=paths.map((_,i)=>{
+  const x=1000*(i+.5)/paths.length;
   return '<path d="M500 0 C500 24 '+x+' 12 '+x+' 44"/><polygon points="'+(x-4)+',41 '+(x+4)+',41 '+x+',50" fill="#94a9c2"/>';
  });
- html+='<svg class="fan" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">'+arrows.join('')+'</svg><div class="paths" style="--path-count:'+codes.length+'">';
+ html+='<svg class="fan" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">'+arrows.join('')+'</svg><div class="paths" style="--path-count:'+paths.length+'">';
  for(const k of codes) {
   const lane=lanes[k], list=lane.groups.flatMap(g=>g.ids);
   html+='<article data-l="'+k+'"><button class="card cap" data-nav="'+k+'">'+icon(k)+'<span><strong>'+esc(lane.title)+'</strong><small>'+list.length+' topics · '+count(list)+' skills</small></span><span class="chev">›</span></button>';
@@ -82,6 +110,7 @@ function overview(){
   }
   html+='</article>';
  }
+ if(hosted)html+='<article id="cpuPath" data-l="P">'+cpuCards()+'</article>';
  return html+'</div>';
 }
 function laneView(k){
@@ -123,6 +152,7 @@ function render(page,keepPosition=false){
  dest=page;
  next=hosted?(recommendation?.skill||''):flat.find(s=>available(s.id)&&!saved[s.key])?.key||flat.find(s=>!saved[s.key])?.key||'';
  $('#nav').innerHTML=Object.entries(names).map(([k,n])=>'<button aria-current="'+(k===active)+'" data-nav="'+k+'">'+esc(n)+'</button>').join('');
+ if(hosted)$('#nav').insertAdjacentHTML('beforeend','<a class="cpuNav" href="/#cpu" target="_parent">CPU course</a>');
  const n=pending().length;
  $('#due').textContent=(hosted?'Map review':'Review')+(n?' · '+n:'');
  $('#due').toggleAttribute('data-count',!!n);

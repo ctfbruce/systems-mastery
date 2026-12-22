@@ -51,6 +51,14 @@ let browser,p;
  };
  await go('today');await p.click('nav a[href="#map"]');
  await checkMap('C101.1','steps/step-c101-1');await shot('start');
+ const cpu=await api('cpu');
+ if(cpu.available){
+  await frame.locator('#cpuPath .dot').first().waitFor();
+  assert.equal(await frame.locator('#cpuPath .dot').count(),cpu.levels.length);
+  assert.equal(await frame.locator('#cpuPath .dot').first().getAttribute('href'),'/#cpu/'+cpu.levels[0].first.target);
+ }
+ await frame.locator('nav .cpuNav').click();await p.waitForURL('**/#cpu');await wait('h1');
+ await go('map');await checkMap('C101.1','steps/step-c101-1');
  await frame.locator('.mini .dot.next').click();
  await frame.locator('#modal .open a.nextLesson[href="/#steps/step-c101-1"]').waitFor();
  await frame.locator('#modal [data-close]').click();
