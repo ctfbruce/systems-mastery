@@ -6,9 +6,10 @@ from unittest.mock import patch
 
 import guided
 import progression as path
+import reading
 import studio
 from catalogue import TOPICS
-from training import CATALOGUE, Course
+from training import CATALOGUE, Course, Problem
 
 
 class CourseTree(unittest.TestCase):
@@ -63,6 +64,64 @@ class CourseTree(unittest.TestCase):
                 self.assertIn(task['kind'], ('code', 'sv', 'shell'))
         self.assertEqual(self.course.state()['attempts'], 0)
 
+    def test_one_lesson_per_node_and_every_branch_rejoins_its_project(self):
+        tree = path.tree(self.course)
+        lessons = tree['lessons']
+        self.assertEqual(len(lessons), 318 + 54)
+        self.assertEqual(list(path.lesson_numbers().values()), list(range(1, 319)))
+        self.assertEqual(tree['nextLesson'], 'step-c101-1')
+        self.assertEqual(lessons['step-c101-3']['before'], ['step-c101-1'])
+        self.assertEqual(lessons['step-c101-6']['before'], ['step-c101-4', 'step-c101-5'])
+        seen, checks = set(), set()
+        for key, item in lessons.items():
+            self.assertTrue(set(item['before']) <= seen, key)
+            seen.add(key)
+            self.assertFalse({'source', 'hints', 'cases', 'solution', 'rows'} & item.keys())
+            unit = item['unit']
+            if unit.startswith('P'):
+                continue
+            self.assertEqual(item['number'], path.lesson_numbers()[key])
+            if unit in path.units():
+                self.assertEqual(item['route'], 'steps/'+key)
+                self.assertTrue(CATALOGUE[key]['theory'] and CATALOGUE[key]['prompt'])
+                self.assertTrue(item['intro'])
+            else:
+                self.assertEqual(item['route'], 'lesson/'+key)
+                check = tree['nodes'][key]['check']
+                self.assertNotIn(check, checks)
+                checks.add(check)
+                self.assertIn(CATALOGUE[check]['kind'], ('code', 'shell'))
+        self.assertEqual(len(checks), 94)
+        self.assertEqual(set(path.THEORY), {k for k in path.CORE if k not in path.units()})
+        for k, group in path.lesson_ids().items():
+            reached = {group[-1]}
+            for key in reversed(group):
+                self.assertIn(key, reached)
+                reached.update(lessons[key]['before'])
+            self.assertEqual(lessons[group[0]]['before'], [path.lesson_ids()[p][-1] for p in path.before(k)])
+
+    def test_lesson_resumes_only_its_matching_visible_draft(self):
+        topic = 'L101'
+        book = reading.article(self.course, topic)
+        self.assertEqual(book['lessonTheory'], path.THEORY[topic])
+        check = book['pairedCheck']
+        self.assertEqual(check, 'two-words')
+        pair = dict(id=check, lesson=topic)
+        for extra in [dict(lesson='L102'), dict(blind=True), dict(group='Speed round')]:
+            with self.assertRaises(Problem):
+                studio.begin(self.course, dict(pair, **extra))
+        hidden = studio.begin(self.course, dict(id=check, blind=True))
+        draft = studio.begin(self.course, pair)
+        self.assertNotEqual(hidden, draft)
+        self.assertEqual(studio.begin(self.course, pair), draft)
+        self.assertTrue(path.tree(self.course)['lessons'][topic]['started'])
+        self.assertEqual(self.course.state()['attempts'], 0)
+        op = dict(draft=draft['id'], op='save', source=CATALOGUE[check]['solution'], revision=0)
+        saved = studio.update(self.course, op)
+        studio.update(self.course, dict(draft=draft['id'], op='submit', revision=saved['revision']))
+        self.assertEqual(studio.begin(self.course, pair), draft)
+        self.assertTrue(path.tree(self.course)['lessons'][topic]['done'])
+
     def test_progress_matches_today_and_kernel_models_do_not_pass_linux(self):
         def check(key, count):
             tree = path.tree(self.course)
@@ -76,12 +135,14 @@ class CourseTree(unittest.TestCase):
         self.solve('step-c101-1')
         self.assertEqual(check('C101', 0)['C101']['route'], 'steps/step-c101-2')
         self.solve('step-c101-6')
+        self.assertFalse(path.tree(self.course)['lessons']['step-c101-2']['done'])
+        self.assertEqual(path.tree(self.course)['nextLesson'], 'step-k101-1')
         self.assertFalse(check('K101', 1)['C101']['checked'])
         self.solve('step-k101-5')
         self.assertFalse(check('C102', 2)['L105']['done'])
         self.solve('step-c102-6')
         self.solve('step-k102-5')
-        self.assertEqual(check('L101', 4)['L101']['route'], 'discover/L101')
+        self.assertEqual(check('L101', 4)['L101']['route'], 'lesson/L101')
         self.solve('two-words')
         self.assertTrue(check('H102', 5)['L101']['checked'])
         self.solve('step-c123-5')

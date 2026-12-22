@@ -43,10 +43,10 @@ const steps=(()=>{
   if(!overview&&focus&&last&&!progress[last.id].open&&path.numbers[findUnit(last.id).id]<focus.number&&
      focus.route!=='steps/'+l.id){
    return `<section class="hero scene5 courseHero"><div class="heroCopy">
-    <div class="meta"><span>Course tree · Level ${num(focus.number)}</span><i></i>${focus.id}</div>
+    <div class="meta"><span>Skill tree · Lesson ${num(path.lessonNumbers[focus.route.split('/')[1]])}</span><i></i>${focus.id}</div>
     <h1>${esc(focus.lesson||focus.title)}</h1><p>${esc(focus.why)}</p>
     <div class="courseActions">${link(focus.route,'Continue '+icon('arrow'),'cta')}
-    ${link('path/'+focus.id,'See why this comes next','subtle')}</div></div></section>
+    ${courseTree.position(focus.id)}</div></div></section>
     <div class="courseSwitch">${trackLinks('')}${go(l,'Stay on '+label[key]+' '+icon('right',15),'subtle')}</div>`;
   }
   const started=!!latest(list),done=count(list),complete=done===list.length;
@@ -93,7 +93,7 @@ const steps=(()=>{
     const done=count(u.lessons),here=u.lessons.includes(current);
     return `<details class="panel courseUnit ${kernel(u)?'kernelUnit':''}" ${here?'open':''}>
       <summary><span class="unitIcon">${icon(done===u.lessons.length?'check':kernel(u)?'layers':key==='sv'?'wave':'terminal',21)}</span>
-       <div class="grow"><small>Level ${num(data.plan.path.numbers[u.id])} · ${kernel(u)?'Kernel lab · After '+u.after:u.id}</small>${esc(u.title)}</div>
+       <div class="grow"><small>Lessons ${num(data.plan.path.lessonNumbers[u.lessons[0].id])}–${num(data.plan.path.lessonNumbers[u.lessons.at(-1).id])} · ${kernel(u)?'Kernel lab · After '+u.after:u.id}</small>${esc(u.title)}</div>
        <span class="unitCount">${done} / ${u.lessons.length}${ribbon(100*done/u.lessons.length)}</span>${icon('right',16)}</summary>
       <div class="unitCopy">${inline(u.intro)} ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}</div>
       ${lessonRows(u,current.id)}</details>`;
@@ -132,19 +132,21 @@ const steps=(()=>{
   document.title=ex.title+' · Systems Mastery';
   return `<div class="study stepsPage">
    <div class="stepTrail">
-     ${link('steps/'+key,icon('back',16)+' '+label[key],'subtle')}
+     ${courseTree.position(ex.id)}
      ${button('stepList',icon('list',16)+' '+esc(u.title),'subtle')}
      <div class="stepPips">${pips}</div>
    </div>
    <div class="split"><article class="paper">
-    ${group((kernel(u)?'Kernel lab':u.id)+' · '+(ex.project?'Mini-project':'Step '+(n+1)+' of '+u.lessons.length)+' · '+ex.minutes+' min')}
+    <section id="lessonTheory">
+    ${group('Lesson '+num(data.plan.path.lessonNumbers[ex.id])+' · '+(kernel(u)?'Kernel lab':u.id)+' · '+(ex.project?'Mini-project':'Step '+(n+1)+' of '+u.lessons.length)+' · '+ex.minutes+' min')}
     <h1>${esc(ex.title)}</h1>
     ${ex.scratch?'<p class="muted">From scratch · The first hint also unlocks a read-only copy of the starting code.</p>':''}${md(ex.theory)}
-    <div class="taskBrief">${group('Your turn')}${md(ex.prompt)}</div>
+    </section>
+    <div class="taskBrief" id="lessonExercise">${group('Your turn')}${md(ex.prompt)}</div>
     <div id="stepHelp">${support()}</div>
     <div class="stepExtras">${contract()}</div>
     <div class="actions stepLinks">
-      ${courseTree.position(u.id)}
+      ${link('steps/'+key,icon('list',16)+' '+label[key],'subtle')}
       ${link('lecture/'+u.topic,'Read '+u.topic,'subtle')}
       ${link('map/'+ex.skill,'Map · '+ex.skill,'subtle')}
       ${!ex.scratch?button('stepBlank','Start from scratch','subtle'):button('stepAgain','Use starter code','subtle')}</div>
@@ -233,9 +235,9 @@ const steps=(()=>{
    return `<div class="good">${icon('check')} ${completed?'Unit complete · ':''}${checks}</div>
     ${last&&!sv()?result(r.results[0].label+' · Your output',r.results[0].actual):''}
     <div class="stepTakeaway">${md(ex.explain)}</div>
-    <div class="actions nextAction">${actions(next)}</div>
+    <div class="actions nextAction">${actions(next)}${courseTree.treeLink(ex.id,'See on skill tree')}</div>
     ${ex.project?`${u.advice?`<details><summary>Test your understanding</summary>${md(u.advice)}</details>`:''}
-     <div class="actions">${courseTree.treeLink(u.id,'Review this level')}
+     <div class="actions">
      ${u.id[0]==='C'?link('studio/'+u.check,'Chapter check','subtle'):''}
      ${link('lecture/'+u.topic,'Go deeper in '+u.topic,'subtle')}${link('practice/'+u.topic,'Find a fresh problem','subtle')}</div>`:''}
     ${details}`;

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from catalogue import TOPICS, PILOTS, SUBJECTS, ROOT, lecture_path, freeze
 from training import CATALOGUE, Problem, Conflict, stamp
+from lesson_theory import THEORY
 import studio
 import pathways
 import guided
@@ -59,7 +60,9 @@ def article(course,k):
             d=drafts[key]
             check.update(copy=d['id'],revision=d['revision'],starter=d['source'])
         checks.append(check)
-    return dict(intro=intro,bridges=bridges,topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
+    from progression import checks as paired_checks
+    return dict(intro=intro,pairedCheck=paired_checks().get(k),lessonTheory=THEORY.get(k),
+                bridges=bridges,topic=k,title=TOPICS[k]['title'],body=path.read_text(),pilot=PILOTS.get(k),
                 requires=TOPICS[k]['requires'],related=[a for a,t in TOPICS.items() if k in t['requires']],
                 checks=checks,skillChecks=sorted(skills,key=lambda t:int(t['skill'].split('.')[1])),
                 section=r['section'] if r else '',marks=json.loads(r['marks']) if r else [],

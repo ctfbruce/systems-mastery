@@ -14,7 +14,7 @@ pageHandlers.library=async()=>{
 };
 function libraryRow(k){
  const l=library.items[k];
- return `<div class="bookChoice"><a href="#lecture/${k}" class="item"><span class="skillLink">${k}</span><span class="grow">${esc(l.title)}<small>Level ${num(data.plan.path.numbers[k])} · ${esc(l.topic)}${l.reading?.marks?.length?' · '+l.reading.marks.length+' bookmarks':''}</small></span>${icon('right')}</a>${link('discover/'+k,'Try first','subtle')}</div>`;
+ return `<div class="bookChoice"><a href="#lecture/${k}" class="item"><span class="skillLink">${k}</span><span class="grow">${esc(l.title)}<small>${esc(l.topic)}${l.reading?.marks?.length?' · '+l.reading.marks.length+' bookmarks':''}</small></span>${icon('right')}</a>${link('discover/'+k,'Try first','subtle')}</div>`;
 }
 mounts.library=()=>{
  const search=$('#findLectures');
@@ -149,8 +149,7 @@ mounts.lecture=()=>{
   if(prediction&&opener&&article.topic!=='H116')opener.before(prediction);
   wireTrace($('.trace'));
  }
- for(const el of body.querySelectorAll('p,li,td,th'))renderMathInElement(el,{throwOnError:false,trust:false,maxExpand:500,delimiters:[
-  {left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});
+ typesetLecture(body);
  chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2').filter(h=>!h.closest('details'));
  chapter.forEach(h=>h.dataset.key=h.textContent.trim().slice(0,300));
  // Retain bookmarks when a numbered lecture or section gets a clearer title.
@@ -243,8 +242,12 @@ Object.assign(actionHandlers,{
   target.innerHTML=feedback(r.outcome)+(r.done?md(r.explain):'')+link('draft/'+draft,'Open this copy '+icon('arrow'),'subtle');
   if(r.done){
    box.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
-   if(code)target.insertAdjacentHTML('beforeend','<div>'+courseTree.treeLink('','Next on the course tree')+'</div>');
+   if(code)target.insertAdjacentHTML('beforeend','<div>'+courseTree.treeLink('','Next on the skill tree')+'</div>');
   }
  }
 });
 
+function typesetLecture(body){
+ for(const el of body.querySelectorAll('p,li,td,th'))renderMathInElement(el,{throwOnError:false,trust:false,maxExpand:500,delimiters:[
+  {left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});
+}

@@ -68,6 +68,17 @@ def begin(course,p):
                 return dict(id=resume[0])
         source='' if p.get('blank') else task.get('starter','')
         key=evidence.remember(db,task)
+        if p.get('lesson'):
+            from progression import checks
+            topic=p['lesson']
+            if (not isinstance(topic, str) or topic[:1] not in ('A','H','L')
+                    or checks().get(topic)!=task['id'] or task.get('transferFrom')
+                    or timer or p.get('blind') or p.get('inline') or p.get('blank')):
+                raise Problem('Choose a lesson with a paired exercise.')
+            previous=db.execute("""SELECT id FROM drafts WHERE definition=? AND blind=0
+                AND timer IS NULL ORDER BY closed, id DESC LIMIT 1""",(key,)).fetchone()
+            if previous:
+                return dict(id=previous[0])
         if task['origin']=='steps':
             # Opening a step twice must resume the same versioned copy, even
             # when the two tabs open concurrently. A retry is always explicit.

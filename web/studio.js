@@ -122,6 +122,8 @@ pageHandlers.studio=async id=>{
 function drillFeedback(t){
  const r=t.outcome;
  if(!r)return '';
+ if(t.lesson&&t.done)return feedback(r)+`<div class="actions">${courseTree.treeLink('','Next on the skill tree')}
+   ${button('retryLesson','Try again','subtle')}</div>`;
  if(t.scope&&!r.ok&&!r.results&&!r.error){
   const help=t.kind==='response'?'Check the values and their order.':'Reconsider the alternatives.';
   return '<div class="bad">'+icon('x')+'Try again. '+help+'</div>';
@@ -134,7 +136,7 @@ function drillFeedback(t){
  return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
- ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${courseTree.treeLink('','Next on the course tree')}${link('practice','Back to practice','subtle')}</div>`:''}`;
+ ${t.done?`<div class="actions">${button('fresh/'+t.id,'Try again')}${courseTree.treeLink('','Next on the skill tree')}${link('practice','Back to practice','subtle')}</div>`:''}`;
 }
 function drillHelp(){
  if(ex.placement)return placementHelp(ex);
@@ -154,6 +156,35 @@ function studioEditor(){
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
  return html;
 }
+function lessonOpening(book){
+ const topic=book.topic;
+ return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[topic])+' · '+topic+' · Theory')}
+  <h1>${esc(ex.title)}</h1>
+  ${md(book.lessonTheory)}
+  <details class="lessonChapter"><summary>Full chapter · ${esc(book.title)}</summary><div class="chapter"></div></details>
+  </section>`;
+}
+pageHandlers.lesson=async k=>{
+ if(!/^[HLA]\d{3}$/.test(k))throw Error('Choose a lesson from the skill tree.');
+ const [shelf,book]=await Promise.all([api('library'),api('lecture/'+k)]);
+ if(path()!=='lesson/'+k)return '';
+ const draft=await api('begin',{id:book.pairedCheck,lesson:k});
+ const item=await api('draft/'+draft.id);
+ if(path()!=='lesson/'+k)return '';
+ library=shelf;
+ ex={...item,lesson:book};
+ beginFocus();
+ document.title=ex.title+' · Systems Mastery';
+ return renderDraft();
+};
+mounts.lesson=()=>mounts.draft();
+actionHandlers.retryLesson=async()=>{
+ if(!ex?.lesson||!ex.done)return;
+ const copy=await api('begin',{id:ex.id});
+ const fresh=await api('draft/'+copy.id);
+ ex={...fresh,lesson:ex.lesson};
+ beginFocus();app.innerHTML=renderDraft();mounts.lesson();
+};
 function renderDraft(){
  const journal=['journal','experiment'].includes(ex.kind)&&!ex.clocked;
  const trace=ex.kind==='response';
@@ -163,17 +194,17 @@ function renderDraft(){
  ${trace?'<small>Enter just the requested values in order, separated by spaces or commas. '+(ex.literal?'Match case exactly.':'Case is ignored.')+'</small>':''}
  <textarea class="notes" id="code" rows="${trace?3:13}" maxlength="32768" ${ex.done?'readonly':''}>${esc(ex.source)}</textarea><small id="saved" class="light">Saved locally</small>`}
  ${ex.done?'':button('dsubmit',journal?'Save & compare':'Check answer','primary')}<div id="output" role="status"></div></div>`;
- return `<div class="study"><div class="studybar">${link('practice',icon('back')+' Practice','subtle')}
- ${ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
+ return `<div class="study ${ex.lesson?'pairedLesson':''}"><div class="studybar">${ex.lesson?courseTree.position(ex.lesson.topic):link('practice',icon('back')+' Practice','subtle')}
+ ${ex.lesson?link('lecture/'+ex.lesson.topic,'Chapter & notes','subtle'):ex.lecture?link('lecture/'+ex.lecture,'Return to lecture','subtle'):''}<span class="line"></span>
  ${ex.skill?link('map/'+ex.skill,ex.skill,'skillLink'):''}
  ${ex.timer&&!ex.done?'<strong id="timer"></strong>':group(ex.done?'Saved copy':'~'+ex.minutes+' min')}</div>
- <div class="split"><article class="paper">${group(ex.type+' · v'+ex.version)}<h1>${esc(ex.title)}</h1>
+ <div class="split"><article class="paper">${ex.lesson?lessonOpening(ex.lesson):group(ex.type+' · v'+ex.version)+'<h1>'+esc(ex.title)+'</h1>'}
  ${ex.scope?`<p class="callout">${ex.scope==='P'?'Partial check · The full task also requires independent review.':'Direct check · This scores the result for the stated task.'}
  Evidence · ${['code','shell'].includes(ex.kind)?'Implementation':trace?'Tracing':'Understanding'}.</p>`:''}
  ${ex.done?`<div class="passnote">${ex.outcome.unverified?'Self-check saved':ex.guided?'Guided build passed':ex.outcome.assisted?'Passed with support':ex.outcome.transfer?'Independent transfer':'Passed without hints'}</div>`:''}
  ${ex.guided?'<p class="callout">Guided build · The lecture contains a worked implementation. This check records practice and opens the next topic. Independent credit requires a different problem.</p>':''}
  ${ex.clocked?'<small>Self-assessed round · The clock is advisory. Save your own final version before comparing. There are no private tests for this round.</small>':''}
- <div class="taskBrief">${ex.clocked?lectureBody(ex.prompt):md(ex.prompt)}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
+ <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group('Exercise'):''}${ex.clocked?lectureBody(ex.prompt):md(ex.prompt)}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
  ${Object.entries(ex.files||{}).filter(([k])=>k!=='main').map(([k,v])=>'<details><summary>'+esc(k)+'</summary><pre>'+esc(v)+'</pre></details>').join('')}
  <div id="supports">${drillHelp()}</div>${ex.theory?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
  ${ex.fullTask?'<h3>Still to demonstrate</h3>'+lectureBody(ex.fullTask):''}
@@ -191,6 +222,14 @@ pageHandlers.draft=async id=>{
 };
 mounts.draft=()=>{
  if(ex.unit)return steps.mount();
+ if(ex.lesson){
+  const book=ex.lesson,details=$('.lessonChapter'),box=details.querySelector('.chapter');
+  details.ontoggle=()=>{
+   if(!details.open||box.childElementCount)return;
+   box.innerHTML=lectureBody(book.body);
+   typesetLecture(box);
+  };
+ }
  if(ex.timer&&!ex.done)countdown(Date.parse(ex.born)+ex.timer*1000);
  if($('#code')){
   if($('#hi'))setupEditor();
@@ -214,7 +253,7 @@ async function drillAction(op){
   }
   if(['check','submit'].includes(op))$('#output').innerHTML='<div class="idle">Checking…</div>';
   const next=await api('draft',{op,draft:ex.draft,revision:ex.revision,choice:selection,seconds:focusSeconds(),prediction:$('#pathPrediction')?.value});
-  ex={...next,stdin:ex.stdin};
+  ex={...next,stdin:ex.stdin,lesson:ex.lesson};
   if(['hint','reveal'].includes(op)){
    $('#supports').innerHTML=drillHelp();
    if(ex.placement)$('#supports').scrollIntoView({block:'nearest'});
@@ -224,7 +263,7 @@ async function drillAction(op){
   if(ex.done&&(ex.placement||ex.returnDay))await refresh();
   app.innerHTML=renderDraft();mounts.draft();
   if(ex.done&&ex.placement){$('.pathFinish').scrollIntoView({block:'nearest'});return}
-  if(ex.done&&!ex.returnDay)await suggest($('#output'));
+  if(ex.done&&!ex.returnDay&&!ex.lesson)await suggest($('#output'));
   $('#output').scrollIntoView({block:'nearest'});
  }catch(e){$('#output').innerHTML='<div class="bad">'+esc(e.message)+'</div>'}
  finally{if(box)box.readOnly=ex.done;}
