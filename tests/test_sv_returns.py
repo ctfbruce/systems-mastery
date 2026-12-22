@@ -61,6 +61,20 @@ class ReturnTests(unittest.TestCase):
                     self.assertEqual(row['expected'], [])
                     self.assertIsNone(row['ok'])
 
+    @unittest.skipUnless(hdl_runner.available(), 'Install Icarus Verilog and Bubblewrap')
+    def test_enabled_counter_helper_when_dut_computes_sums_separately(self):
+        task = self.variations['changed-s107']
+        dut = task['starter'].replace('endmodule', """
+            assign {ca,ya} = {1'b0,a} + ena;
+            assign {cb,yb} = {1'b0,b} + enb;
+        endmodule""")
+        helper = task['solution'].split('module dut')[0]
+        for width in (1, 3, 5, 8):
+            with self.subTest(width=width):
+                wrong = helper.replace('c[0] = en;', f'c[0] = en || W == {width};')
+                result = self.assert_mismatch(task, wrong + dut)
+                self.assertIn(f'.W({width})', result['results'][-1]['label'])
+
     def assert_mismatch(self, task, source):
         result = hdl_runner.assess(task, source)
         self.assertEqual(result['error'], '', result)

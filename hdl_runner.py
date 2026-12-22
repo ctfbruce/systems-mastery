@@ -269,7 +269,7 @@ def _summarize(inputs, outputs, seq, hold, rows, samples, report, compare):
 def _parameter_checks(task):
     """Extra elaborations of combinational helpers, frozen with the exercise."""
     checks = task.get('parameterChecks', [])
-    if not isinstance(checks, list) or len(checks) > 4:
+    if not isinstance(checks, list) or len(checks) > 6:
         raise ValueError
     for check in checks:
         name, width = check['module'], check['width']

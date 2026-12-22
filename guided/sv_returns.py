@@ -9,7 +9,7 @@ from textwrap import dedent, indent
 
 
 def _variation(n, title, minutes, inputs, outputs, prompt, hints, explain, rows, body, *,
-               helper='', parameter_checks=None):
+               helper='', parameter_checks=None, version=1):
     source = f'build-s{n}'
     skill = f'S{n}.6'
     seq = ('rst', 1) in inputs
@@ -31,7 +31,7 @@ def _variation(n, title, minutes, inputs, outputs, prompt, hints, explain, rows,
               else 'Use combinational logic. Each input row stands alone.')
     interface = f'Module `dut` takes {names(pins)} and drives {names(outputs)}. {timing}'
     task = dict(
-        id=f'changed-s{n}', skill=skill, kind='sv', type='Variation', title=title, minutes=minutes,
+        id=f'changed-s{n}', version=version, skill=skill, kind='sv', type='Variation', title=title, minutes=minutes,
         difficulty='Foundation' if n < 105 else 'Intermediate' if n < 109 else 'Advanced',
         transferFrom=source, requires=[source], evidence={skill: ['implementation']}, privateChecks=True,
         prompt=prompt+'\n\n'+interface, hints=hints, explain=explain,
@@ -440,7 +440,8 @@ def tasks():
         'input `en`, W-bit output `y` and one-bit output `carry`. Add en to unsigned x. Put the low '
         'W bits in y and the overflow bit in carry. A disabled counter passes through with no carry.\n\n'
         'Inside `dut` use it at width one for (a, ena) driving (ya, ca) and width five for '
-        '(b, enb) driving (yb, cb). The simulator also tests step_count directly at widths 3 and 8.',
+        '(b, enb) driving (yb, cb). The simulator tests `step_count` directly at widths 1, 3, 5 and 8. '
+        'It checks output values. Verify the wiring of the two instances yourself.',
         ['Think of enable as the incoming carry of the lowest cell.',
          'For width W there are W sum bits and W+1 carry positions. The final carry is separate from the low result.'],
         'The helper uses the same cell for every position. At width one the very first cell also '
@@ -462,7 +463,7 @@ def tasks():
             assign carry = c[W];
         endmodule
 
-        """, parameter_checks=[_enable_check(w) for w in (3, 8)])
+        """, version=2, parameter_checks=[_enable_check(w) for w in (1, 3, 5, 8)])
 
     yield _variation(108, 'A three-slot circular FIFO', 22,
         [('rst', 1), ('offer', 1), ('take', 1), ('data', 8)],

@@ -44,6 +44,11 @@ class ProjectChecks(unittest.TestCase):
                 self.assertTrue(result['unavailable'])
                 self.assertFalse(result['ok'])
 
+    def test_limit_extra_compilations(self):
+        task = dict(PAIR, parameterChecks=PAIR['parameterChecks'] + PAIR['parameterChecks'][:1])
+        self.assertEqual(len(task['parameterChecks']), 7)
+        self.assertTrue(assess(task, FIXED)['unavailable'])
+
     def test_programs_start_the_same_and_then_diverge(self):
         rows = CPU['rows']
         second = next(i for i, row in enumerate(rows[1:], 1) if row[0])
@@ -56,9 +61,9 @@ class ProjectChecks(unittest.TestCase):
 @unittest.skipUnless(hdl_runner.available(), 'Install Icarus and Bubblewrap to run circuits')
 class ProjectSimulations(unittest.TestCase):
     def test_both_solutions_and_starters(self):
-        for task in (PAIR, CPU):
+        for task, version in ((PAIR, 3), (CPU, 2)):
             with self.subTest(task=task['id']):
-                self.assertEqual(task['version'], 2)
+                self.assertEqual(task['version'], version)
                 wrong = assess(task, task['starter'])
                 self.assertFalse(wrong['ok'])
                 self.assertFalse(wrong['error'])
@@ -78,7 +83,7 @@ class ProjectSimulations(unittest.TestCase):
             self.assertTrue(result['done'])
             self.assertNotIn(old['id'], guided.outline(course)['progress'])
             second = studio.begin(course, dict(id=old['id'], resume=True))['id']
-            self.assertEqual(studio.view(course, second)['version'], 2)
+            self.assertEqual(studio.view(course, second)['version'], 3)
             self.assertEqual(studio.view(course, first)['source'], FIXED)
 
     def test_two_fixed_sums_still_work_in_try_signals_but_need_a_helper(self):
@@ -95,9 +100,11 @@ class ProjectSimulations(unittest.TestCase):
         """
         source = helper + PAIR['solution'][PAIR['solution'].index('module dut'):]
         self.assertTrue(assess(PAIR, source)['ok'])
-        for width in (1, 5, 9, 17):
+        # Isolate the helper from dut. Even a width used in the visible
+        # pair must fail independently when fixed sums mask its bad carry.
+        for width in (1, 3, 5, 6, 9, 17):
             with self.subTest(width=width):
-                broken = source.replace("1'b0,x", f"W == {width},x")
+                broken = helper.replace("1'b0,x", f"W == {width},x") + FIXED
                 result = assess(PAIR, broken)
                 self.assertFalse(result['ok'])
                 self.assertFalse(result['error'], result)

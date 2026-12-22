@@ -310,7 +310,8 @@ def _wiring():
               '`carry`. Use generated cells to add one. Put the low W bits in `y` and overflow in `carry`.\n\n'
               'In `dut` connect `a` to a 3-bit instance driving `ya` and `ca`, and `b` to a 6-bit instance '
               'driving `yb` and `cb`. Predict both results for `7 7`. The checker also instantiates '
-              '`increment` directly at widths 1, 5, 9 and 17.',
+              '`increment` directly at widths 1, 3, 5, 6, 9 and 17. Simulation checks output values. '
+              'Trace both instances yourself to confirm they use the shared cells.',
               ['First recover the carry chain. Then use the incoming carry for the sum in each cell.',
                'XOR makes the sum, AND makes the next carry. The carry beyond the final bit is c[W].'],
               '7 wraps to 0 in three bits and advances to 8 in six. An instance chooses a width at elaboration.',
@@ -337,7 +338,7 @@ def _wiring():
                   assign carry = c[W];
               endmodule
 
-              """, version=2, parameter_checks=[_increment_check(w) for w in (1, 5, 9, 17)])
+              """, version=3, parameter_checks=[_increment_check(w) for w in (1, 3, 5, 6, 9, 17)])
     ]
 
 
