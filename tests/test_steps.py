@@ -46,24 +46,41 @@ class GuidedSteps(unittest.TestCase):
         self.assertEqual(Counter(u['id'][0] for u in units),dict(C=23,K=7,S=11))
         self.assertEqual([u['id'] for u in units[:5]],['C101','K101','C102','K102','C103'])
         lessons=[l for u in units for l in u['lessons']]
-        self.assertEqual(len(lessons),258)
+        self.assertEqual(len(lessons),279)
         self.assertEqual(sum(l['stage']=='Build' for l in lessons),34)
+        bridges=[l for l in lessons if l['id'].startswith('bridge-')]
+        self.assertEqual(Counter(l['skill'][0] for l in bridges),dict(C=16,S=5))
+        self.assertEqual(Counter(l['stage'] for l in bridges),dict(Independent=18,Guided=3))
         self.assertEqual({l['id'] for l in lessons},{k for k,t in CATALOGUE.items() if t['origin'] in ('steps','build')})
         self.assertEqual({l['skill'] for l in lessons if l['skill'][0]=='S'},{k for k in SKILLS if k[0]=='S'})
         shelf=reading.library(self.course)['items']
         for unit in units:
             ids=[l['id'] for l in unit['lessons']]
+            core=[key for key in ids if not key.startswith('bridge-')]
             self.assertEqual([l['id'] for l in unit['lessons'] if l['project']],
-                             [ids[-1] if unit['after'] else ids[-2]])
+                             [core[-1] if unit['after'] else core[-2]])
             if unit['after']:
                 self.assertIn(unit['after'],[u['id'] for u in units[:units.index(unit)]])
+            else:
+                self.assertEqual(core[-1], 'build-'+unit['id'].lower())
             for l in unit['lessons']:
                 self.assertFalse({'hints','cases','rows','solution','starter','explain'} & l.keys())
+                task=CATALOGUE[l['id']]
+                if task.get('bridge'):
+                    i=ids.index(l['id'])
+                    self.assertGreater(i,0)
+                    self.assertEqual(task['requires'],[ids[i-1]])
+                    if task.get('before'):
+                        self.assertIn(task['before'],ids[i+1:])
+                    else:
+                        self.assertEqual(ids[i-1],task['after'])
+                    self.assertFalse(l['project'])
+                    self.assertEqual(l['stage'],'Guided' if task['guided'] else 'Independent')
             links=shelf[unit['topic']]
             self.assertIn(links['guided'],CATALOGUE)
             if unit['id'][0]=='S':
-                self.assertEqual(list(links['guidedSkills'].values()),ids[:-1])
-                self.assertEqual(reading.article(self.course,unit['topic'])['intro']['build'],ids[-2])
+                self.assertEqual(list(links['guidedSkills'].values()),core[:-1])
+                self.assertEqual(reading.article(self.course,unit['topic'])['intro']['build'],core[-2])
         self.assertEqual(self.course.state()['attempts'],0)
 
     def test_resume_conflict_hints_and_scratch_credit(self):
@@ -102,33 +119,60 @@ class GuidedSteps(unittest.TestCase):
         self.assertEqual(studio.view(self.course,a['draft']),passed)
 
     def test_projects_and_kernel_scope(self):
-        for key in ['step-c101-1','step-c101-6','step-k101-5']:
+        for key in ['step-c101-1','step-k101-5']:
             v=self.solve(self.begin(key,blank=key.startswith('step-k')))
             self.assertTrue(v['done'] and v['outcome']['guided'])
-        self.assertEqual(self.studied(),{'C101'})
         self.assertEqual(self.course.state()['optional'],0)
         self.assertEqual(evolution.report(self.course)['metrics'].get('solo',[]),[])
+        self.assertEqual(self.studied(),set())
+        project=self.solve(self.begin('step-c101-6'))
+        self.assertTrue(project['done'] and project['fromSpec'])
+        self.assertFalse(project['outcome']['assisted'])
+        self.assertEqual(self.studied(),{'C101'})
+        self.assertEqual(evolution.report(self.course)['metrics']['solo'],[project['outcome']['attempt']])
 
     def check_units(self,letters):
+        prior={t['id']:t['starter'] for t in guided.tasks()}
+        expected={}
         for k,t in CATALOGUE.items():
             if t['origin']!='steps' or t['unit'][0] not in letters:
                 continue
             with self.subTest(step=k):
                 fresh=self.begin(k)
                 self.assertEqual(fresh['source'],t['starter'])
-                self.assertFalse({'solution','rows','cases','explain'} & fresh.keys())
+                self.assertEqual(fresh['fromSpec'],not t['guided'])
+                self.assertFalse({'solution','rows','cases','parameterChecks','explain'} & fresh.keys())
+                if t.get('bridge'):
+                    self.assertTrue(fresh['bridge'])
+                    self.assertNotIn('harness',fresh)
                 bad=self.act(fresh,'submit')
                 self.assertFalse(bad['done'])
-                self.assertFalse(bad['outcome']['error'])
-                self.assertFalse(bad['outcome']['results'][-1]['ok'])
+                if not t['starter']:
+                    self.assertIn('Write some C code',bad['outcome']['error'])
+                    self.assertEqual(bad['outcome']['results'],[])
+                    if k in prior:
+                        # A blank default must still reject the original incomplete answer.
+                        saved=self.act(bad,'save',source=prior[k])
+                        bad=self.act(bad|saved,'submit')
+                if t['starter'] or k in prior:
+                    self.assertFalse(bad['done'])
+                    self.assertFalse(bad['outcome']['error'],bad['outcome'])
+                    self.assertFalse(bad['outcome']['results'][-1]['ok'])
                 self.assertNotIn('solution',bad)
                 good=self.solve(bad)
                 self.assertTrue(good['done'],good['outcome'])
-                self.assertTrue(good['outcome']['assisted'])
+                self.assertEqual(good['outcome']['assisted'],t['guided'])
+                self.assertEqual(good['outcome']['guided'],t['guided'])
+                expected[k]=t['guided']
                 self.assertEqual(good['explain'],t['explain'])
                 self.assertEqual(good['outcome']['passed'],len(t.get('rows') or t['cases']))
                 self.assertEqual(good['solution'],t['solution'])
+        with self.course.db() as db:
+            rows=[r for r in evidence.events(db) if r['ok']]
+        self.assertEqual({r['exercise']:r['guided'] for r in rows},expected)
+        self.assertEqual({r['exercise']:bool(r['assisted']) for r in rows},expected)
         progress=guided.outline(self.course)['progress']
+        self.assertEqual(set(progress), set(expected))
         self.assertTrue(all(p['passed'] and not p['open'] for p in progress.values()))
         self.assertEqual(self.studied(),{u['topic'] for u in guided.index()[0] if u['id'][0] in letters and not u['after']})
 
@@ -139,7 +183,9 @@ class GuidedSteps(unittest.TestCase):
     def test_all_simulations_through_saved_drafts(self):
         self.check_units('S')
         stats=evolution.report(self.course)['domains']['S']
-        self.assertEqual((stats['tested'],stats['current']),(66,0))
+        # The last graded activity on a skill controls its current status.
+        # S107.4 ends with the guided parity repair after the independent budget.
+        self.assertEqual((stats['tested'],stats['current']),(66,31))
 
     @unittest.skipUnless(hdl_runner.available(),'Icarus Verilog required')
     def test_trial_and_scratch_circuit(self):
