@@ -271,6 +271,7 @@ const steps=(()=>{
      $('#output').innerHTML=output();
      $('#stepHelp').innerHTML=support();
     }
+    window.crash?.react(ex.outcome);
     centerSignal();
     $('#output').scrollTop=0;
     $('#output').scrollIntoView({block:'nearest'});

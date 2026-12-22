@@ -28,13 +28,18 @@
 <script defer src="/steps.js"></script>
 <link rel="stylesheet" href="/cpu.css">
 <script defer src="/cpu.js"></script>
+<link rel="stylesheet" href="/crash/companion.css">
+<script defer src="/crash/companion.js"></script>
 <script defer src="/app.js"></script>
 </head>
 <body>
 <header><div class="bar">
 <a class="brand" href="#today"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#123b3b"/><path d="M9 11l7 7-7 7" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M18 25h9" stroke="#ffa567" stroke-width="3"/></svg>Systems Mastery</a>
 <nav id="navigation" aria-label="Primary"></nav>
+<div class="profileTools">
+<button id="crashMenu" data-action="meetCrash" aria-label="Open Crash, your learning companion" title="Crash · Bug notes and settings" hidden><span class="crashFace" aria-hidden="true"></span><b>Crash</b></button>
 <button class="account" data-action="settings" aria-label="Local profile and settings" title="Local profile and settings"><span class="online"></span>Local profile</button>
+</div>
 </div></header>
 <main id="app"><p class="loading">Opening your workspace…</p></main>
 <dialog id="dialog" aria-labelledby="dtitle"></dialog>

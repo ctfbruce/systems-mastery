@@ -68,10 +68,11 @@ async function rate(){
  await refresh();
  $('.answers').outerHTML=answers(currentCard,selection,r.answer);
  $('#reviewAnswer').innerHTML=`<div class="${r.ok?'good':'bad'}">${r.ok?'Correct':'Try it again tomorrow'}</div>${md(r.explain)}<p>Next review · ${dateString(r.due)}</p>${button('more',reviewBatch.length?'Next question':'Finish review','primary')}`;
+ window.crash?.react(r,$('#reviewAnswer'));
  currentCard=null;
 }
 function settings(){
- show('Local profile',`${preferences()}<p>One learner on this machine. Your source files and progress stay in your local data folder.</p>
+ show('Local profile',`${preferences()}${window.crash?.settings()||''}<p>One learner on this machine. Your source files and progress stay in your local data folder.</p>
  <pre>${esc(data.home)}/</pre>
  <p>Set <code>MASTERY_HOME</code> before launch to use another profile. Copy the whole folder with the app stopped to make a backup.</p>
  <h3>Bring over your offline skill map</h3><p>Use “Export self-assessments” at the bottom of the updated standalone map in its original browser. Import the saved JSON below. Matching self-ratings will be updated. Graded attempts stay separate.</p>
@@ -136,6 +137,7 @@ async function render(){
   app.innerHTML=html;
   scrollTo(0,0);
   if(Object.hasOwn(mounts,page))mounts[page](id);else if(ex?.kind==='code')setupEditor();
+  window.crash?.mount(page,id);
  }catch(e){
   app.innerHTML=`<section class="narrow panel reader"><h1>Couldn’t open this page</h1><p>${esc(e.message)}</p>${link('today','Go to today','primary')}</section>`;
  }

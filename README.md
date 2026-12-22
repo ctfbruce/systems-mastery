@@ -14,6 +14,8 @@ Choose **[Start coding](http://127.0.0.1:8731/#steps/step-c101-1)**. In the firs
 
 The app saves edits locally. Use **Continue** on Today to pick up where you left off. Stop the server with Ctrl+C and restart with `./mastery`. Use `./mastery serve --port 8732` if the default address is busy.
 
+**Crash** joins you in lessons and reacts to checks, sometimes with adult language. Select his portrait in the header to browse **Bug notes** or choose **Hide Crash**. Bring him back from **Local profile**. His lines come from a local file. He chooses a reaction from the current result without keeping a conversation history or sending code anywhere. The grader and the normal rules for hints and assisted work stay the same.
+
 ### Requirements
 
 The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap with user namespaces, Bash, GNU coreutils and `prlimit` from util-linux. The [C grader](grader.py) expects a merged `/usr` layout. It compiles C17 with warnings treated as errors and launches each test in a new isolated process. If isolation is unavailable it stops and reports the problem. Keep the server on loopback for one learner's own code. Grading needs no model or API key.
@@ -182,6 +184,7 @@ The first seven sessions have complete lessons and automatic grading. [Weeks 2â€
 python3 -B -m unittest discover -s tests -v
 ./mastery validate --grade
 node tests/traces.cjs
+node tests/crash.cjs
 SM_ALL_LECTURES=1 node tests/platform.cjs
 SM_ALL_STEPS=1 node tests/steps.cjs
 node tests/progression.cjs

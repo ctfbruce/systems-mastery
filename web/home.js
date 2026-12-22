@@ -186,7 +186,8 @@ function reflect(n){
    'Pick one tiny experiment that would expose a half-applied change. What evidence would convince you?']
  ];
  function coachPortrait(){
-  return `<svg class="coachPortrait" viewBox="0 0 84 76" fill="none" aria-hidden="true">
+  return `<span class="coachPortrait crashFace suspect" aria-hidden="true"></span>
+   <svg class="coachPortrait" viewBox="0 0 84 76" fill="none" aria-hidden="true">
    <circle cx="39" cy="39" r="35" fill="#d5efe4"/>
    <path d="M5 17h8M9 13v8m55-8h8m-4-4v8" stroke="#cf7b42" stroke-width="2.3" stroke-linecap="round"/>
    <ellipse cx="40" cy="68" rx="29" ry="4" fill="#b8d9ce"/>

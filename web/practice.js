@@ -197,6 +197,7 @@ async function tryTask(mode){
    $('.work').scrollTop=0;
   }
   if(ex.done) $('#advance').innerHTML=nextLink();
+  window.crash?.react(r);
   if(r.ok&&mode==='submit'){
    $('#output').insertAdjacentHTML('beforeend',`<div class="actions">${nextLink()}${isCode?button('compare','Compare solution','subtle'):''}</div>`);
    await suggest($('#output'));

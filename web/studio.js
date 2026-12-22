@@ -262,6 +262,7 @@ async function drillAction(op){
   beginFocus();clearInterval(activeTimer);
   if(ex.done&&(ex.placement||ex.returnDay))await refresh();
   app.innerHTML=renderDraft();mounts.draft();
+  window.crash?.react(ex.outcome);
   if(ex.done&&ex.placement){$('.pathFinish').scrollIntoView({block:'nearest'});return}
   if(ex.done&&!ex.returnDay&&!ex.lesson)await suggest($('#output'));
   $('#output').scrollIntoView({block:'nearest'});

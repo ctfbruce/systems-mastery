@@ -155,6 +155,7 @@ async function runRound(p){
  if(old?.id&&round.prediction)sessionStorage.removeItem('first-idea-'+old.id+'-'+old.started);
  $('#roundHistory')?.remove();
  $('#round').innerHTML=recognitionContent(round);
+ if(p.op==='answer')window.crash?.react(round,$('#round'));
  mounts.recognition();
  scrollTo(0,0);
 }

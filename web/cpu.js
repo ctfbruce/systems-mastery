@@ -349,6 +349,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     if(owner.dirty||owner.revision!==payload.revision)r.current=false;
     active.history=[r,...active.history.slice(0,7)];
     output.innerHTML=outcome(r);
+    if(r.current&&!r.reference)window.crash?.react(r,output);
     output.scrollTop=0;
     if(r.status==='passed'&&r.current&&!r.selected&&!r.reference){
      const tab=$('.cpuTabs a[href="#cpu/'+r.target+'"]');

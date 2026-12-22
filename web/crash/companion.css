@@ -1,0 +1,94 @@
+/* The four reaction portraits use the supplied model sheet as a sprite.
+   Only the face is visible, never the score printed under the drawing. */
+.profileTools,#crashMenu:not([hidden]),.crashLine,.crashSettings{display:flex;align-items:center}
+.profileTools{gap:14px}
+#crashMenu{gap:7px;color:var(--ink);font-size:14px;border-radius:24px;line-height:1.25}
+#crashMenu:hover{color:var(--teal)}
+.crashFace{display:inline-block;flex:none;width:52px;aspect-ratio:1;border-radius:50%;background:#ffd49d url('/crash/crash.png') 30% 2% / 151% auto no-repeat;box-shadow:inset 0 0 0 1px #122e3312}
+#crashMenu .crashFace{width:38px}
+.crashFace:is(.zero,.suspect,.close,.perfect){background-image:url('/crash/expressions.png');background-size:400% auto}
+.crashFace.zero{background-position:59% 0}
+.crashFace.suspect{background-position:99% 0}
+.crashFace.close{background-position:55% 77%}
+.crashFace.perfect{background-size:362% auto;background-position:98% 83%}
+.crashLine{gap:14px;max-width:100%;margin:0 0 20px;border-radius:12px;padding:12px 17px;background:#fff4e7;border:1px solid #efdfce;color:var(--ink);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.crashLine b,.crashWelcome b{display:block;color:#9d431d;font:700 11px/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase;margin-bottom:3px}
+.crashLine code{background:#f6e3ce;color:#803412}
+.crashLine>div{min-width:0}
+#output .crashLine,.inlineCheck .crashLine{padding:9px 12px;gap:12px;font-size:14px;margin:8px 0 12px}
+#output .crashLine:first-child{margin-top:0}
+#output .crashLine:last-child{margin-bottom:0}
+#output .crashFace,.inlineCheck .crashFace{width:47px}
+#output .crashLine b,.inlineCheck .crashLine b{display:inline;margin:0 9px 0 0;font-size:10.5px}
+#output .crashLine[data-mood=perfect]{background:#edf9f3;border-color:#d8ece3}
+#output .crashLine[data-mood=perfect] b{color:var(--teal)}
+#output .crashLine[data-mood=""]{background:none;padding:0;border:none}
+html:not(.noCrash) #output .crashLine[data-mood=""]+.idle{font-size:13px;min-height:0;margin-left:59px}
+html:not(.noCrash) #output .crashLine[data-mood=""]+.idle svg{display:none}
+#output .crashLine:has(+.idle){margin-bottom:3px}
+.crashSettings{margin:16px 0 0;padding:14px 0;gap:10px;justify-content:space-between;border-block:1px solid var(--line)}
+.crashSettings small{display:block}
+.crashSettings .btn{flex:none}
+.crashTopics label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--grey)}
+.crashTopics select{background:#fff}
+#crashPanel .crashFace{width:86px}
+#crashPanel .crashLine{font-size:17px}
+#crashPanel p{font-size:14px;color:var(--grey);margin:0 0 18px}
+.cpuIntro+.crashLine{margin-top:14px}
+html:not(.noCrash) .crashFace+svg.coachPortrait{display:none}
+.coachPortrait.crashFace{height:auto}
+html:not(.noCrash) :is(#stepHelp,#supports) .hint{padding-right:90px;background:#fff3e6 url('/crash/crash.png') right 7px bottom -1px / 77px auto no-repeat}
+html:not(.noCrash) :is(#stepHelp,#supports) .hint>.eyebrow:first-child:before{content:"Crash · "}
+#crashPanel .actions{justify-content:space-between}
+.noCrash .crashWelcome,.noCrash .crashLine,.noCrash .crashFace{display:none}
+
+/* Keep the course illustration behind Crash, with room for the lesson on the left. */
+html:not(.noCrash) .hero:has(.crashWelcome){isolation:isolate;justify-content:space-between;gap:12px}
+html:not(.noCrash) .hero:has(.crashWelcome):before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--deep) 30%,#0c3337ea 53%,#0c333781 100%);z-index:-1}
+.crashWelcome{position:relative;align-self:stretch;display:flex;align-items:center;flex:1 1 46%;max-width:51%;margin:-14px -32px -36px 0;text-align:left;min-height:224px}
+.crashWelcome>span{flex:0 0 47%;position:relative;z-index:1;background:#fff8e9;color:var(--ink);font-size:15px;font-weight:580;line-height:1.4;border-radius:15px;padding:16px 18px;box-shadow:0 3px 0 #0003;align-self:center;margin-bottom:40px}
+.crashWelcome>span:after{content:'';position:absolute;right:-14px;bottom:23%;border:9px solid transparent;border-left:16px solid #fff8e9;border-right:none;transform:skewY(14deg)}
+.crashWelcome img{position:absolute;right:0;bottom:-4px;width:56%;height:100%;object-fit:contain;object-position:right bottom;filter:drop-shadow(0 2px 9px #08202160)}
+.crashWelcome:hover>span{box-shadow:0 0 0 2px var(--gold),0 3px 0 #0003}
+.stepOutline .crashWelcome{margin-bottom:-27px}
+@media(max-width:1190px){
+ #crashMenu b{display:none}
+ .profileTools{gap:9px}
+}
+@media(min-width:721px) and (max-width:1130px){
+ .bar{gap:8px}
+ .bar nav{gap:10px}
+ .account{font-size:0;gap:0;padding:10px}
+ .crashWelcome{margin-right:-19px;margin-bottom:-30px}
+ .crashWelcome>span{font-size:14px;flex-basis:53%;padding:12px 14px;align-self:flex-start;margin:10px 0}
+ .crashWelcome img{width:57%}
+}
+@media(min-width:721px) and (max-width:950px){
+ .bar nav{gap:6px}
+ .bar .account{padding:8px}
+ .bar nav a{font-size:12px}
+ .crashWelcome>span{flex-basis:72%;margin:0}
+ .crashWelcome>span:after{right:18%;bottom:-11px;transform:rotate(90deg)}
+ .crashWelcome img{width:64%;height:58%}
+ .crashWelcome{min-height:267px}
+}
+@media(max-width:800px){
+ #crashMenu .crashFace{width:33px}
+ .profileTools{gap:7px}
+}
+@media(max-width:720px){
+ html:not(.noCrash) .hero:has(.crashWelcome){padding:22px 20px 0;flex-direction:column;align-items:stretch;background-size:auto 170px}
+ html:not(.noCrash) .hero:has(.crashWelcome):before{background:linear-gradient(0deg,#0c333777 0,var(--deep) 170px)}
+ .crashWelcome{flex:auto;min-height:144px;margin:0 -12px 0 0;max-width:none}
+ .crashWelcome>span{margin:6px 0 18px;font-size:14px;padding:12px 14px;flex-basis:calc(100% - 145px)}
+ .crashWelcome img{width:46%;height:149px;bottom:-2px}
+ .crashLine{padding:10px 12px;gap:10px;font-size:14px}
+ .crashLine .crashFace,#crashPanel .crashFace{width:46px}
+ .crashSettings small{font-size:12px}
+ .crashSettings .btn{padding:9px}
+}
+@media(max-width:400px){
+ .profileTools .account{font-size:0;gap:0;padding:8px}
+ .crashWelcome>span{flex-basis:59%;font-size:13px}
+ .crashWelcome img{width:45%}
+}

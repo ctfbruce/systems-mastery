@@ -93,6 +93,7 @@ pageHandlers.lecture=async k=>{
  ${k[0]==='S'?'<div class="actions">'+Object.entries(library.items[k].guidedSkills||{}).map(([skill,id])=>link('steps/'+id,'Step '+skill.split('.')[1],'skillLink')).join('')+'</div>':''}
  <div class="actions">${book.requires.length?'Before this '+book.requires.map(lectureLink).join(''):''}</div>
  ${bridgeIntro(book.bridges)}
+ ${window.crash?.reading()||''}
  <div id="articleBody">${lectureBody(book.body)}</div>
  <div id="labs">${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
  ${book.skillChecks?.length?`<section id="skillChecks"><h2>Skill checks</h2>
@@ -239,6 +240,7 @@ Object.assign(actionHandlers,{
   }finally{if(code)code.readOnly=false}
   const draft=+box.dataset.copy;
   target.innerHTML=feedback(r.outcome)+(r.done?md(r.explain):'')+link('draft/'+draft,'Open this copy '+icon('arrow'),'subtle');
+  window.crash?.react(r.outcome,target);
   if(r.done){
    box.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
    if(code)target.insertAdjacentHTML('beforeend','<div>'+link('map','Skill map','subtle')+'</div>');
