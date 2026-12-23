@@ -79,7 +79,8 @@ const itemByKey=Object.fromEntries(flat.map(s=>[s.key,s]));
 // In the app a bubble fills in when its lesson passes. The offline file keeps self-assessment and review.
 const course=hosted&&window.parent.courseProgress||{};
 const covered=new Set(course.covered), lessons=new Set(course.skills);
-const practised=k=>saved[k]?.level>0||lessons.has(k)||covered.has(k.split('.')[0]);
+// Only a skill with its own passed lesson is ticked. A covered topic shows a tick beside its title.
+const practised=k=>saved[k]?.level>0||lessons.has(k);
 const completed=id=>covered.has(id)||nodes[id].skills.every((_,i)=>practised(id+'.'+(i+1)));
 const available=id=>nodes[id].requires.every(completed);
 const due=k=>!hosted && Number.isInteger(saved[k]?.when) && saved[k].when<=day();
@@ -124,7 +125,7 @@ function overview(){
   for(const group of lane.groups){
    html+='<div class="stem"></div><div class="card stack"><button class="groupname" data-nav="'+k+'-'+group.ids[0]+'"><h3>'+esc(group.title)+'</h3><small>↗</small></button>';
    for(const id of group.ids){
-    html+='<div class="miniline"><button class="titlebtn" data-nav="'+id+'">'+esc(nodes[id].title)+'</button><div class="mini">'+nodes[id].skills.map((_,i)=>dot(id,i+1,true)).join('')+'</div></div>';
+    html+='<div class="miniline"><button class="titlebtn" data-nav="'+id+'"'+(completed(id)?' aria-label="'+esc(nodes[id].title)+', covered"':'')+'>'+(completed(id)?'<span class="coveredTick">✓</span> ':'')+esc(nodes[id].title)+'</button><div class="mini">'+nodes[id].skills.map((_,i)=>dot(id,i+1,true)).join('')+'</div></div>';
    }
    html+='</div>';
   }
@@ -144,7 +145,7 @@ function laneView(k){
   html+='<section id="group-'+g.ids[0]+'" class="segment"><div class="sectionbar"><h2>'+esc(g.title)+'</h2><small>'+count(g.ids)+' skills</small></div><div class="topicgrid">';
   for(const id of g.ids){
    const t=nodes[id];
-   html+='<div class="card topic"><button data-nav="'+id+'"><div class="between"><span class="mono">'+id+'</span><small>'+progress([id])+' / '+t.skills.length+' &nbsp; ↗</small></div><h3>'+esc(t.title)+'</h3><p>'+rich(t.goal)+'</p></button>';
+   html+='<div class="card topic"><button data-nav="'+id+'"><div class="between"><span class="mono">'+id+'</span><small>'+(completed(id)?'✓ Covered · ':'')+progress([id])+' / '+t.skills.length+' &nbsp; ↗</small></div><h3>'+esc(t.title)+'</h3><p>'+rich(t.goal)+'</p></button>';
    html+=t.skills.map((s,i)=>'<button '+skillRow(id+'.'+(i+1))+' data-nav="'+id+'.'+(i+1)+'">'+dot(id,i+1)+esc(s[0])+'<span class="chev">›</span></button>').join('');
    html+='<div class="chips"><small>'+(t.requires.length?'Needs':'Start here')+'</small>'+t.requires.map(x=>chip(x,true)).join('')+'</div></div>';
   }

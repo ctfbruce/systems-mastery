@@ -114,6 +114,7 @@ main{--lane-gap:18px}
 .miniline.here{background:#fff6ea;box-shadow:0 0 0 6px #fff6ea;border-radius:6px}
 .topic.here{outline:3px solid #ffcf9c;outline-offset:2px}
 .chips.before{margin-top:12px}
+.coveredTick{color:#0b7a5c;font-weight:700}
 .hosted #due{display:none}
 .nextName .nextStar{width:18px;height:18px}
 .hub a.primary{text-decoration:none}
