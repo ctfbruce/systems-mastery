@@ -120,6 +120,9 @@ class CourseRecommendations(unittest.TestCase):
                     with self.subTest(topic=topic, lesson=key):
                         plan = path.summary(db, set())
                         self.assertEqual(plan['count'], count)
+                        # The skill map fills its bubbles from these two lists.
+                        self.assertEqual(plan['covered'], sorted(path.CORE[:count]))
+                        self.assertLessEqual(set(plan['practised']), set(SKILLS))
                         focus = plan['next']
                         self.assertEqual(focus['id'], topic)
                         self.assertEqual(focus['number'], count+1)
@@ -142,6 +145,9 @@ class CourseRecommendations(unittest.TestCase):
         final = self.course.programme()['path']
         self.assertEqual(final['count'], len(path.CORE))
         self.assertIsNone(final['next'])
+        self.assertEqual(final['covered'], sorted(path.CORE))
+        self.assertIn('C101.1', final['practised'])
+        self.assertIn('L101.3', final['practised'])
 
     def test_lesson_resumes_only_its_matching_visible_draft(self):
         topic = 'L101'

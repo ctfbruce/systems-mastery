@@ -85,14 +85,19 @@ let browser,p;
  assert.equal(await p.locator('#shelfList .bookChoice a[href^="#discover/"]').count(),128);
  await go('map/H105.2','iframe.mapFrame');
  const frame=p.frameLocator('iframe.mapFrame');
- await frame.locator('.topicLinks a[href="/#lecture/H105"]').waitFor();
- await frame.locator('.topicLinks a[href="/#practice/H105"]').waitFor();
- await frame.locator('.topicLinks a[href="/#discover/H105"]').click();
+ // The link shows where the skill sits. Its bubble opens the lecture after one notice
+ // about the two unfinished lectures it builds on.
+ await frame.locator('.miniline.here [data-nav="H105.2"]').click();
+ assert.deepEqual(await frame.locator('#modal .chip').evaluateAll(list=>list.map(b=>b.dataset.nav)),['H102','C107']);
+ await frame.locator('#modal [data-close]').last().click();
+ assert.equal(await frame.locator('#modal[open]').count(),0);
+ await frame.locator('.miniline.here .titlebtn').click();
+ await frame.locator('#modal [data-open="H105"]').click();
+ await p.waitForSelector('.contents a[href="#practice/H105"]');
+ await p.click('.contents a[href="#discover/H105"]');
  await p.waitForSelector('#thought');
  assert.match(await p.innerText('#app'),/Build a trustworthy benchmark/);
- await go('map/H105.2','iframe.mapFrame');
- await frame.locator('a[href="/#practice/H105.2"]').click();
- await p.waitForSelector('#matches button');
+ await go('practice/H105.2','#matches button');
  assert.match(await p.innerText('#matches'),/Across the second boundary/);
  await go('discover/A119','#thought');
  await p.fill('#thought','One way to reach zero.');

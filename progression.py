@@ -136,6 +136,17 @@ def cpu_preparation():
     return result
 
 
+def _skills(steps):
+    """Skills with a passed lesson. The skill map fills these bubbles in."""
+    from training import CATALOGUE
+    found = set()
+    for item, state in steps.items():
+        task = CATALOGUE.get(item) or CATALOGUE.get(paired_id(item) or '')
+        if state.get('passed') and task:
+            found.add(task['skill'])
+    return found
+
+
 def summary(db, studied):
     """Lightweight handoff for Today and lesson pages, without reading the CPU checkout."""
     steps = guided.progress(db) | lab_progress(db)
@@ -150,4 +161,5 @@ def summary(db, studied):
         topics[unit] = dict(title=entry['title'], route=entry['route'], covered=unit in done,
                             started=unit == key or any(i in steps for i in lesson_ids()[unit]))
     return dict(count=len(done.intersection(CORE)), total=len(CORE), next=focus, numbers=NUMBERS,
+                covered=sorted(done), practised=sorted(_skills(steps)),
                 cpuPrep=prep, cpuTopics=topics, lessonNumbers=lesson_numbers())

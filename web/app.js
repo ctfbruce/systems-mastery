@@ -6,6 +6,7 @@ async function refresh(){
  window.mapEvidence=data.marks;
  window.courseTasks=allTasks();
  window.nextLesson=data.plan.path.next;
+ window.courseProgress={covered:data.plan.path.covered,skills:data.plan.path.practised};
 }
 window.recordMark=async(k,mark)=>{
  try{await api('marks',{marks:{[k]:mark}});}catch(e){toast(e.message)}
@@ -42,7 +43,7 @@ function reviewPage(){
  <div class="actions">${q.length?button('recall','Start review '+icon('arrow'),'primary'):''}${link(q.length&&data.next?(dayBy(data.active).warm?'learn/'+data.next:'warm/'+data.active):'today',q.length&&data.next?'Practise first':'Go to today',q.length?'btn':'primary')}</div></div>
  ${reviewExtras()}
  <div class="panel reader"><h3>Cold practice</h3><p>Trace an example, diagnose a failure or build from scratch. A quiz can’t refresh an implementation.</p>${link("practice/due","See due exercises","primary")} ${link("practice","All variations","subtle")}</div>
- <div class="panel reader"><h3>How the intervals grow</h3><p>After one day, a correct answer moves your next review out by three days. Clean streaks grow to 7, 21 and 60 days. After a miss, estimated recall stability can shorten these gaps. Practical reviews depend on your separate implementation record.</p><p>Skill map self-ratings have a separate review queue. They never substitute for passing an exercise.</p>${link('map/review','Map review '+icon('arrow'),'subtle')}</div></section>`;
+ <div class="panel reader"><h3>How the intervals grow</h3><p>After one day, a correct answer moves your next review out by three days. Clean streaks grow to 7, 21 and 60 days. After a miss, estimated recall stability can shorten these gaps. Practical reviews depend on your separate implementation record.</p></div></section>`;
 }
 async function recall(){
  if(!reviewBatch.length){
@@ -75,7 +76,7 @@ function settings(){
  show('Local profile',`${preferences()}${window.crash?.settings()||''}<p>One learner on this machine. Your source files and progress stay in your local data folder.</p>
  <pre>${esc(data.home)}/</pre>
  <p>Set <code>MASTERY_HOME</code> before launch to use another profile. Copy the whole folder with the app stopped to make a backup.</p>
- <h3>Bring over your offline skill map</h3><p>Use “Export self-assessments” at the bottom of the updated standalone map in its original browser. Import the saved JSON below. Matching self-ratings will be updated. Graded attempts stay separate.</p>
+ <h3>Bring over your offline skill map</h3><p>Use “Export self-assessments” at the bottom of the updated standalone map in its original browser. Import the saved JSON below. Matching self-ratings will be updated and shown as practised on the map. Graded attempts stay separate.</p>
  <input type="file" id="import" accept=".json"><div class="actions">${button('import','Import marks')}</div>`);
 }
 function plan(){

@@ -76,16 +76,20 @@ document.querySelector('#export').onclick=()=>{
 };
 const flat=ids.flatMap(id=>nodes[id].skills.map((s,i)=>({id,n:i+1,title:s[0],key:id+'.'+(i+1),text:s.join(' ')})));
 const itemByKey=Object.fromEntries(flat.map(s=>[s.key,s]));
-const completed=id=>nodes[id].skills.every((_,i)=>saved[id+'.'+(i+1)]?.level>0);
+// In the app a bubble fills in when its lesson passes. The offline file keeps self-assessment and review.
+const course=hosted&&window.parent.courseProgress||{};
+const covered=new Set(course.covered), lessons=new Set(course.skills);
+const practised=k=>saved[k]?.level>0||lessons.has(k)||covered.has(k.split('.')[0]);
+const completed=id=>covered.has(id)||nodes[id].skills.every((_,i)=>practised(id+'.'+(i+1)));
 const available=id=>nodes[id].requires.every(completed);
-const due=k=>Number.isInteger(saved[k]?.when) && saved[k].when<=day();
+const due=k=>!hosted && Number.isInteger(saved[k]?.when) && saved[k].when<=day();
 const pending=()=>flat.filter(s=>due(s.key)).sort((a,b)=>saved[a.key].when-saved[b.key].when);
-const progress=list=>list.reduce((n,id)=>n+nodes[id].skills.filter((s,i)=>saved[id+'.'+(i+1)]?.level>0).length,0);
+const progress=list=>list.reduce((n,id)=>n+nodes[id].skills.filter((s,i)=>practised(id+'.'+(i+1))).length,0);
 const shortNames={C:'C',L:'Linux',H:'Hardware'};
 const names={overview:'Overview',...Object.fromEntries(codes.map(k=>[k,shortNames[k]||lanes[k].title]))};
 let active='', dest='', lastFocus='', chosen='', next='';
 function dot(id,n,clickable=false) {
- const k=id+'.'+n, state=due(k)?'wait':saved[k]?.level?'done':available(id)?'available':'';
+ const k=id+'.'+n, state=due(k)?'wait':practised(k)?'done':available(id)?'available':'';
  const recommended=k===next;
  const label=(recommended?'Recommended next · ':'')+itemByKey[k].title+(state==='done'?' · practised':state==='wait'?' · review due':'');
  const mark=state==='done'?'✓':state==='wait'?'↻':'';
@@ -105,8 +109,10 @@ function overview(){
  const action=recommendation?'<a class="primary" target="_parent" href="/#'+esc(recommendation.route)+'">Next lesson →</a>':
   next?'<button class="primary" data-nav="'+next+'">Next skill →</button>':'<button class="primary" data-nav="review">Review</button>';
  let html='<div class="card hub"><div class="between wrap"><div><div class="kicker">Learning map</div><h1>'+ids.length+' topics, '+paths.length+' paths</h1></div>'+action+'</div>';
- html+=next?'<button class="nextName" data-nav="'+next+'" title="Show the recommended skill">'+star+esc(next+' · '+(recommendation?.lesson||itemByKey[next].title))+'</button>':'<p>Pick a path to see its topics. Open any skill to try it.</p>';
- html+='<div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span><span><i class="dot wait">↻</i> Review</span></div></div>';
+ const name=next&&star+esc(next+' · '+(recommendation?.lesson||itemByKey[next].title));
+ html+=recommendation&&next?'<a class="nextName" data-nav="'+next+'" target="_parent" href="/#'+esc(recommendation.route)+'">'+name+'</a>':
+  next?'<button class="nextName" data-nav="'+next+'" title="Show the recommended skill">'+name+'</button>':'<p>Pick a path to see its topics. Open any '+(hosted?'bubble to read its lecture.':'skill to try it.')+'</p>';
+ html+='<div class="between"><small>'+done+' of '+total+' skills practised</small><small>'+ids.filter(completed).length+' topics covered</small></div><div class="barline"><div style="width:'+done/total*100+'%"></div></div><div class="legend"><span><i class="dot available"></i> Ready</span><span><i class="dot"></i> Needs prep</span><span><i class="dot done">✓</i> Practised</span>'+(hosted?'':'<span><i class="dot wait">↻</i> Review</span>')+'</div></div>';
  const arrows=paths.map((_,i)=>{
   const x=1000*(i+.5)/paths.length;
   return '<path d="M500 0 C500 24 '+x+' 12 '+x+' 44"/><polygon points="'+(x-4)+',41 '+(x+4)+',41 '+x+',50" fill="#94a9c2"/>';
@@ -129,7 +135,7 @@ function overview(){
 }
 function laneView(k){
  const l=lanes[k], list=l.groups.flatMap(g=>g.ids);
- let html='<div data-l="'+k+'"><div class="lanehead flex">'+icon(k)+'<div><span class="mono">'+list.length+' topics · '+progress(list)+' / '+count(list)+' skills</span><h1>'+esc(l.title)+'</h1><p>'+esc(l.blurb)+'. Select a skill for practice or a topic for prerequisites.</p></div></div>';
+ let html='<div data-l="'+k+'"><div class="lanehead flex">'+icon(k)+'<div><span class="mono">'+list.length+' topics · '+progress(list)+' / '+count(list)+' skills</span><h1>'+esc(l.title)+'</h1><p>'+esc(l.blurb)+'. '+(hosted?'Select a topic or skill to open its lecture.':'Select a skill for practice or a topic for prerequisites.')+'</p></div></div>';
  const track=hosted&&({C:'c',S:'sv'})[k];
  if(track) html+='<div class="courseJump"><a class="primary" href="/#steps/'+track+'" target="_parent">Open guided steps →</a><small>Start a short exercise or resume your last one.</small></div>';
  if(k==='A') html+='<div class="flex" style="margin-bottom:18px"><button class="primary" data-draw>Draw a blind problem ↗</button><small>Eight sample rounds · topic hidden until you ask</small></div>';
@@ -162,16 +168,18 @@ function review(){
 }
 function render(page,keepPosition=false){
  const top=scrollY, target=page.split('-')[0];
- active=Object.hasOwn(lanes,target) || target==='review'?target:'overview';
+ active=Object.hasOwn(lanes,target) || target==='review'&&!hosted?target:'overview';
  dest=page;
  next=hosted?(recommendation?.skill||''):flat.find(s=>available(s.id)&&!saved[s.key])?.key||flat.find(s=>!saved[s.key])?.key||'';
  $('#nav').innerHTML=Object.entries(names).map(([k,n])=>'<button aria-current="'+(k===active)+'" data-nav="'+k+'">'+esc(n)+'</button>').join('');
  if(hosted)$('#nav').insertAdjacentHTML('beforeend','<a class="cpuNav" href="/#cpu" target="_parent">CPU course</a>');
  const n=pending().length;
- $('#due').textContent=(hosted?'Map review':'Review')+(n?' · '+n:'');
+ $('#due').hidden=hosted;
+ $('#due').textContent='Review'+(n?' · '+n:'');
  $('#due').toggleAttribute('data-count',!!n);
  app.innerHTML=active==='overview'?overview():active==='review'?review():laneView(active);
- $('#foot').textContent=(hosted?'Your course marks and self-assessments are saved locally.':local?'Self-assessment is saved in this browser.':'Storage unavailable. Marks last only until this page closes.')+' Explore every topic freely. Arrows suggest an order. Open a topic to see its exact prerequisites.';
+ $('#foot').textContent=hosted?'Bubbles fill in as you pass lessons. Explore every topic freely. Arrows suggest an order. A lecture warns you when it builds on one you have not finished.':
+  (local?'Self-assessment is saved in this browser.':'Storage unavailable. Marks last only until this page closes.')+' Explore every topic freely. Arrows suggest an order. Open a topic to see its exact prerequisites.';
  if(keepPosition) window.scrollTo(0,top);
  else if(page.includes('-') && document.getElementById('group-'+page.split('-')[1])) document.getElementById('group-'+page.split('-')[1]).scrollIntoView();
  else window.scrollTo(0,0);
@@ -285,12 +293,49 @@ function hide(){
  const opener=lastFocus&&document.querySelector('button[data-nav="'+lastFocus+'"]');
  if(opener) opener.focus({preventScroll:true});
 }
+// The app has a lecture for every topic, so a bubble opens it directly.
+// Unfinished prerequisites get one notice that the learner can pass.
+const hasLecture=id=>hosted&&window.parent.lectureIndex?.[id];
+function ignored(id){
+ try{return sessionStorage.getItem('map-open-'+id)==='1';}catch{return false;}
+}
+function visit(id,anyway=false){
+ const missing=nodes[id].requires.filter(x=>!completed(x));
+ if(missing.length&&!anyway&&!ignored(id)){
+  const many=missing.length>1;
+  show(heading(nodes[id].title,id+' / Builds on earlier work')+'<div class="mcontent"><p>This lecture builds on '+(many?missing.length+' lectures':'a lecture')+' you have not finished. Open '+(many?'one':'it')+' first, or carry on.</p>'+
+   '<div class="chips before">'+missing.map(x=>chip(x)).join('')+'</div>'+
+   '<div class="actions"><button class="primary" data-open="'+id+'">Open anyway →</button><button class="smallbtn" data-close>Stay on the map</button></div></div>',id[0]);
+  return modal.querySelector('[data-open]').focus();
+ }
+ if(anyway)try{sessionStorage.setItem('map-open-'+id,'1');}catch{}
+ window.parent.location.hash='lecture/'+id;
+}
+// A link from a lesson or lecture shows where its topic sits.
+function locate(id,n){
+ render('overview');
+ let row=app.querySelector('.titlebtn[data-nav="'+id+'"]')?.closest('.miniline');
+ if(!row?.offsetParent){
+  // A narrow window lists the topics under each path.
+  render(id[0]);
+  row=app.querySelector('.topic>button[data-nav="'+id+'"]')?.parentElement;
+ }
+ if(!row)return;
+ row.classList.add('here');
+ (n&&row.querySelector('[data-nav="'+id+'.'+n+'"]')||row.querySelector('[data-nav="'+id+'"]')).focus({preventScroll:true});
+ row.scrollIntoView({block:'center'});
+}
 function navigate(hash){
  tip.hidden=true;
  const [id,n]=hash.split('.');
  if(Object.hasOwn(nodes,id)){
+  const skill=Number.isInteger(+n)&&+n>=1&&+n<=nodes[id].skills.length+2?+n:0;
+  if(hasLecture(id)){
+   if(modal.open) hide();
+   return locate(id,skill<=nodes[id].skills.length?skill:0);
+  }
   if(!active) render('overview');
-  topic(id,Number.isInteger(+n)&&+n>=1&&+n<=nodes[id].skills.length+2?+n:0);
+  topic(id,skill);
  } else {
   if(modal.open) hide();
   render(hash);
@@ -309,6 +354,8 @@ document.addEventListener('click',e=>{
  if(!b) return;
  if(b.hasAttribute('data-close')) dismiss();
  else if(b.hasAttribute('data-draw')) draw();
+ else if(b.dataset.open) visit(b.dataset.open,true);
+ else if(hasLecture(b.dataset.nav?.split('.')[0])) visit(b.dataset.nav.split('.')[0]);
  else if(b.dataset.nav) go(b.dataset.nav);
  else if(b.dataset.toggle){
   const [id,n]=b.dataset.toggle.split('.');

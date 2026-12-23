@@ -42,7 +42,7 @@ Every exercise still runs in its own Bubblewrap sandbox. To allow that inside a 
 
 ## Find your next lesson
 
-Open the [Skill map](http://127.0.0.1:8731/#map). An outlined star marks the skill for your next recommended lesson. Choose **Next lesson** to open its explanation, editor and grader. Select the starred skill to see the topic and related exercises. You can explore any discipline at any time.
+Open the [Skill map](http://127.0.0.1:8731/#map). An outlined star marks the skill for your next recommended lesson. Choose **Next lesson** to open its explanation, editor and grader. Select any bubble to open that topic's lecture. If the lecture builds on one you have not finished, the map says so and lets you carry on. Bubbles fill in as you pass lessons. You can explore any discipline at any time.
 
 The **394 core lessons** include 246 programming, circuit and kernel exercises, 34 independent builds and 114 Linux, hardware and algorithms labs. The **[CPU course](http://127.0.0.1:8731/#cpu)** has its own entry in the main navigation, a sixth path on the map and separate progress for its 54 levels. The [curriculum recheck](docs/audits/recheck/README.md) explains what a pass demonstrates in each discipline.
 
@@ -179,7 +179,7 @@ The plan learns separate estimates for guided tasks and workshops from completed
 
 After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **More → Evolution → Submission history & notes** for submissions, diagnostics and debriefs.
 
-Four recall questions become due the morning after each completed session. A clean streak spaces them out to 3, 7, 21 and then 60 days. A miss brings a question back tomorrow and can shorten later gaps based on estimated memory stability. A round shows at most eight. **Map review** keeps a separate queue of your own self-assessments.
+Four recall questions become due the morning after each completed session. A clean streak spaces them out to 3, 7, 21 and then 60 days. A miss brings a question back tomorrow and can shorten later gaps based on estimated memory stability. A round shows at most eight. The standalone map keeps a separate **Review** queue of your own self-assessments.
 
 ## Use your own editor
 
@@ -196,7 +196,7 @@ For the original week, the browser autosaves the same `main.c` used by the termi
 
 Commands default to the next unfinished exercise. Supply an ID such as `./mastery start first-score` to revisit it. `./mastery hint` gives the next hint. For quizzes use `./mastery submit --choice 2` to choose the second option. The browser handles reviews and notes. Use `./mastery labs 1 --minutes 12` to set day one's cumulative practice time to 12 minutes.
 
-Data lives in `~/.local/share/systems-mastery` by default. The app respects `XDG_DATA_HOME`. Set `MASTERY_HOME` to use another directory. To back up progress, stop the app and copy that whole directory including `work/` and `progress.sqlite3`. To transfer self-ratings from the standalone map, export them in the original browser and import the JSON under **Local profile**.
+Data lives in `~/.local/share/systems-mastery` by default. The app respects `XDG_DATA_HOME`. Set `MASTERY_HOME` to use another directory. To back up progress, stop the app and copy that whole directory including `work/` and `progress.sqlite3`. To transfer self-ratings from the standalone map, export them in the original browser and import the JSON under **Local profile**. The app shows them as practised bubbles.
 
 ## Five disciplines
 

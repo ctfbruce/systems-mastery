@@ -110,7 +110,11 @@ main{--lane-gap:18px}
 .dot{border-radius:100%;height:21px;width:21px;position:relative;color:#576b81;background:#f3f6f9;border:1.5px solid #cbd7e4;display:inline-grid;place-content:center;flex:none;font-size:12px;font-weight:650;line-height:1}
 .dot.available{background:var(--tint);border-color:var(--accent);color:var(--accent)}
 .nextStar{fill:#fff1c9;stroke:#bc5c08;stroke-width:2;stroke-linejoin:round;flex:none}
-.nextName{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:14px;font-weight:550;margin:10px 0 16px}
+.nextName{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:14px;font-weight:550;margin:10px 0 16px;text-decoration:none;width:fit-content}
+.miniline.here{background:#fff6ea;box-shadow:0 0 0 6px #fff6ea;border-radius:6px}
+.topic.here{outline:3px solid #ffcf9c;outline-offset:2px}
+.chips.before{margin-top:12px}
+.hosted #due{display:none}
 .nextName .nextStar{width:18px;height:18px}
 .hub a.primary{text-decoration:none}
 .dot.next{background:none;border-color:transparent;color:var(--ink)}

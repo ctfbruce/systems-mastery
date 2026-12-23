@@ -162,12 +162,19 @@ async function bootstrap(server){
    await p.locator('nav a[href="#map"]').click();
    const frame=p.frameLocator('iframe.mapFrame');
    await frame.locator('button.dot').first().click();
-   await frame.locator('.courseList a[href^="/#learn/"]').first().click();
+   await p.waitForURL(root+'/#lecture/C101');
+   await p.locator('#articleBody h1').waitFor();
+   await p.goto(root+'/#learn/'+t.id);
    await e.waitFor();
    assert.equal(await e.inputValue(),t.solution);
-   await p.goto(root+'/#map/H101.1');
-   await Promise.all([p.waitForResponse(r=>r.url().endsWith('/api/marks')),frame.locator('[data-mark="yes"]').click()]);
+   // The app no longer asks for self-ratings. An imported one still shows as practised.
+   const saved=await p.request.post(root+'/api/marks',{headers:{'X-Mastery':'week',Origin:root},data:{marks:{'H101.1':{level:1,when:99999}}}});
+   assert.ok(saved.ok());
    assert.equal((await state()).marks['H101.1'].level,1);
+   await p.goto(root+'/#map/H101.1');
+   await frame.locator('.miniline.here .dot.done[data-nav="H101.1"]').waitFor();
+   assert.equal(await frame.locator('#modal[open]').count(),0);
+   assert.equal(await frame.locator('#due').isVisible(),false);
    console.log('PASS history and linked map');
    await p.goto(root+'/#today');
    await p.setViewportSize({width:390,height:844});

@@ -71,16 +71,23 @@ let browser,p;
  await frame.locator('nav .cpuNav').click();await p.waitForURL('**/#cpu');await wait('h1');
  assert.equal(await p.getAttribute('#navigation [aria-current]','href'),'#cpu');
  await go('map');await checkMap('C101.1','steps/step-c101-1');
- await frame.locator('.mini .dot.next').click();
- await frame.locator('#modal .open a.nextLesson[href="/#steps/step-c101-1"]').waitFor();
- await frame.locator('#modal [data-close]').click();
+ // The starred bubble opens its lecture. The lesson's name opens the lesson.
+ assert.equal(await frame.locator('.hub a.nextName').getAttribute('href'),'/#steps/step-c101-1');
+ await frame.locator('.mini .dot.next').click();await p.waitForURL('**/#lecture/C101');await wait('#articleBody');
+ await go('map');await checkMap('C101.1','steps/step-c101-1');
+ assert.equal(await frame.locator('#due').isVisible(),false);
  await frame.locator('nav [data-nav="C"]').click();
  await frame.locator('.skill.recommended[data-nav="C101.1"] .nextStar').waitFor();
  await frame.locator('.brand[href="/#library"]').click();await wait('#findLectures');
- await go('path/C119');await frame.locator('#modal .topicLinks a[href="/#lecture/C119"]').click();
+ await go('path/C119');await frame.locator('.miniline.here .titlebtn[data-nav="C119"]').click();
+ assert.deepEqual(await frame.locator('#modal .chip').evaluateAll(list=>list.map(b=>b.dataset.nav)),['C109','C112']);
+ await frame.locator('#modal [data-open="C119"]').click();
  await wait('#articleBody');
  await p.click('.contents a[href="#map/C119"]');
- await frame.locator('#modal .topicLinks').waitFor();
+ await frame.locator('.miniline.here .titlebtn[data-nav="C119"]').waitFor();
+ assert.equal(await frame.locator('#modal[open]').count(),0);
+ // The learner already chose to continue, so the notice stays away for this visit.
+ await frame.locator('.miniline.here .titlebtn').click();await p.waitForURL('**/#lecture/C119');
  assert.equal((await api('state')).attempts,0);
  await go('path');await p.waitForURL('**/#map');await checkMap('C101.1','steps/step-c101-1');
  await frame.locator('.hub a.primary').click();await hasLesson();
@@ -90,11 +97,9 @@ let browser,p;
   await p.fill('#code',solutions[key]);await p.click('[data-action="stepCheck"]');await wait('#output .good');
   if(key==='step-c101-1'){
    await p.click('.stepTrail a[href="#map"]');await checkMap('C101.3','steps/step-c101-2');
-   await frame.locator('.dot.next').click();
-   await frame.locator('#modal .open [data-mark="yes"]').click();
-   await frame.locator('.dot.next.done b').first().waitFor();
-   await frame.locator('#modal [data-close]').click();
-   await checkMap('C101.3','steps/step-c101-2');
+   // The passed step fills in its own bubble.
+   await frame.locator('.mini .dot.done[data-nav="C101.1"]').waitFor();
+   assert.equal(await frame.locator('.mini .dot.done').count(),1);
   }
   if(key==='step-c101-6'){
    await wait('#output a[href="#studio/bench-c101"]');
@@ -108,7 +113,6 @@ let browser,p;
    assert.match(await p.innerText('#output'),/blind attempt/);
    await p.click('.stepTrail a[href="#map"]');await checkMap('L105.7','steps/step-k101-1');
    await frame.locator('.hub .nextName').click();
-   await frame.locator('#modal .open a.nextLesson[href="/#steps/step-k101-1"]').click();
    await hasLesson();
   }
   if(key==='step-c102-6'){
@@ -160,7 +164,9 @@ let browser,p;
  await frame.locator('.hub .nextName .nextStar').waitFor();
  await frame.locator('nav [data-nav="H"]').click();
  await frame.locator('.skill.recommended[data-nav="H102.5"] .nextStar').waitFor();
- await go('map/A101');await frame.locator('#modal a[href="/#lesson/A101"]').click();
+ // A101 builds on C102, which is complete by now. Its lecture opens without a notice.
+ await go('map/A101');await frame.locator('.topic.here>button[data-nav="A101"]').click();
+ await p.click('.contents a[href="#lesson/A101"]');
  await hasLesson();
  if(process.env.SM_ALL_LESSONS){
   const topics=Object.keys((await api('library')).items).filter(id=>/^[AHL]/.test(id));
@@ -183,7 +189,7 @@ let browser,p;
   console.log('PASS',checked,'paired lessons across all 94 chapters with expanded theory at phone width');
  }
  assert.deepEqual(errors,[]);
- console.log('PASS skill map recommendation, bookmarks, self-ratings, graded progress, guided to shell handoff and drafts, desktop and mobile');
+ console.log('PASS skill map recommendation, bookmarks, lecture links, prerequisite notices, graded progress, guided to shell handoff and drafts, desktop and mobile');
 })().catch(async e=>{
  console.error(e,p?.url());
  if(p)console.error((await p.innerText('body')).slice(0,800));
