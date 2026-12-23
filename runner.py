@@ -69,8 +69,14 @@ def assess(task,source,stdin=None):
         return dict(ok=tokens(source,literal)==tokens(task['solution'],literal), error='')
     # Keep an empty editor empty so the grader gives the same useful first
     # diagnostic even when the supplied interface is hundreds of lines long.
+    files=task.get('files')
     if task.get('prelude') and source.strip():
-        source=task['prelude']+'\n#line 1 "solution.c"\n'+source
+        if kind=='code':
+            # A forced include leaves solution.c as the learner wrote it, so the
+            # compiler quotes the learner's own line beside each message.
+            files={**(files or {}),'prelude.h':task['prelude']}
+        else:
+            source=task['prelude']+'\n#line 1 "solution.c"\n'+source
     if kind=='experiment':
         return methodology(task,source)
     if kind in ('shell','guest'):
@@ -81,7 +87,7 @@ def assess(task,source,stdin=None):
     if task.get('environment')=='dp':
         harness=(Path(__file__).parent / 'lectures/algorithms/checks/call_budget.c').read_text()
     if stdin is not None:
-        return grader.experiment(source,stdin,harness,environment=task.get('environment'),files=task.get('files'))
+        return grader.experiment(source,stdin,harness,environment=task.get('environment'),files=files)
     cases=list(task['cases'])
     gen=task.get('generator')
     if gen:
@@ -89,7 +95,7 @@ def assess(task,source,stdin=None):
         cases.extend(x for x in generated(gen) if x[1] not in known)
     result=grader.grade(source,cases,harness,
                         reducer=(lambda case:reduced(gen,case)) if gen else missteps.reducer(task),
-                        environment=task.get('environment'),files=task.get('files'),
+                        environment=task.get('environment'),files=files,
                         measure=task.get('skill','').startswith('A'))
     if 'isolated' in result['error'] or 'could not start' in result['error'] or 'Another check' in result['error']:
         result['unavailable']=True

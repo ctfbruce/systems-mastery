@@ -45,6 +45,8 @@ def _command(work: Path, compile_stage: bool, environment='gcc', *, measure=Fals
             cc, "-std=c17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
             "-fdiagnostics-color=never", "-fmax-errors=5", "solution.c", "-o", "exercise",
         ]
+        if (work/'unit.c').is_file():
+            target[target.index('solution.c')]='unit.c'
         if environment in ('threads','event-stream'):
             target.insert(1,'-pthread')
         if environment=='event-stream':
@@ -208,18 +210,22 @@ def _suite(source, cases, harness, compare=True, reducer=None, environment='gcc'
             for name,body in (files or {}).items():
                 if name=='main':
                     continue
-                if Path(name).name!=name or Path(name).suffix not in ('.h','.c') or name=='solution.c':
+                if Path(name).name!=name or Path(name).suffix not in ('.h','.c') or name in ('solution.c','unit.c'):
                     report['error']='Invalid supporting file.'
                     return report
                 (work/name).write_text(body,encoding='utf8')
             text = source + ('\n#line 1 "grader.c"\n' + harness if harness else "")
             (work / "solution.c").write_text(text, encoding="utf-8")
+            if (work/'prelude.h').is_file():
+                # The provided interface comes first. solution.c stays as the learner wrote it,
+                # so each diagnostic quotes the learner's own line.
+                (work/'unit.c').write_text('#include "prelude.h"\n#include "solution.c"\n', encoding='utf-8')
             if measure:
                 (work/'run_metrics.c').write_bytes((Path(__file__).parent/'labs/run_metrics.c').read_bytes())
             if environment=='event-stream':
                 (work/'stream_workers.c').write_bytes((Path(__file__).parent/'labs/stream_workers.c').read_bytes())
             status, out, err = _run(_command(work, True, environment, measure=measure), "", 6)
-            report["diagnostics"] = _text(err or out, _DIAGNOSTICS)
+            report["diagnostics"] = _text(err or out, _DIAGNOSTICS).replace('In file included from unit.c:2:\n', '')
             if status is None:
                 report["error"] = "Compilation exceeded six seconds."
                 return report
