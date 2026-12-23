@@ -72,7 +72,7 @@ Install Poppler (`poppler-utils`) for page previews. The PDF and text remain acc
 
 ## Try first
 
-The original first week remains available on **Today**. Choose **Try a challenge** for a short diagnostic or **Warm-up** to practise a prediction first. **Run** lets you experiment. **Run checks** gives feedback. **Submit** a passing diagnostic without requesting hints or the solution to make the listed exercises optional. You can still do them later. Look for a different problem in Review seven days after you pass.
+The original first week remains available from **Today**. Open **Week 01** under **Also today**, then choose **Try a challenge** for a short diagnostic or **Warm-up** to practise a prediction first. **Run** lets you experiment. **Run checks** gives feedback. **Submit** a passing diagnostic without requesting hints or the solution to make the listed exercises optional. You can still do them later. Look for a different problem in Review seven days after you pass.
 
 Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. Attempt a puzzle, read the explanation, change one assumption, compare again and tackle a project. Try [a growing array](http://127.0.0.1:8731/#discover/A102) or [two cores writing counters](http://127.0.0.1:8731/#discover/H116).
 
@@ -119,13 +119,13 @@ Rapid recognition schedules the first revisit for tomorrow. Extra correct answer
 
 ## After the first session
 
-**Today** offers an adaptive programme alongside the week. Set your time budget, subject priority and surprise frequency in **Local profile**. Check the same recommendations at the terminal with `./mastery plan`.
+**Today** leads with your next step. Open **Week 01** under **Also today** for the week and its adaptive programme. Set your time budget, subject priority and surprise frequency in **Local profile**. Check the same recommendations at the terminal with `./mastery plan`.
 
 - **Skill map** opens the five curricula and the searchable lecture reader. Try [rolling state](http://127.0.0.1:8731/#lecture/A119), [open descriptions](http://127.0.0.1:8731/#lecture/L106) or [cache coherence](http://127.0.0.1:8731/#lecture/H116).
 - **Practice** makes independent copies of exercises for clean starts, blind challenges and timed attempts. Course files stay in place.
 - **Review** combines short recall with practical returns. Missed dates never require clearing a whole backlog.
-- **Interview** opens in scripted rehearsal mode. Choose **Codex CLI** to use your saved Codex sign-in, or configure a supported API provider. Each live session requires consent. Ordinary training stays local.
-- **Evolution** shows evidence by subject, skill and dimension. Open your previous submissions, notes and monthly reports there. Self-checks and map marks stay separate from verified results.
+- **Interview**, under **More**, opens in scripted rehearsal mode. Choose **Codex CLI** to use your saved Codex sign-in, or configure a supported API provider. Each live session requires consent. Ordinary training stays local.
+- **Evolution**, also under **More**, shows evidence by subject, skill and dimension. Open your previous submissions, notes and monthly reports there. Self-checks and map marks stay separate from verified results.
 
 The [platform guide](docs/platform.md) covers content authoring, assessment, local backups, disposable Linux guests and optional interview providers. To upgrade, close editors, stop the old server, run `./mastery backup /path/to/new-backup` and restart with `./mastery`. The backup command copies the existing profile before opening the course. A restore always uses a new directory.
 
@@ -161,7 +161,7 @@ The plan learns separate estimates for guided tasks and workshops from completed
 
 **Run checks** (Ctrl+Enter) shows compiler diagnostics or the first mismatch. **Submit** records a pass and unlocks the next task. Expand a case to inspect the input and both outputs. Most checks ignore surrounding whitespace on each line. Shell exercises that require preservation can compare every byte. The app cannot judge naming, code structure or whether you ran the suggested terminal commands.
 
-After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **Evolution → Submission history & notes** for submissions, diagnostics and debriefs.
+After two failed attempts you can try a smaller problem. Hints and worked answers are built in. Take one attempt before revealing the answer. Assisted passes are recorded separately. Open **More → Evolution → Submission history & notes** for submissions, diagnostics and debriefs.
 
 Four recall questions become due the morning after each completed session. A clean streak spaces them out to 3, 7, 21 and then 60 days. A miss brings a question back tomorrow and can shorten later gaps based on estimated memory stability. A round shows at most eight. **Map review** keeps a separate queue of your own self-assessments.
 

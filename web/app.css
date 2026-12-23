@@ -25,6 +25,25 @@ nav a{height:100%;position:relative;gap:8px;font-weight:550;color:#57696e;font-s
 nav a[aria-current],nav a:hover{color:var(--teal)}
 nav a[aria-current]:after{content:"";height:3px;border-radius:3px;background:currentColor;position:absolute;bottom:0;left:0;right:0}
 nav b{font-size:12px;text-align:center;min-width:19px;border-radius:30px;color:var(--deep);background:var(--gold)}
+/* Interview and Evolution share one menu. A phone lists them in the scrolling row. */
+@media(min-width:721px){
+ .navMore{position:relative;height:100%;display:flex;align-items:center}
+ .navMore>button{position:relative;height:100%;display:flex;align-items:center;gap:8px;padding:0 3px;font-weight:550;font-size:14px;color:#57696e;white-space:nowrap}
+ .navMore>button:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg)}
+ .navMore>button:hover,.navMore.open>button,.navMore.here>button{color:var(--teal)}
+ .navMore.here>button:before{content:"";height:3px;border-radius:3px;background:currentColor;position:absolute;bottom:0;left:0;right:0}
+ .navMenu{display:none;position:absolute;top:calc(100% - 8px);right:-10px;min-width:186px;padding:6px;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0a313826}
+ .navMore.open .navMenu{display:flex}
+ #navigation .navMenu a{height:auto;gap:10px;padding:10px 12px;border-radius:8px;font-size:14px}
+ #navigation .navMenu a:hover,#navigation .navMenu a[aria-current]{background:#f0f7f4}
+ #navigation .navMenu a[aria-current]:after{content:none}
+ #navigation .navMenu svg{display:block}
+}
+@media(min-width:721px) and (max-width:950px){.navMore>button{font-size:12px}.bar #navigation{gap:clamp(8px,1.6vw,14px)}}
+@media(max-width:720px){
+ .navMore,#navigation .navMenu{display:contents}
+ .navMore>button{display:none}
+}
 .account{font-size:13px;color:var(--grey);font-weight:500;gap:9px;padding:7px 13px;border-radius:20px;border:1px solid var(--line)}
 .account:hover,.btn:hover,.round:hover,.item:hover,.dayrow:hover{background:#f3f7f6}
 .online{width:7px;height:7px;background:#18a473;border-radius:100%;box-shadow:0 0 0 3px #e3f8ed}

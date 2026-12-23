@@ -38,6 +38,8 @@ let browser,p;
  };
  await go('today','.hero');
  await shot('start');
+ assert.equal(await p.locator('#app .cta').count(),1);
+ await p.click('.alsoToday a[href="#day/1"]');
  await p.click('.heroRow a');
  await act('fresh/placement-1');
  await p.waitForSelector('#code');

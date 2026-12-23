@@ -152,7 +152,8 @@ async function bootstrap(server){
    const s=await state();
    assert.equal(s.done,1);assert.equal(s.independent,0);assert.equal(s.attempts,4);
    console.log('PASS bad output, Ctrl+Enter, compiler diagnostics, repair prompt, hints, reveal, check vs submit and assisted credit');
-   await p.locator('nav a[href="#evolution"]').click();
+   await p.locator('.navMore>button').click();
+   await p.locator('.navMenu a[href="#evolution"]').click();
    await p.locator('.evolution a[href="#history"]').click();
    await p.locator('button[data-action="record/1"]').click();
    await p.locator('dialog[open]').waitFor();
@@ -189,6 +190,8 @@ async function bootstrap(server){
    console.log('Day '+t.day+' ['+(i+1)+'/'+tasks.length+'] '+t.id);
    if(i===0||t.day!==tasks[i-1].day){
     await p.goto(root+'/#today');
+    // A new learner sees the guided step first. The week opens from the list below it.
+    if(i===0)await p.locator('.alsoToday a[href="#day/1"]').click();
     await p.locator('a.warm[href="#warm/'+t.day+'"]').click();
     await p.locator('.reader details summary').click();
     await p.locator('.reader details[open] p').waitFor();

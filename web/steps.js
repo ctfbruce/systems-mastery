@@ -61,10 +61,17 @@ const steps=(()=>{
     <h1>${esc(heading)}</h1><p>${inline(caption)}</p>
     <div class="courseActions">${complete?link('practice/'+unit.topic,'Choose practice '+icon('arrow'),'cta'):
       go(l,(started?'Continue':'Start coding')+' '+icon('arrow'),'cta')}
-      ${!complete?`<span>${icon('clock',16)} ${l.minutes} min</span>`:''}
-      ${!overview?link('steps/'+key,'All steps','subtle'):''}</div>
+      ${!complete?`<span>${icon('clock',16)} ${l.minutes} min</span>`:''}</div>
    </div></section>
-   ${!overview?`<div class="courseSwitch">${trackLinks(key)}${link('steps/kernel','Jump to kernel labs '+icon('right',15),'subtle')}</div>`:''}`;
+   ${!overview?`<div class="courseSwitch">${trackLinks(key)}</div>${place(key,unit,l)}`:''}`;
+ }
+ // Shows where the next step sits in its unit. The whole row opens the outline.
+ function place(key,u,l){
+  const done=count(u.lessons),n=data.plan.path.lessonNumbers;
+  return `<a class="panel courseStrip unitPlace" href="#steps/${key}"><span class="tile">${icon(kernel(u)?'layers':key==='sv'?'wave':'terminal')}</span>
+    <span class="grow">${esc(u.title)}<small>Lessons ${num(n[u.lessons[0].id])}–${num(n[u.lessons.at(-1).id])} · ${kernel(u)?'Kernel lab':u.id}</small></span>
+    <span class="segments" role="img" aria-label="${done} of ${u.lessons.length} steps passed">${u.lessons.map(q=>`<i class="${passed(q)?'complete':q.id===l.id?'now':''}"></i>`).join('')}</span>
+    <span class="unitCount">${done} / ${u.lessons.length}</span><span class="subtle">All steps ${icon('right',15)}</span></a>`;
  }
  function strip(){
   const key=activeKey(),l=resume(part(key).flatMap(u=>u.lessons));

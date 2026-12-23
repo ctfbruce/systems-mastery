@@ -58,15 +58,34 @@ function show(title,body){
 function dismiss(){if(dialog.open)dialog.close()}
 dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}};
 function nav(active){
- const items=[['today','home','Today'],['map','map','Skill map'],['cpu','chip','CPU course'],['practice','code','Practice'],['review','review','Review'],['interview','interview','Interview'],['evolution','evolution','Evolution']];
+ const items=[['today','home','Today'],['map','map','Skill map'],['cpu','chip','CPU course'],['practice','code','Practice'],['review','review','Review']];
+ // Occasional destinations share one menu. A phone lists them in the scrolling row.
+ const more=[['interview','interview','Interview'],['evolution','evolution','Evolution']];
  active=({steps:"practice",lesson:"practice",recognition:"practice",connections:"practice",return:"review",discover:"map",history:"evolution",library:"map",lecture:"map",draft:"practice",studio:"practice",session:"interview"})[active]||active;
- const sel=items.some(([key])=>key===active)?active:'today';
- $('#navigation').innerHTML=items.map(([k,id,title])=>`<a href="#${k}" ${k===sel?'aria-current="page"':''}>${icon(id)}${title}${k==='review'&&data.due?`<b>${data.due}</b>`:''}</a>`).join('');
+ const every=items.concat(more);
+ const sel=every.some(([key])=>key===active)?active:'today';
+ const entry=([k,id,title])=>`<a href="#${k}" ${k===sel?'aria-current="page"':''}>${icon(id)}${title}${k==='review'&&data.due?`<b>${data.due}</b>`:''}</a>`;
+ const tucked=more.find(([k])=>k===sel);
+ $('#navigation').innerHTML=items.map(entry).join('')+
+  `<div class="navMore${tucked?' here':''}"><button type="button" aria-expanded="false" aria-controls="navMenu">${tucked?tucked[2]:'More'}</button>
+  <div class="navMenu" id="navMenu">${more.map(entry).join('')}</div></div>`;
  const cpu=$('#navigation a[href="#cpu"]');
  cpu.setAttribute('aria-label','CPU course');
  cpu.innerHTML=icon('chip')+'<span>CPU<span class="wideLabel"> course</span></span>';
- document.title=items.find(([k])=>k===sel)[2]+' · Systems Mastery';
+ document.title=every.find(([k])=>k===sel)[2]+' · Systems Mastery';
 }
+function moreMenu(open){
+ const box=$('.navMore');
+ if(!box)return;
+ box.classList.toggle('open',open);
+ box.firstElementChild.setAttribute('aria-expanded',open);
+}
+document.addEventListener('click',e=>moreMenu(!!e.target.closest('.navMore>button')&&!$('.navMore.open')));
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!$('.navMore.open'))return;
+ moreMenu(false);
+ $('.navMore>button').focus();
+});
 const blocks=[
  ['First programs','Whole groups only'],['Decisions by value','Boundaries and guard clauses'],
  ['Reading a stream','Count and report'],['A change of venue','Independent implementation'],
@@ -94,8 +113,22 @@ function taskLink(t,recommended=false){
   <small>${t.workshop?(recommended===true?'In your plan':'C workshop'):t.kind==='code'?'C exercise':'Knowledge check'}${t.assisted?' · Assisted':''}${t.done?' · Passed':t.optional?' · Optional after diagnostic':''}</small></span>
   <span class="time">${t.done&&t.seconds?Math.max(1,Math.round(t.seconds/60)):t.minutes} min</span>${icon('right',16)}</a>`;
 }
+// Today leads with one next step. Everything else waits in a short list below it.
+function alsoToday(d){
+ const passed=d.tasks.filter(t=>t.done).length,blind=data.plan.changed?.length||0;
+ const count=(n,one)=>n?n+' '+one+(n>1?'s':''):'';
+ const due=[count(data.due,'recall question')+(data.due?' due':''),count(blind,'blind challenge')+(blind?' ready':'')].filter(Boolean);
+ const row=(to,symbol,title,detail,cls='')=>link(to,`<span class="tile">${icon(symbol,20)}</span>
+  <span class="grow">${title}<small>${detail}</small></span>${icon('right',16)}`,'item '+cls);
+ return `<section class="alsoToday"><h2>Also today</h2><div class="panel session">
+  ${due.length?row('review','review','Review',due.join(' · '),'due'):''}
+  ${row('day/'+d.day,'list','Week 01 · '+esc(d.title),dayTitle(d.day)+' · '+passed+' of '+d.tasks.length+' tasks passed · Warm-up, challenge and workshops')}
+ </div></section>`;
+}
 function dashboard(n){
  const d=dayBy(n)||dayBy(data.active);
+ // The week keeps its own page once the guided path leads.
+ if(path()==='today'&&steps.primary())return `<div class="shell">${steps.hero()}${alsoToday(d)}</div>`;
  const done=dayDone(d),future=d.day>data.active,passed=d.tasks.filter(t=>t.done).length;
  const first=d.tasks.find(required);
  const optional=d.tasks.filter(t=>t.optional).length;
@@ -104,13 +137,13 @@ function dashboard(n){
  const action=done?link('reflect/'+d.day,(d.pace?.suggested.length?'See workshops':'See recap')+' '+icon('arrow'),'cta'):future?link('today','Back to today '+icon('arrow'),'cta'):
   link(reviewFirst?'review':tryFirst?challengeRoute(d):d.warm||passed||d.placement?.finished?'learn/'+first.id:'warm/'+n,
   (reviewFirst?'Start review':tryFirst?(d.placement.draft?'Resume challenge':'Try a challenge'):d.warm||passed||d.placement?.finished?'Continue session':'Start session')+' '+icon('arrow'),'cta');
- const guidedFirst=path()==='today'&&steps.primary();
- return `<div class="shell">${guidedFirst?steps.hero():''}<section class="${guidedFirst?'weekLink panel':'hero scene'+d.day}"><div class="heroCopy">
+ return `<div class="shell">${path()==='today'?'':`<p class="backRow">${link('today',icon('back')+' Today','subtle')}</p>`}
+ <section class="hero scene${d.day}"><div class="heroCopy">
  <div class="meta"><span>Week 01</span><i></i>${dayTitle(d.day)}${future?' · Preview':done?' · Complete':''}</div>
  <h1>${esc(d.title)}</h1><p>${esc(d.goal)}</p>
  <div class="heroRow">${action}<span>${icon('clock',17)} ${data.plan.budget===180?'3h target':data.plan.budget+'m target'}</span><span>${icon('list',17)} ${d.tasks.length} tasks${d.pace?' + '+d.practice.length+' labs':''}</span></div>
  </div></section>
- ${path()==='today'&&!guidedFirst?steps.strip():''}
+ ${path()==='today'?steps.strip():''}
  ${coachBrief(d)}
  <div class="board"><section class="agenda"><div class="between"><h2>${n===data.active?"Today’s plan":'Session plan'}</h2><span class="sub">${passed} of ${d.tasks.length} passed${optional?' · '+optional+' optional':''}</span></div>
  ${d.day===data.active?dayPlan(data.plan):""}

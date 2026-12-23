@@ -203,7 +203,7 @@ let browser,p;
  await act('dismiss');
  await p.fill('#code',broken);
  // Navigate immediately, before the debounced save would normally run.
- await go('practice');await p.locator('.pageHead a[href="#cpu"]').click();
+ await go('practice');await p.locator('#navigation a[href="#cpu"]').click();
  await start.click();await current('1');
  assert.equal(await p.inputValue('#code'),broken);
  assert.equal((await cpu('/file/1')).source,broken);
