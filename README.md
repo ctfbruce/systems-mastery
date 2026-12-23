@@ -102,7 +102,7 @@ With the local [OS Visualized](https://os-visualized.com/) archive installed, re
 
 Choose **Try lab** in [scheduling](http://127.0.0.1:8731/#lesson/L117), [deadlocks](http://127.0.0.1:8731/#lesson/L118) or [page replacement](http://127.0.0.1:8731/#lesson/L124) to experiment with the free sample inputs in place. For example, predict whether FIFO gets fewer faults with four frames than with three. Change the frame count and check your answer. **Back to steps** restores your position in the animation. The samples run offline and leave grading and progress unchanged.
 
-To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork, samples and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson.
+To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork, samples and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson. An animation is linked only from pages that teach its subject, so some lectures have none.
 
 ### Practise one skill
 

@@ -1,4 +1,6 @@
 'use strict';
+// Link an animation only to a page that teaches its subject. An analogy from
+// another subject reads as unrelated, and the shelf already lists every animation.
 // The first entry opens from the lecture. Other entries are nearby examples.
 // A step number is one-based. Keep these choices independent of shelf order.
 window.osvLibrary = (() => {
@@ -6,7 +8,6 @@ window.osvLibrary = (() => {
  // Each opening caption connects the selected scene to the task below it.
  // The player keeps the complete original explanation under Notes.
  const intuition = {
-  L101: 'Pick a running program. Which parts of the machine must the kernel share with the other programs?',
   L102: 'Follow a path one name at a time. Each directory tells the kernel where to look for the next name.',
   L103: 'Choose the owner, group or other permissions first. Then check which operations those three bits allow.',
   L104: 'An access list starts with an object and names who can use it. A capability starts with a holder and grants access to an object.',
@@ -39,7 +40,6 @@ window.osvLibrary = (() => {
   L131: 'The application sees a file operation. The driver turns it into a command the device understands.',
   L132: 'The CPU sets up a transfer. The device moves the bytes. Which event tells the CPU it can reuse the buffer?',
   L133: 'A socket gives each program an endpoint. Follow the connection from the client to the listening service.',
-  L134: 'A network device delivers packets. Follow them toward the socket where the program reads its data.',
   L135: 'Count the kernels in the virtual machines, then step forward to see how containers share one kernel.',
   L136: 'Follow a privileged operation from the guest to the hypervisor and back. What changes on the virtual CPU?',
   L137: 'Pick one shell command and track where its time goes as it moves between the CPU, memory and devices.',
@@ -53,15 +53,8 @@ window.osvLibrary = (() => {
   K107: 'The loader copies bytes from the executable into a new address space. Where should the zero-filled tail begin?',
 
   C101: 'Count the tasks waiting in Ready. A new arrival adds one, and a dispatch removes one.',
-  C102: 'A file descriptor is an array index. A slot can be in bounds even when it has no live entry.',
-  C103: 'A scheduler must remember where the last turn ended. Passing a pointer lets a C function update that position for its caller.',
-  C104: 'One address contains several fields. Shifts and masks let the kernel read each field independently.',
-  C105: 'An interrupt can announce a buffer of bytes. How would the reader know where the data ends if it contains a zero?',
-  C106: 'Before the loader copies a segment, it needs to check that the entire byte range fits in memory.',
   C107: 'Track the allocated block and the pointer to it separately. Copying a pointer gives you another way to reach the same block.',
-  C111: 'Follow the executable into memory. The program image you built becomes the code the debugger can step through.',
   C113: 'Opening a file gives the program a handle. Each successful read changes where the next read starts.',
-  C114: 'A key can arrive before the reader is ready. Trace the order of the events waiting in the buffer.',
   C116: 'A pipe has limited space. If the reader slows down, how much of the next write can the producer finish?',
   C117: 'Two workers reach the same counter. Step forward to see how a read, an addition and a write can overlap.',
   C118: 'An atomic operation lets one worker claim a shared slot. What must happen before another worker can safely read it?',
@@ -69,7 +62,7 @@ window.osvLibrary = (() => {
   C123: 'A bounded queue separates incoming events from the worker. What happens to the last accepted event when input stops?',
 
   H102: 'Find the resources each core owns and the ones it shares. Where could two workers slow each other down?',
-  H103: 'A fault can interrupt an instruction. Which earlier results should the machine keep?',
+  H103: 'Find the processor, the memory and the path between them. Which part holds the state that changes after each instruction?',
   H104: 'Follow the stack across a call and a return. Which values will the caller still need?',
   H109: 'A small cache works when the program reuses nearby data. Which access is likely to hit next?',
   H110: 'A TLB hit supplies the frame without walking the page tables. Step forward to compare a hit with a miss.',
@@ -87,14 +80,13 @@ window.osvLibrary = (() => {
  };
  return {intuition,topics: {
   // Linux and kernel internals
-  L101: [show('what-is-an-os'), show('inside-the-computer'), show('os-services'), show('life-of-a-program')],
   L102: [show('files-directories', 5), show('file-system-layout', 5)],
   L103: [show('access-control', 5), show('files-directories', 2)],
   L104: [show('access-control', 4), show('attacks', 4), show('defenses', 5)],
   L105: [show('system-calls', 2), show('user-kernel-mode', 4), show('life-of-a-program', 3)],
   L106: [show('files-directories', 4), show('io-request')],
   L107: [show('process-lifecycle'), show('what-is-a-process'), show('life-of-a-program', 2)],
-  L108: [show('ipc', 4), show('cow-mmap', 6), show('io-subsystem', 6)],
+  L108: [show('ipc', 4), show('io-subsystem', 6)],
   L109: [show('pressing-a-key'), show('ipc', 6)],
   L110: [show('booting', 5), show('os-services', 5)],
   L111: [show('threads-vs-processes', 3), show('user-kernel-threads'), show('multicore-thread-pools'), show('process-states', 6)],
@@ -114,15 +106,14 @@ window.osvLibrary = (() => {
   L123: [show('contiguous-allocation', 6)],
   L124: [show('page-replacement'), show('thrashing'), show('demand-paging', 5)],
   L125: [show('file-system-layout', 5), show('files-directories', 6)],
-  L126: [show('io-request', 2), show('hdd-ssd'), show('disk-scheduling'), show('raid')],
+  L126: [show('io-request', 2), show('hdd-ssd'), show('disk-scheduling')],
   L127: [show('io-subsystem', 6), show('io-request', 6)],
   L128: [show('file-system-layout', 3), show('block-allocation'), show('files-directories')],
-  L129: [show('journaling'), show('raid', 5)],
+  L129: [show('journaling')],
   L130: [show('containers', 5), show('journaling', 6)],
-  L131: [show('io-subsystem', 2), show('talking-to-devices'), show('pressing-a-key', 3)],
+  L131: [show('io-subsystem', 2), show('talking-to-devices')],
   L132: [show('talking-to-devices', 5), show('interrupts', 3), show('io-request', 6)],
   L133: [show('ipc', 5)],
-  L134: [show('io-subsystem', 3), show('talking-to-devices', 4)],
   L135: [show('containers'), show('defenses', 5), show('virtual-machines')],
   L136: [show('virtual-machines', 3), show('containers', 6), show('user-kernel-mode')],
   L137: [show('life-of-a-program'), show('io-request'), show('pressing-a-key')],
@@ -137,24 +128,17 @@ window.osvLibrary = (() => {
   K107: [show('what-is-a-process', 2), show('life-of-a-program', 3)],
 
   // Related examples in other lectures
-  C101: [show('process-states', 2), show('system-calls', 4)],
-  C102: [show('files-directories', 4)],
-  C103: [show('round-robin-priority'), show('fcfs-sjf-srtf')],
-  C104: [show('page-table-structures', 2), show('paging', 4)],
-  C105: [show('interrupts', 3)],
-  C106: [show('what-is-a-process', 2)],
+  C101: [show('process-states', 2)],
   C107: [show('what-is-a-process', 4), show('contiguous-allocation', 2)],
-  C111: [show('life-of-a-program', 3), show('defenses', 3)],
   C113: [show('files-directories', 3)],
-  C114: [show('pressing-a-key', 3), show('page-table-structures', 5)],
   C116: [show('ipc', 4), show('io-subsystem', 6)],
   C117: [show('race-conditions'), show('monitors'), show('classic-problems'), show('deadlock-prevention', 2)],
   C118: [show('locks', 4), show('race-conditions', 3)],
   C119: [show('contiguous-allocation', 6)],
   C123: [show('classic-problems', 2), show('monitors', 4)],
   H102: [show('inside-the-computer', 6), show('multicore-realtime-scheduling', 3)],
-  H103: [show('interrupts', 6), show('inside-the-computer')],
-  H104: [show('what-is-a-process', 5), show('system-calls', 3)],
+  H103: [show('inside-the-computer'), show('interrupts', 6)],
+  H104: [show('what-is-a-process', 5)],
   H109: [show('inside-the-computer', 5), show('page-replacement', 5)],
   H110: [show('tlb', 2), show('page-table-structures', 3), show('address-spaces'), show('demand-paging')],
   H111: [show('multicore-thread-pools', 3)],

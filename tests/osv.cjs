@@ -55,7 +55,11 @@ let browser;
    if(key.startsWith('L'))linux.add(id);
   }
  }
- assert.deepEqual(linux,new Set(lessons.keys()));
+ // An animation sits only on pages that teach its subject. Three have no Linux lecture
+ // of their own, and the shelf still lists all 55.
+ assert.deepEqual([...lessons.keys()].filter(id=>!linux.has(id)).sort(),['inside-the-computer','raid','what-is-an-os']);
+ for(const key of ['L101','L134','C102','C103','C104','C105','C106','C111','C114'])assert.equal(topics[key],undefined,key);
+ assert.deepEqual(Object.keys(intuition).sort(),Object.keys(topics).sort());
 
  await page.reload();
  await go('library','#findLectures');
