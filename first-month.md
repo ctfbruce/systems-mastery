@@ -2,7 +2,7 @@
 
 **Start with the scoreboard.** Keep just one unfinished task on your desk. When you finish it, read the next row. The numbers are practice days, so a day spent repairing a gap moves everything else along by one. There's no catch-up weekend.
 
-Open the [skill map](skill-map.html) for each three-digit topic. The [CPU affinity probe](labs/linux.md#l01--how-many-cpus-do-you-get) is available for days 20 and 27. These 28 sessions sample the first topics. Leave unfinished skills available for later practice. Run `./mastery` for the first seven sessions with lessons, hints, working files and grading. The remaining sessions are study plans. Each row gives you a destination and a way to check it. Use the [daily routine](README.md#the-daily-routine) for review and breaks.
+Open the [skill map](skill-map.html) for each three-digit topic. The [CPU affinity probe](labs/linux.md#l01--how-many-cpus-do-you-get) is available for days 20 and 27. These 28 sessions sample the first topics. Leave unfinished skills available for later practice. Run `./mastery` for the first seven sessions with lessons, hints, working files and grading. The remaining sessions are study plans. Each row gives you a destination and a way to check it. Use the [daily routine](docs/guide.md#the-original-first-week) for review and breaks.
 
 ## Day one up close
 
