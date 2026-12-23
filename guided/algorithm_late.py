@@ -442,7 +442,7 @@ def _stream():
                     'Return the number of published rows on clean completion or −1 on error. Keep '
                     'earlier publications on error. The number of events is unknown to your function. '
                     'Width is 1…16. Use storage independent of the stream length.\n\n'
-                    'Run takes n (0…128), width, fault, then n IDs. A fault of −1 indicates a clean '
+                    'Input is n (0…128), width, fault, then n IDs. A fault of −1 indicates a clean '
                     'stream. Otherwise the reader fails after exactly fault events (0…n). The '
                     'driver prints each publication and then your return value. Checks verify '
                     'the values and callback order. Explain the storage bound separately.'),

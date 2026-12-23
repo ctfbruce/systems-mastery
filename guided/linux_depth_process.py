@@ -141,7 +141,7 @@ files=(*)
     yield _variation('L108.1', 'Classify a live pipe with one read', 22,
         """A nonblocking Linux pipe has a single read end fd. Implement `receive` with one read of up to limit bytes. Return the positive byte count, 0 for EOF, −1 for EAGAIN or EWOULDBLOCK, and −2 for other errors. Write only received bytes to out. Leave fd open.
 
-Run takes writers (0 or 1), limit (1–8), size (0–8) and size decimal bytes. The driver fills a real pipe and closes its only write end when writers is zero. It prints your result and the eight output bytes, initially 99. The checker verifies that any bytes beyond the limit remain in the pipe and the reader stays nonblocking. No signals are injected.""",
+Input is writers (0 or 1), limit (1–8), size (0–8) and size decimal bytes. The driver fills a real pipe and closes its only write end when writers is zero. It prints your result and the eight output bytes, initially 99. The checker verifies that any bytes beyond the limit remain in the pipe and the reader stays nonblocking. No signals are injected.""",
         'int receive(int fd, unsigned char out[8], int limit)',
         '(void)fd; (void)out; (void)limit;\nreturn -2;',
         """ssize_t n = read(fd, out, (size_t)limit);

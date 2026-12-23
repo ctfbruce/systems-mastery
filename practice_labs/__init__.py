@@ -104,7 +104,7 @@ int main(void) {{
 }}
 '''
     records = f"n values for `{columns}`" if len(fields) == 1 else f"n rows of `{columns}`"
-    run = (f"Run takes `{' '.join(head)}` followed by {records}. "
+    run = (f"Input is `{' '.join(head)}` followed by {records}. "
            f"Use {minimum} ≤ n ≤ {limit}. Array indices start at zero. ")
     run += ('Fill `out[0..n)` with one result per row.' if vector else
             'Return one integer. The driver prints it.')

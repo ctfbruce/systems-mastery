@@ -90,7 +90,7 @@ def tasks():
 
 Implement `field`. If field k exists, write its start and exclusive end to bounds[0] and bounds[1] and return 1. Omit the delimiters. Otherwise return 0 and leave both bounds alone. Read only the n input bytes.
 
-Run takes n (0–48), k (0–49), then n decimal bytes. The driver prints the return value and the two bounds, initially 91 and 92.""",
+Input is n (0–48), k (0–49), then n decimal bytes. The driver prints the return value and the two bounds, initially 91 and 92.""",
         'int field(const unsigned char data[], int n, int k, int bounds[2])',
         '(void)data; (void)n; (void)k; (void)bounds;\nreturn 0;',
         """int start = 0;
@@ -133,7 +133,7 @@ int main(void) {
 
 Both pointers are valid. If they refer to the same counter, check that the amount is available, then succeed with no change. Equal values in two distinct counters still require a transfer. This is a single-threaded operation.
 
-Run takes the two initial counters, amount (0–1001) and an alias flag. With flag 1 both pointers name the first counter. The driver prints success and the final values of both counters.""",
+Input is the two initial counters, amount (0–1001) and an alias flag. With flag 1 both pointers name the first counter. The driver prints success and the final values of both counters.""",
         'int move_units(int *src, int *dst, int amount)',
         '(void)src; (void)dst; (void)amount;\nreturn 0;',
         """if (amount > *src) return 0;
@@ -166,7 +166,7 @@ int main(void) {
 
 Implement `patch`. Replace just the credit limit and return 1. If there are fewer than two bytes or the new limit exceeds 511, return 0 with the entire message unchanged. Access the message as bytes. Preserve any payload beyond the word.
 
-Run takes n (0–4), limit (0–65535) and four decimal bytes. Only the first n belong to the message. Output is success and all four bytes, including the guard bytes outside the message.""",
+Input is n (0–4), limit (0–65535) and four decimal bytes. Only the first n belong to the message. Output is success and all four bytes, including the guard bytes outside the message.""",
         'int patch(unsigned char bytes[], int n, unsigned limit)',
         '(void)bytes; (void)n; (void)limit;\nreturn 0;',
         """if (n < 2 || limit > 511) return 0;
@@ -198,7 +198,7 @@ int main(void) {
 
 For n > 0 call the supplied `acquire(n)` once. It returns fresh storage or NULL. On failure return 0 and keep the old pointer and contents intact. On success copy all n bytes, release the old block exactly once with `discard` and return 1. For n == 0 release the old block and set *owner to NULL without allocating. Return 1. A null old block is valid and discard(NULL) is harmless. Use only these two storage functions.
 
-Run takes initial length (0–8), start, n and a failure flag. The old bytes start at 10 and increase by one. A nonnegative start selects a valid slice. Start −1 selects n external bytes starting at 70 (n ≤ 8). Output is success followed by the live bytes. The driver also checks ownership and makes released bytes unusable.""",
+Input is initial length (0–8), start, n and a failure flag. The old bytes start at 10 and increase by one. A nonnegative start selects a valid slice. Start −1 selects n external bytes starting at 70 (n ≤ 8). Output is success followed by the live bytes. The driver also checks ownership and makes released bytes unusable.""",
         'int replace(unsigned char **owner, const unsigned char *src, size_t n)',
         '(void)owner; (void)src; (void)n;\nreturn 0;',
         """unsigned char *next = NULL;
@@ -266,7 +266,7 @@ int main(void) {
 
 Implement `claim`. Return the existing index if k is present. Otherwise insert it in the first deleted or never-used slot in probe order and return that index. Return −1 if no slot is available. Leave every other slot unchanged. Inspect at most seven slots.
 
-Run takes k, then seven slots in index order. Keys are 0–999. The driver prints the result and all final slots.""",
+Input is k, then seven slots in index order. Keys are 0–999. The driver prints the result and all final slots.""",
         'int claim(int slots[7], int k)',
         '(void)slots; (void)k;\nreturn -1;',
         """int hole = -1;
@@ -306,7 +306,7 @@ int main(void) {
 
 A positive signed return confirms that many bytes. Update *sent immediately. A negative return sets errno. Retry EINTR, return 0 on EAGAIN, and return −1 for other errors or a zero return. Return 1 once all bytes are confirmed. Keep every confirmed byte on all exits.
 
-Run takes header length, body length (each 0–64), initial sent (0 through total), then up to 32 results. Positive limits are capped at the requested length. −1 means EINTR, −2 means EAGAIN, −3 means EIO, and 0 means no progress. An exhausted script returns EIO. Output is the status, final sent count and number of calls. The driver checks every part, offset and length.""",
+Input is header length, body length (each 0–64), initial sent (0 through total), then up to 32 results. Positive limits are capped at the requested length. −1 means EINTR, −2 means EAGAIN, −3 means EIO, and 0 means no progress. An exhausted script returns EIO. Output is the status, final sent count and number of calls. The driver checks every part, offset and length.""",
         'int pump(size_t header, size_t body, size_t *sent)',
         '(void)header; (void)body; (void)sent;\nreturn 0;',
         """while (*sent < header + body) {
@@ -376,7 +376,7 @@ int main(void) {
 
 The supplied `wait_change(m)` models releasing the lock, waiting and reacquiring it. Every return may leave the count unchanged. This deterministic model checks predicate handling and notifications. It cannot detect data races.
 
-Run takes need (1–8), initial count (0–8), closed (0 or 1) and up to 32 wakeups. A positive number adds items, 0 changes nothing, and −1 closes the mailbox. Scripts keep count at most 8 and always suffice for a correct call. Output is items taken, remaining count, waits and notifications.""",
+Input is need (1–8), initial count (0–8), closed (0 or 1) and up to 32 wakeups. A positive number adds items, 0 changes nothing, and −1 closes the mailbox. Scripts keep count at most 8 and always suffice for a correct call. Output is items taken, remaining count, waits and notifications.""",
         'int take_batch(struct mailbox *m, int need)',
         '(void)m; (void)need;\nreturn 0;',
         """while (m->count < need && !m->closed) wait_change(m);
@@ -427,7 +427,7 @@ int main(void) {
 
 Return 1 for a successful operation. Refuse submission when full or sealed, and completion when empty. A refusal returns 0 and changes nothing. Sealing repeatedly succeeds. Completion remains possible after sealing. A query leaves state alone and returns 1 only when the service is sealed and drained, otherwise 0.
 
-Run takes 1–64 events. The driver prints every return value on one line, followed by final outstanding count and sealed flag on another. This tests the reference policy in event order. A threaded service would need separate concurrency tests.""",
+Input is 1–64 events. The driver prints every return value on one line, followed by final outstanding count and sealed flag on another. This tests the reference policy in event order. A threaded service would need separate concurrency tests.""",
         'int apply_event(struct service *s, int event)',
         '(void)s; (void)event;\nreturn 0;',
         """if (event == 0) {
@@ -470,7 +470,7 @@ int main(void) {
 
 Each object has its own owner and group. Select one permission class per object. Use `user` for the owner, `group` for another group member and `other` for everyone else. A denial by the selected class is final.
 
-Run takes two rows in directory, file order. Each row is `owner member user group other`, two 0/1 flags and three masks from 0 to 7. Output is the return value. This is a model using supplied permissions.""",
+Input is two rows in directory, file order. Each row is `owner member user group other`, two 0/1 flags and three masks from 0 to 7. Output is the return value. This is a model using supplied permissions.""",
         'int denied_at(struct mode parent, struct mode file)',
         '(void)parent; (void)file;\nreturn 0;',
         """int dir = parent.owner ? parent.user : parent.member ? parent.group : parent.other;
@@ -504,7 +504,7 @@ int main(void) {
 
 Return 1 and copy only those bytes to out on success. If EOF arrives before the whole record, return 0 with all output bytes unchanged. Return −1 on an I/O error or negative offset. Retry EINTR. A zero-length request at a nonnegative offset succeeds even beyond EOF. Preserve out on every failure.
 
-Run takes file length (0–32), shared cursor (0–40), at (−1 to 40), want (0–6), then the file’s decimal bytes. The driver opens a real Linux file in private scratch storage and duplicates the descriptor. Output is the return value, observed position through the duplicate, and six output bytes initially set to 99.
+Input is file length (0–32), shared cursor (0–40), at (−1 to 40), want (0–6), then the file’s decimal bytes. The driver opens a real Linux file in private scratch storage and duplicates the descriptor. Output is the return value, observed position through the duplicate, and six output bytes initially set to 99.
 
 Optionally append a test mode after the bytes. Mode 0 (the default) uses ordinary reads. Mode 1 interrupts the first nonempty `pread` with EINTR, then returns at most two bytes per call. Mode 2 allows two bytes in total and fails the next nonempty `pread` with EIO. Try `4 1 0 4 10 20 30 40 2`. Which bytes should the caller see?""",
         'int inspect_record(int fd, off_t at, size_t want, unsigned char out[6])',
@@ -566,7 +566,7 @@ int main(void) {
 
 Return the sum of time spent ready across all workers through the end of the trace. Charge each ready interval from its start up to but excluding dispatch, or to end if still waiting. Overlapping waits of different workers both count. If any transition starts in the wrong state, return −1.
 
-Run takes n (0–96), end (0–10⁹), then n rows of `tick worker event`. Ticks are nondecreasing in [0, end]. Worker IDs are 0–15. Output is the signed 64-bit result. The driver replays supplied events without running a scheduler.""",
+Input is n (0–96), end (0–10⁹), then n rows of `tick worker event`. Ticks are nondecreasing in [0, end]. Worker IDs are 0–15. Output is the signed 64-bit result. The driver replays supplied events without running a scheduler.""",
         'long long queued(int n, int end, const int tick[], const int worker[], const int event[])',
         '(void)n; (void)end; (void)tick; (void)worker; (void)event;\nreturn 0;',
         """enum { SLEEPING, READY, RUNNING };

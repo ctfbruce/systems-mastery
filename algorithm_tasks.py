@@ -240,7 +240,7 @@ def tasks():
               skills=['A105.2', 'A105.3'], minutes=30, difficulty='Intermediate',
               prompt="""Merge two adjacent batches of readings in place in a. Each batch is already sorted by tick. The split is the first index of the second batch. Keep all records and their IDs unchanged, with earlier arrivals first on ties. Return the number of pairs (i,j) with i < split ≤ j whose original tick at i exceeds that at j. Aim for linear time with one scratch array. Checks measure the output only.
 
-Run takes n, split and n signed int ticks. 0 ≤ split ≤ n ≤ 128. IDs are original zero-based positions. The driver prints the pair count, then tick@id for every record.""",
+Input is n, split and n signed int ticks. 0 ≤ split ≤ n ≤ 128. IDs are original zero-based positions. The driver prints the pair count, then tick@id for every record.""",
               starter="""int merge(struct reading a[], int n, int split) {
     (void)a; (void)n; (void)split;
     return 0;
@@ -272,7 +272,7 @@ Handle 0 ≤ n ≤ 100, repeatedly with fresh inputs. Run accepts n through 12 t
               skills=['A120.4', 'A120.6'], minutes=55, difficulty='Advanced',
               prompt="""A room is occupied from a job's start up to but excluding end + clean. Return the maximum score (sum of rewards), ways (number of distinct optimal subsets of original job IDs), and one such schedule in chronological order in ids[0..length). Original IDs are zero-based input positions. Jobs may arrive unsorted. Reject overlaps even during cleanup. An empty schedule is legal. Identical offers still have different IDs. Any optimal schedule is accepted.
 
-Run takes n, then start end clean reward for each job. 0 ≤ n ≤ 60, 0 ≤ start < end ≤ 1000, 0 ≤ clean ≤ 1000, −1000 ≤ reward ≤ 1000. The driver replays the schedule, then prints score and ways. Aim for O(n log n) and linear storage. Checks grade the result and witness, not the asymptotic bound.""",
+Input is n, then start end clean reward for each job. 0 ≤ n ≤ 60, 0 ≤ start < end ≤ 1000, 0 ≤ clean ≤ 1000, −1000 ≤ reward ≤ 1000. The driver replays the schedule, then prints score and ways. Aim for O(n log n) and linear storage. Checks grade the result and witness, not the asymptotic bound.""",
               starter="""struct plan schedule(const struct job jobs[], int n) {
     (void)jobs; (void)n;
     return (struct plan){0};

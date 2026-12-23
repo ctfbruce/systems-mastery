@@ -32,7 +32,7 @@ def tasks(catalogue):
 
 Implement `fair`. The n read-only bytes contain only H and T. Write the zero-based start and exclusive end to bounds. Use [0,0) if no nonempty section qualifies. Return 1 on success and 0 on allocation failure. Allocate variable-size workspace with `reserve` and release it with `release` on every exit. The supplied allocator may return NULL. Use at most 16 MiB working memory and worst-case O(n) time for 0 ≤ n ≤ 1,000,000.
 
-Run takes n and the H/T string, omitted for n = 0. Output is the two boundaries or NO MEMORY.""",
+Input is n and the H/T string, omitted for n = 0. Output is the two boundaries or NO MEMORY.""",
         [('Several valid sections', '9 HHTHTTHTH', '0 8'),
          ('No tosses', '0', '0 0'), ('First equal-length choice', '3 HTH', '0 2'),
          ('Single side', '7 TTTTTTT', '0 0'),
@@ -49,7 +49,7 @@ Define `struct scan` and implement init, feed and finish. Init starts or resets 
 
 Support up to 2⁴⁰ bytes in O(marker length + bytes + reports) time. Keep all retained state in each scan object. Two scanners may receive alternating packets. No heap or external matching library. Include local scratch in a 10,240-byte budget, excluding borrowed memory, callback internals and compiler overhead. Grade checks the object size.
 
-Run takes marker length, packet count, rejected emission number (1-based, 0 for none), then decimal marker bytes. Each packet gives its length followed by decimal bytes. For custom inputs use 1–64 marker bytes, up to 32 packets and 512 data bytes total. Output is OK or FAILED followed by accepted offsets.""",
+Input is marker length, packet count, rejected emission number (1-based, 0 for none), then decimal marker bytes. Each packet gives its length followed by decimal bytes. For custom inputs use 1–64 marker bytes, up to 32 packets and 512 data bytes total. Output is OK or FAILED followed by accepted offsets.""",
         [('Across an empty packet', '3 3 0 0 1 0\n2 0 1\n0\n3 0 1 0', 'OK 0 2'),
          ('Rejected overlapping match', '3 1 2 65 65 65\n5 65 65 65 65 65', 'FAILED 0'),
          ('Single byte marker', '1 2 0 255\n1 255\n2 255 255', 'OK 0 1 2'),
@@ -68,7 +68,7 @@ Implement `trip`. Vertices are 0 through n−1. The outgoing edge IDs for v star
 
 Use the supplied priority queue. It starts empty after heap_init. Push returns false on allocation failure. Pop returns false when empty and otherwise removes a cheapest entry. The state number is yours. Always destroy an initialised heap. Use near-linear work in the expanded graph allowing logarithmic factors. Bound the state and transition counts in your explanation.
 
-Run takes n (1–5000), m (0–20000), s, t, k (0–6) and mode, then m rows of source, destination and toll (0–10⁶). Output is the verified route cost, UNREACHABLE or RESOURCE. Start with mode 0. Save a working baseline for the rule change at minute 35.""",
+Input is n (1–5000), m (0–20000), s, t, k (0–6) and mode, then m rows of source, destination and toll (0–10⁶). Output is the verified route cost, UNREACHABLE or RESOURCE. Start with mode 0. Save a working baseline for the rule change at minute 35.""",
         [('Two passes', _roads(0, 2), '0'), ('One pass', _roads(0, 1), '6'),
          ('Pay every toll', _roads(0, 0), '12'), ('Same endpoint', '1 0 0 0 6 0', '0'),
          ('Unreachable', '3 1 1 2 1 0\n2 1 4', 'UNREACHABLE'),
@@ -94,7 +94,7 @@ Implement `inspect` on a writable array of n requests. Return the number of date
 
 You may call the supplied worst-case O(n log(n+1)) comparison sort with O(n) scratch. Its comparator must return a negative, zero or positive result for before, equivalent or after. Supply that function yourself if you use the sort.
 
-Run takes n followed by n pairs of start and end. Output is the count after checking the returned dates, or INVALID. Explain why no smaller list can work.""",
+Input is n followed by n pairs of start and end. Output is the count after checking the returned dates, or INVALID. Explain why no smaller list can work.""",
         [('A shared endpoint', '3 1 3 3 5 4 4', '2'), ('One date', '2 1 3 3 5', '1'),
          ('The empty calendar', '0', '0'),
          ('Invalid final request', '3 1 3 4 6 8 7', 'INVALID'),
@@ -110,7 +110,7 @@ Run takes n followed by n pairs of start and end. Output is the count after chec
 
 Implement `restore`. Return the minimum cost or −1 if impossible. Empty film with zero reels costs zero. On success write q−1 increasing exclusive cut positions (omit n) and q final colour characters to out. Any optimal arrangement works. In mode 0 leave ways unused. Use O(qn²+n+1) time and under 2 MiB working storage.
 
-Run takes n (0–500), q (0–20), mode and the n characters, omitted when n is zero. Output in mode 0 is the verified minimum cost or IMPOSSIBLE. Start with mode 0. Save a working baseline at minute 35 and retain that mode when the request changes.""",
+Input is n (0–500), q (0–20), mode and the n characters, omitted when n is zero. Output in mode 0 is the verified minimum cost or IMPOSSIBLE. Start with mode 0. Save a working baseline at minute 35 and retain that mode when the request changes.""",
         [('Three reels', '7 3 0 RBRRBBR', '1'), ('Same colour allowed', '3 2 0 RRR', '0'),
          ('No frames', '0 0 0', '0'), ('No reels', '1 0 0 B', 'IMPOSSIBLE'),
          ('Too many reels', '2 3 0 RB', 'IMPOSSIBLE'),
@@ -134,7 +134,7 @@ Define `struct workspace` and implement `merge`. First request one reading per s
 
 Keep arrays in the supplied workspace. No heap allocation or container library. Account for at most 32 KiB including local scratch, excluding callback internals and compiler overhead. Grade checks workspace size. Aim for O(s + N log(s+1)) work for s sources and N readings.
 
-Run takes source count s and the rejected emission number (1-based, 0 for none). Each source gives count, a flag for ERROR instead of END after the last record, then unsigned timestamp and payload pairs. For custom input use at most 128 readings total. Output lists accepted readings as source, timestamp, payload, then the status name.""",
+Input is source count s and the rejected emission number (1-based, 0 for none). Each source gives count, a flag for ERROR instead of END after the last record, then unsigned timestamp and payload pairs. For custom input use at most 128 readings total. Output lists accepted readings as source, timestamp, payload, then the status name.""",
         [('Tied readings and an empty source', '3 0\n3 0 2 10 2 11 4 12\n2 0 2 13 3 14\n0 0',
           '0 2 10\n0 2 11\n1 2 13\n1 3 14\n0 4 12\nMERGED'),
          ('No sources', '0 0', 'MERGED'), ('All empty', '3 0 0 0 0 0 0 0', 'MERGED'),

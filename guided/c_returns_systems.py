@@ -69,7 +69,7 @@ def tasks():
 
 Compile each source separately as C17 to produce `sensor.o`, `limits.o` and `report.o`. Set BIAS to 12 when compiling the sensor. Link the three objects into `meter` and run it once on standard input. Print only the program’s output. Leave the objects and executable in place. Let the script finish normally so the checks after it can run.
 
-Run takes a single raw integer from −10000 to 10000. The program prints the adjusted value and an alarm flag. Values from −2 through 2 inclusive are safe. Grade also relinks the objects, replaces the sensor with a differently calibrated build and links a different client against your library objects. The checker adds a confirmation line after these checks.""",
+Input is a single raw integer from −10000 to 10000. The program prints the adjusted value and an alarm flag. Values from −2 through 2 inclusive are safe. Grade also relinks the objects, replaces the sensor with a differently calibrated build and links a different client against your library objects. The checker adds a confirmation line after these checks.""",
         prelude=_FILES, starter='', suffix=_RELINK, exactOutput=True,
         solution="""gcc -std=c17 -DBIAS=12 -c sensor.c -o sensor.o
 gcc -std=c17 -c limits.c -o limits.o
@@ -90,7 +90,7 @@ gcc sensor.o limits.o report.o -o meter
 
 Implement `consume`. The forward distance from *head to tail must be 0–8. If it is larger, return −1 and preserve *head and all output. Otherwise copy the smaller of budget and the unread count to the beginning of out in FIFO order. Advance only *head by the number copied and return that number. Leave unused output entries and the entire ring unchanged. The cursor and both arrays occupy separate storage.
 
-Run takes head and tail (0–255), budget (0–8), then eight integers (−1000 to 1000) in physical slot order. Output is the return value, new head and all eight output entries, initially 9999. This sequential snapshot tests ownership and indexing. It cannot verify concurrent publication or race freedom.""",
+Input is head and tail (0–255), budget (0–8), then eight integers (−1000 to 1000) in physical slot order. Output is the return value, new head and all eight output entries, initially 9999. This sequential snapshot tests ownership and indexing. It cannot verify concurrent publication or race freedom.""",
         'int consume(uint8_t *head, uint8_t tail, const int slots[8], int budget, int out[8])',
         '(void)head; (void)tail; (void)slots; (void)budget; (void)out;\nreturn 0;',
         """int available = (uint8_t)(tail - *head);

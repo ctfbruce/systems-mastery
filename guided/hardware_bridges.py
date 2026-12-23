@@ -247,7 +247,7 @@ The two counters run from 0 to 7 and wrap to 0. Produced points to the next prod
 - Action −1 claims the oldest published item. Require a published item and no active read. Set reading and return that item. Keep its slot occupied.
 - Action −2 completes an active read. Advance consumed once and clear reading. Require an active read.
 
-Return 1 for a successful action other than a claim. Reject unavailable actions with 0 and preserve all state. Run takes n (1…64), a starting counter (0…7) and n actions. Both counters start at this value. All other fields start at zero. After each call the driver prints the result, produced, consumed, pending, reading and the four physical slots in index order.""",
+Return 1 for a successful action other than a claim. Reject unavailable actions with 0 and preserve all state. Input is n (1…64), a starting counter (0…7) and n actions. Both counters start at this value. All other fields start at zero. After each call the driver prints the result, produced, consumed, pending, reading and the four physical slots in index order.""",
         """
 struct ring { int produced, consumed, pending, reading, slot[4]; };
 int act(struct ring *r, int action);
@@ -301,7 +301,7 @@ int main(void) {
 
 Unused capacity to work or write expires each tick. The job queue holds at most jobs_cap requests and the write queue holds at most slots replies. Bytes from distinct replies never interleave. For example, draining six of seven bytes leaves one byte queued and zero free slots in a one-slot writer.
 
-Run takes n (1…32), jobs_cap and slots (both 1…5) followed by n rows of arrivals, work and wire. Each row value is 0…30. After each tick the driver prints the external unread count, queued jobs, remaining reply bytes and cumulative completed replies (done). This model tests bounded admission and reply accounting. Use a real loopback service to measure latency.""",
+Input is n (1…32), jobs_cap and slots (both 1…5) followed by n rows of arrivals, work and wire. Each row value is 0…30. After each tick the driver prints the external unread count, queued jobs, remaining reply bytes and cumulative completed replies (done). This model tests bounded admission and reply accounting. Use a real loopback service to measure latency.""",
         """
 struct service { int unread, jobs, bytes, done; };
 void tick(struct service *s, int jobs_cap, int slots, int arrivals, int work, int wire);

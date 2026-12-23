@@ -156,7 +156,7 @@ def tasks():
     yield _variation('L134.4', 'Detect truncation on a real datagram socket', 30,
         """A Linux datagram has arrived on a local SOCK_DGRAM socket. Consume exactly one message, including a zero-byte message. Copy at most cap bytes to out. Return its full original length, even when truncated. Preserve the remaining output bytes. Return −1 on error.
 
-Run takes cap (0–6), length (0–12), then length decimal bytes. The driver queues this message and a one-byte marker. It prints the returned length and six output bytes initially set to 99, then checks that the marker is next. The supplied local socket pair preserves message boundaries like UDP, without network traffic. Use the Linux receive interface from `<sys/socket.h>`.""",
+Input is cap (0–6), length (0–12), then length decimal bytes. The driver queues this message and a one-byte marker. It prints the returned length and six output bytes initially set to 99, then checks that the marker is next. The supplied local socket pair preserves message boundaries like UDP, without network traffic. Use the Linux receive interface from `<sys/socket.h>`.""",
         'int measure(int fd, unsigned char out[6], int cap)',
         '(void)fd; (void)out; (void)cap;\nreturn -1;',
         """ssize_t n = recv(fd, out, (size_t)cap, MSG_TRUNC);

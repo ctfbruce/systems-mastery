@@ -31,7 +31,7 @@ def _compact():
                        'new length. The rest of the array may contain anything. Read only n '
                        'elements. Aim for one pass and constant extra storage. The checks inspect '
                        'the length and changed buffer. Explain the storage bound separately.\n\n'
-                       'Run takes n (0…128) then n readings in −100…100. The driver prints the '
+                       'Input is n (0…128) then n readings in −100…100. The driver prints the '
                        'new length and the retained readings.',
                 hints=['Which value tells you whether the next reading begins a new run?',
                        'Use a counter for the next free slot. Compare with the last retained '
@@ -285,7 +285,7 @@ def _dispatch():
                        'For each nonroot position i the parent is at (i−1)/2 rounded down. '
                        'Your function is called repeatedly with the reduced size. Aim for logarithmic '
                        'work per removal. The checker inspects heap order and every extracted value.\n\n'
-                       'Run takes n (1…128) followed by n valid heap entries in −1000…1000. '
+                       'Input is n (1…128) followed by n valid heap entries in −1000…1000. '
                        'The driver prints each removed minimum in order.',
                 hints=['Place the final element at the root. Only its path to a leaf may now violate order.',
                        'Choose the smaller child. Stop if there is no child or neither child is smaller.'],
@@ -358,7 +358,7 @@ def _fares():
                        'Zero fares, parallel trips and loops are allowed. A route may exceed a '
                        'signed 32-bit total. The checker compares every fare. Explain separately '
                        'why the cheapest unfinished stop can be finalised.\n\n'
-                       'Run takes n (0…128 trips), size (1…32 stops), then n rows of src dst price. '
+                       'Input is n (0…128 trips), size (1…32 stops), then n rows of src dst price. '
                        'Stops are 0…size−1 and prices are 0…10⁹. The driver prints one total per stop.',
                 hints=['A fare is a tentative quote until you settle its stop. Leave unreachable '
                        'stops out of the choice and stop when none remain.',
@@ -442,7 +442,7 @@ def _chunks():
                        'and exit `*matched` is the length of the longest proper prefix of the '
                        'pattern that is a suffix of this stream so far. Proper means shorter '
                        'than m. Keep this value through empty chunks.\n\n'
-                       'Run takes m (1…16), chunk count (1…16), the m pattern bytes, then one '
+                       'Input is m (1…16), chunk count (1…16), the m pattern bytes, then one '
                        'row per chunk with stream ID (0 or 1), n (0…16) and n bytes. All bytes '
                        'are 0…255. The driver prints the match count and saved length after each call.',
                 hints=['Use the incoming prefix length to continue an unfinished match. When '

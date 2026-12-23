@@ -8,7 +8,7 @@ def tasks():
 
 Return END for clean EOF before a length, SHORT for clean EOF inside a payload and BAD_LENGTH for a length above eight. Return FAULT for an input error, including after a partial payload. Preserve the entire output on every unsuccessful call. Keep the stream open for the next call.
 
-Run takes n (0–32), a fault position and n decimal bytes. Position −1 means no fault. Position k replaces the byte at zero-based index k with a read error, or replaces EOF if k equals n. The driver reads until a status other than SAMPLE. Each line shows the status name and, for a sample, the length and payload.""",
+Input is n (0–32), a fault position and n decimal bytes. Position −1 means no fault. Position k replaces the byte at zero-based index k with a read error, or replaces EOF if k equals n. The driver reads until a status other than SAMPLE. Each line shows the status name and, for a sample, the length and payload.""",
         'enum status read_sample(FILE *in, struct sample *out)',
         '(void)in; (void)out;\nreturn END;',
         """int length = fgetc(in);
@@ -86,7 +86,7 @@ struct sample { unsigned char len, data[8]; };
 
 On the first match, write the value to `*out` and return 1. With no match return 0 and preserve `*out`. Advance pos past every examined item, including a match. Keep cursor state in the caller's cursor. Retain no pointers after the call.
 
-Run takes n (0–16), two integer cutoffs, a string of 1–16 letters A or B and n values. Reader A accepts values at least its cutoff. B accepts values at most its cutoff. Each letter requests one match from that reader. The driver prints the reader, success bit, output (initially 99 per call) and new position. It checks callback arguments and visit order.""",
+Input is n (0–16), two integer cutoffs, a string of 1–16 letters A or B and n values. Reader A accepts values at least its cutoff. B accepts values at most its cutoff. Each letter requests one match from that reader. The driver prints the reader, success bit, output (initially 99 per call) and new position. It checks callback arguments and visit order.""",
         'int next_match(struct cursor *c, Filter keep, void *context, int *out)',
         '(void)c; (void)keep; (void)context; (void)out;\nreturn 0;',
         """while (c->pos < c->n) {
@@ -144,7 +144,7 @@ typedef int (*Filter)(const int *value, void *context);
 
 Return 1 on success, advance lo by four, set hi to the payload's start and publish that start in `*offset`. The two reservations may touch but cannot overlap. Return 0 and preserve all three outputs on invalid bounds (lo greater than hi), zero bytes, insufficient space or an alignment outside 1, 2, 4, 8, 16. This exercise manages offsets only.
 
-Run takes lo and hi (0–256) followed by one or more pairs of bytes and align. For these size_t requests, −1 denotes SIZE_MAX. The driver prints success, offset, lo and hi after each request. The offset starts at 91 and carries over between calls.""",
+Input is lo and hi (0–256) followed by one or more pairs of bytes and align. For these size_t requests, −1 denotes SIZE_MAX. The driver prints success, offset, lo and hi after each request. The offset starts at 91 and carries over between calls.""",
         'int reserve_entry(struct gap *g, size_t bytes, size_t align, size_t *offset)',
         '(void)g; (void)bytes; (void)align; (void)offset;\nreturn 0;',
         """if (g->lo > g->hi || !bytes || bytes > g->hi) return 0;
@@ -188,7 +188,7 @@ struct gap { size_t lo, hi; };
 
 If both pool pointers are identical, transfer the byte pointer directly without any allocator calls. Otherwise obtain n bytes once with the destination pool's get function. A null result means failure. Preserve the source and return 0. On success copy all bytes before giving the old block back once through the source pool's put function. Every call takes its own pool's context first. Use only the supplied allocators.
 
-On either successful path return 1 with dst owning the bytes and src empty. Preserve both pool pointers. Run takes length (0–8), same-pool flag, occupied-destination flag and allocation-failure flag (each 0 or 1). The driver prints success, get and put call counts, source and destination lengths and all destination bytes. The source begins at byte 10 and increases by one. An occupied destination starts with the single byte 77. The driver checks block identities and allocation lifetimes.""",
+On either successful path return 1 with dst owning the bytes and src empty. Preserve both pool pointers. Input is length (0–8), same-pool flag, occupied-destination flag and allocation-failure flag (each 0 or 1). The driver prints success, get and put call counts, source and destination lengths and all destination bytes. The source begins at byte 10 and increases by one. An occupied destination starts with the single byte 77. The driver checks block identities and allocation lifetimes.""",
         'int deliver(struct packet *dst, struct packet *src)',
         '(void)dst; (void)src;\nreturn 0;',
         """if (!src->n || dst->n) return 0;
@@ -267,7 +267,7 @@ struct packet { struct pool *pool; size_t n; unsigned char *bytes; };
 
 Return the zero-based index of the first proposed total that differs. Write the true total for that query to `*actual`. If all match, return the number of queries and preserve `*actual`. This checks workload equivalence, with no timing claim.
 
-Run takes n events and m queries (counts 0–32). Then come n rows of tick, channel, units and m rows of lo, hi, channel, proposed total. Event fields, bounds and channels are unsigned 32-bit values. Proposed totals fit unsigned 64 bits. The driver prints the returned index and actual, initially 91.""",
+Input is n events and m queries (counts 0–32). Then come n rows of tick, channel, units and m rows of lo, hi, channel, proposed total. Event fields, bounds and channels are unsigned 32-bit values. Proposed totals fit unsigned 64 bits. The driver prints the returned index and actual, initially 91.""",
         'size_t audit(const struct event rows[], size_t n, const struct query qs[], size_t m, uint64_t *actual)',
         '(void)rows; (void)n; (void)qs; (void)m; (void)actual;\nreturn 0;',
         """for (size_t j = 0; j < m; ++j) {
@@ -325,7 +325,7 @@ Each window holds up to eight outstanding bytes in an eight-slot ring. `first` i
 
 Implement `ack`. A receipt at or below first is stale or duplicate. Return 0 without change. A receipt beyond the exclusive end is impossible. Return −1 without change. Otherwise discard exactly the acknowledged prefix and return 1. Advance first and slot by the number discarded, wrapping slot modulo eight. Keep the resulting slot even when the ring empties.
 
-Run takes A's first, used and slot followed by pairs of session ID and receipt offset. ID 0 selects A, 1 selects B. B starts at first 10, used 4 and slot 7. For each receipt the driver prints the status and that session's new first, used and slot. Only the state transition is checked.""",
+Input is A's first, used and slot followed by pairs of session ID and receipt offset. ID 0 selects A, 1 selects B. B starts at first 10, used 4 and slot 7. For each receipt the driver prints the status and that session's new first, used and slot. Only the state transition is checked.""",
         'int ack(struct window *w, uint64_t receipt)',
         '(void)w; (void)receipt;\nreturn 0;',
         """if (receipt <= w->first) return 0;

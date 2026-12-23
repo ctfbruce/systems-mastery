@@ -74,9 +74,9 @@ def tasks():
         helpers='#include <sys/wait.h>')
 
     yield lab('L108.1', 'Drain a pipe after the producer exits', 20, 'writers queued', 'request closed',
-        'Model one nonblocking pipe with writers open write ends (0…32) and queued bytes (0…10000). '
-        'Before each read, closed writers disappear (0 through the remaining count). No new data arrives. '
-        'For a positive request of up to 10000 bytes, report bytes read, 0 at EOF or −1 for EAGAIN.',
+        'Model one nonblocking pipe with `writers` open write ends (0…32) and `queued` bytes (0…10000). '
+        'Before each read, `closed` writers disappear (0 through the remaining count). No new data arrives. '
+        'For a positive `request` of up to 10000 bytes, report bytes read, 0 at EOF or −1 for EAGAIN.',
         'Closing the last writer leaves buffered data available.',
         'Test for buffered bytes first. An empty pipe needs a second test for surviving writers.',
         'Only an empty pipe without a writer reports EOF. Each successful read consumes exactly its returned bytes.',
@@ -415,9 +415,9 @@ def tasks():
             lambda r: (r.sample(range(64), r.randint(1, 63)),)), limit=64)
 
     yield lab('L123.4', 'Account for slab backing bytes', 20, '', 'objects slot pages',
-        'Each independent cache needs objects live slots. A slab spans pages contiguous 4096-byte pages, '
-        'and a slot costs slot bytes including padding. Slots cannot cross slabs. Report the minimum '
-        'backing bytes for each empty cache. objects is 0…10⁶, pages is 1…16, slot is 1…4096 × pages.',
+        'Each independent cache needs `objects` live slots. A slab spans `pages` contiguous 4096-byte pages, '
+        'and a slot costs `slot` bytes including padding. Slots cannot cross slabs. Report the minimum '
+        'backing bytes for each empty cache. `objects` is 0…10⁶, `pages` is 1…16, `slot` is 1…4096 × `pages`.',
         'Round the slots per slab down first.',
         'Round the slab count up, then multiply using wide arithmetic.',
         'Tail waste repeats in every slab. Rounding total requested bytes once can undercount backing pages.',
@@ -650,8 +650,8 @@ def tasks():
 
     yield lab('L133.2', 'Choose the outgoing route', 25, 'target', 'network bits metric',
         'This route table uses 16-bit addresses written in decimal (0…65535). Compare the high '
-        'bits (0…16) of network to target. Among matching rows prefer the longest prefix, then '
-        'the lowest metric (0…1000), then the earliest row. Return its zero-based index or −1.',
+        '`bits` (0…16) of `network` to `target`. Among matching rows prefer the longest prefix, then '
+        'the lowest `metric` (0…1000), then the earliest row. Return its zero-based index or −1.',
         'A prefix of zero matches every address.',
         'Discard the low 16−bits digits in binary before comparing. Apply metric only on equal lengths.',
         'Longest prefix wins. Keeping the current best on an exact tie preserves input order.',
@@ -689,9 +689,9 @@ def tasks():
             ('Two tails', [(10, 1), (9, 5)], 13), ('Idle', [], 0)])
 
     yield lab('L135.4', 'Translate a namespace user ID', 20, 'uid', 'inside outside length',
-        'Rows are disjoint UID mapping extents. The length consecutive IDs beginning at inside '
-        'map in order to length consecutive IDs beginning at outside. Each range is nonempty '
-        'and stays in 0…2,000,000,000, as does uid. Return the mapped outer ID for uid or −1 if absent.',
+        'Rows are disjoint UID mapping extents. The `length` consecutive IDs beginning at `inside` '
+        'map in order to `length` consecutive IDs beginning at `outside`. Each range is nonempty '
+        'and stays in 0…2,000,000,000, as does `uid`. Return the mapped outer ID for `uid` or −1 if absent.',
         'Inside ID zero can correspond to a nonzero outer ID.',
         'Subtract the start first, then check whether the offset is in [0, length).',
         'The translation preserves offsets within each extent. Holes have no mapping.',

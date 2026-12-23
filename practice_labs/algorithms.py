@@ -262,7 +262,7 @@ def tasks():
         return max(mask.bit_count() for mask in free)
 
     yield lab('A115.5', 'Seat the largest possible crew', 40, 'size', 'worker post',
-        'There are size workers and size posts (1…12 of each, numbered from zero). Each row '
+        'There are `size` workers and `size` posts (1…12 of each, numbered from zero). Each row '
         'is an allowed pair. Maximise the number of pairs with no worker or post used twice. '
         'Repeated rows are allowed. Return that maximum.',
         'A first choice may block a worker with only one option.',
@@ -650,9 +650,9 @@ def tasks():
         return -1 if result == float('inf') else result
 
     yield lab('A129.1', 'Ship before the last departure', 35, 'vertices hops', 'src dst price',
-        'Travel from 0 to vertices−1 with at most hops edges. Each row is a directed offer '
-        'with price 0…1000. Return the cheapest total or −1 if impossible. Vertex IDs start at 0, '
-        'vertices is 1…32 and hops is 0…32. Parallel edges and cycles are possible.',
+        'Travel from vertex 0 to vertex `vertices`−1 using at most `hops` edges. Each row is a directed offer '
+        'with `price` 0…1000. Return the cheapest total or −1 if impossible. Vertex IDs start at 0, '
+        '`vertices` is 1…32 and `hops` is 0…32. Parallel edges and cycles are possible.',
         'Can a slightly dearer arrival leave enough hops to finish?',
         'For each hop budget relax from a frozen copy of the previous layer. Keep shorter legal routes.',
         'In-place relaxation could chain several flights in a single round. Separate layers enforce the budget.',
@@ -699,9 +699,9 @@ def tasks():
         replay_cases.append((label, rows, burst(rows, budget, required), budget, required))
 
     replay = lab('A130.5', 'The smallest replay buffer', 45, 'budget required', 'source bytes',
-        'A recorder must preserve one nonempty contiguous burst containing at least required '
-        'distinct sources and at most budget bytes in total. Return the smallest possible number '
-        'of records, or −1. Source IDs are 0…63, sizes 1…1000, budget 0…128000 and required 1…64. '
+        'A recorder must preserve one nonempty contiguous burst containing at least `required` '
+        'distinct sources and at most `budget` bytes in total. Return the smallest possible number '
+        'of records, or −1. Source IDs are 0…63, sizes 1…1000, `budget` 0…128000 and `required` 1…64. '
         'Use a single forward scan. Maintain the distinct count as records enter and leave.',
         'When a burst is too expensive, can keeping its oldest record ever help a later ending?',
         'Shrink while over budget or while the source requirement holds. Record valid lengths before removing.',

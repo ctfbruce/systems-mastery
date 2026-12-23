@@ -13,7 +13,7 @@ The input tape is valid with len ≤ cap, and an empty tape may have a null poin
 
 If more room is needed, grow once to exactly the new length using resize_samples(old, bytes). This supplied function works like realloc and may move the storage. Use no other allocation. Keep capacity unchanged when there is room. Use constant additional space.
 
-Run takes length, capacity (0–64), first, count and a 0 or 1 flag forcing allocation failure. The original samples start at 10 and increase by one. Output is success, length, capacity and live values.""",
+Input is length, capacity (0–64), first, count and a 0 or 1 flag forcing allocation failure. The original samples start at 10 and increase by one. Output is success, length, capacity and live values.""",
          [('The buffer moves','4 4 1 3 0','1 7 7 10 11 12 13 13 12 11'),
           ('Existing space','4 8 0 2 1','1 6 8 10 11 12 13 11 10'),
           ('One too many','4 8 2 3 0','0 4 8 10 11 12 13'),
@@ -28,7 +28,7 @@ Run takes length, capacity (0–64), first, count and a 0 or 1 flag forcing allo
         ('span','line-cross','A batch at the edge',15,
          """Repair touched so it counts the distinct lines containing a byte range. The first argument is an unsigned 64-bit address, bytes is 0…4096, and line is 32, 64 or 128 bytes. The last byte of a nonempty request fits in uint64_t, even when it is UINT64_MAX. An empty range touches no lines. Use constant time and no allocation.
 
-Run takes start, bytes, line in decimal and prints the number of distinct lines.""",
+Input is start, bytes, line in decimal. The driver prints the number of distinct lines.""",
          [('A short range','1 8 64','1'),('Two lines','63 2 64','2'),
           ('No data','0 0 32','0'),('Many lines','31 130 32','6'),
           ('Across a 32-bit carry','4294967295 2 64','2'),

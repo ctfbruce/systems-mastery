@@ -53,7 +53,7 @@ def tasks():
     yield 'after', 'open', _variation('L105.5', 'Report a real file error without leaking a descriptor', 26,
         """Write a one-byte Linux file probe. Open path read-only. Return the first byte as an unsigned value, 256 for EOF, or negative errno if open or read fails. Close a successfully opened descriptor exactly once, including on EOF and errors. Keep the original failure even if cleanup changes errno. No interruptions or close failures are injected.
 
-Run takes a fixture number then a byte 0–255. Fixture 0 is a new file with that byte, 1 a missing file, 2 an empty file, 3 a path under a regular file and 4 a directory. The checker starts errno at a stale nonzero value and checks for open descriptors. It prints your return value.""",
+Input is a fixture number then a byte 0–255. Fixture 0 is a new file with that byte, 1 a missing file, 2 an empty file, 3 a path under a regular file and 4 a directory. The checker starts errno at a stale nonzero value and checks for open descriptors. It prints your return value.""",
         'int first_byte(const char *path)', '(void)path;\nreturn 0;',
         """int fd = open(path, O_RDONLY);
 if (fd < 0) return -errno;

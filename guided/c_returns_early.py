@@ -10,7 +10,7 @@ def tasks():
 
 Implement `grant`. Return the number of useful ticks to assign. A request for zero always returns 0. For a positive request return −1 if the budget cannot cover setup and at least one useful tick. Otherwise grant as many requested ticks as the budget allows.
 
-Run takes remaining, wanted and setup, each from 0 to 100. The driver prints the result.""",
+Input is remaining, wanted and setup, each from 0 to 100. The driver prints the result.""",
         'int grant(int remaining, int wanted, int setup)',
         '(void)remaining; (void)wanted; (void)setup;\nreturn 0;',
         """if (wanted == 0) return 0;
@@ -38,7 +38,7 @@ int main(void) {
 
 Implement `match_name`. Return −1 if the field has no terminator in its cap bytes, even if the first byte differs from the key. Otherwise return 1 when the name has exactly the same length and bytes as the key, or 0 on mismatch. All n key bytes count, including zeros. Read only the supplied ranges.
 
-Run takes n, cap (each 0–16), then n key bytes and cap field bytes as decimal values from 0 to 255. The driver prints the result.""",
+Input is n, cap (each 0–16), then n key bytes and cap field bytes as decimal values from 0 to 255. The driver prints the result.""",
         'int match_name(const unsigned char key[], int n, const unsigned char field[], int cap)',
         '(void)key; (void)n; (void)field; (void)cap;\nreturn 0;',
         """int len = 0;
@@ -78,7 +78,7 @@ int main(void) {
 
 Implement `wire_size`. Write the total bytes sent, including all headers, to `*out` and return 1. If limit is zero or the total cannot fit in a `size_t`, return 0 and leave `*out` unchanged. Limit zero is invalid even for an empty stream. The pointer is valid. Handle inputs through SIZE_MAX without wrapping and use constant time.
 
-Run takes bytes and limit as unsigned decimal integers. The driver prints the return value and `*out`, initially 91.""",
+Input is bytes and limit as unsigned decimal integers. The driver prints the return value and `*out`, initially 91.""",
         'int wire_size(size_t bytes, size_t limit, size_t *out)',
         '(void)bytes; (void)limit; (void)out;\nreturn 0;',
         """if (limit == 0) return 0;
@@ -111,7 +111,7 @@ int main(void) {
 
 Implement `drop` for one reader leaving. At zero references, do nothing and return 0. If other readers remain, reduce refs by one, preserve their storage, bytes and metadata, and return 0. When the last reader leaves, release any allocated storage once, set data to NULL, clear all counts and return 1. That last reader can leave even when no bytes were allocated. Use only the supplied `release_bytes` to release storage. It accepts NULL.
 
-Run takes refs (0–5), length, capacity (0–8) and a call count (1–6). Length never exceeds capacity. At zero references the frame is already empty. After each call the driver checks the pointer and live bytes, then prints the result, refs, length, capacity and total blocks released.""",
+Input is refs (0–5), length, capacity (0–8) and a call count (1–6). Length never exceeds capacity. At zero references the frame is already empty. After each call the driver checks the pointer and live bytes, then prints the result, refs, length, capacity and total blocks released.""",
         'int drop(struct frame *f)',
         '(void)f;\nreturn 0;',
         """if (f->refs == 0) return 0;
@@ -163,7 +163,7 @@ int main(void) {
 
 Implement `promote`. Move the active entry with index `at` to the front, keeping all other entries in their original relative order. Indices start at zero. Leave bytes outside the active entries untouched. Return 1 on success, including when the selected entry is already first. For an index outside the active entries, return 0 and leave all eight bytes unchanged. Use operations defined by C17 for overlapping storage.
 
-Run takes n (0–4), at (−1 to 4) and all eight bytes as decimal values from 0 to 255. The driver checks calls to `memcpy` for overlapping ranges and prints the return value and all eight bytes.""",
+Input is n (0–4), at (−1 to 4) and all eight bytes as decimal values from 0 to 255. The driver checks calls to `memcpy` for overlapping ranges and prints the return value and all eight bytes.""",
         'int promote(unsigned char entries[], int n, int at)',
         '(void)entries; (void)n; (void)at;\nreturn 0;',
         """if (at < 0 || at >= n) return 0;
@@ -209,7 +209,7 @@ int main(void) {
 
 Implement `enter`. A caller outside 1–255 gets INVALID_ID even when the lock is held. A valid caller gets BUSY if another owner holds the lock, regardless of depth. The current owner gets LIMIT at depth 3. Every error must leave the lock unchanged. Otherwise set the owner to the caller, increase depth by one and return LOCKED.
 
-Run takes owner, depth and caller as integers. The initial lock is valid. The driver prints the status name, owner and depth after the call.""",
+Input is owner, depth and caller as integers. The initial lock is valid. The driver prints the status name, owner and depth after the call.""",
         'enum status enter(struct lock *s, int caller)',
         '(void)s; (void)caller;\nreturn BUSY;',
         """if (caller < 1 || caller > 255) return INVALID_ID;
@@ -252,7 +252,7 @@ int main(void) {
 
 Implement `verify`. After events[i], seen[i] should be the oldest ID still waiting or 0 for an empty queue. Return the zero-based index of the first incorrect report, or −1 if every report agrees.
 
-Run takes capacity (0–4), n (0–12) and n pairs of event and reported front. All IDs are from 1 to 99. The driver prints the result.""",
+Input is capacity (0–4), n (0–12) and n pairs of event and reported front. All IDs are from 1 to 99. The driver prints the result.""",
         'int verify(int capacity, int n, const int events[], const int seen[])',
         '(void)capacity; (void)n; (void)events; (void)seen;\nreturn -1;',
         """int queue[4], used = 0;
