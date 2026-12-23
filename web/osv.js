@@ -74,7 +74,8 @@ const osVisuals=(()=>{
    if(Number.isInteger(height)&&height>0&&height<=12000)frame.style.height=height+'px';
   }
  });
- async function attach(heading,key,fallback){
+ // A lesson page starts closed and loads the player on first use.
+ async function attach(heading,key,fallback,{closed=false,label='Intuition'}={}){
   if(!topics[key])key=fallback;
   if(!heading||!topics[key])return;
   if(!lessons.length)await load(key);
@@ -83,14 +84,14 @@ const osVisuals=(()=>{
   const panel=document.createElement('section');
   panel.className='osvIntuition';
   panel.dataset.topic=key;
-  panel.setAttribute('aria-label','Intuition');
+  panel.setAttribute('aria-label',label);
   const choice=matches.length===1?`<span class="osvName">${esc(matches[0].lesson.title)}</span>`:
    `<select id="osvTopics" aria-label="Animations for ${esc(key)}">
      ${matches.map(({lesson})=>`<option value="${esc(lesson.id)}">${esc(lesson.title)}</option>`).join('')}
     </select>`;
   panel.innerHTML=`<div class="osvIntro">
    <button class="osvToggle" aria-expanded="true" aria-controls="osvStage" type="button">
-    ${icon('key',17)} Intuition ${icon('right',15)}
+    ${icon('key',17)} ${esc(label)} ${icon('right',15)}
    </button>
    ${choice}
    <button id="osvLab" type="button" hidden>Try lab</button>
@@ -102,14 +103,15 @@ const osVisuals=(()=>{
    toggle.setAttribute('aria-expanded',String(open));
    stage.hidden=!open;
   }
-  toggle.onclick=()=>reveal(stage.hidden);
+  toggle.onclick=()=>stage.childElementCount?reveal(stage.hidden):choose();
   function choose(){
    const {lesson,step}=matches[select?.selectedIndex??0];
    reveal(true);
    play(stage,lab,lesson,step,key);
   }
   if(select)select.onchange=choose;
-  choose();
+  if(closed)reveal(false);
+  else choose();
  }
  function options(){
   const chapters=new Map();

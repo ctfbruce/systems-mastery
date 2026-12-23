@@ -169,7 +169,7 @@ function setupEditor(){
   }else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){
    ev.preventDefault();
    const op=ex?.cpu?(ev.shiftKey?'cpuAll':'cpuCase'):ex?.unit?(ev.shiftKey?'stepTrial':'stepCheck'):(ev.shiftKey||ex?.clocked&&!ex.contest?'run':'check');
-   $('button[data-action="'+op+'"]')?.click();
+   ($('button[data-action="'+op+'"]')||op==='run'&&$('button[data-action="trial"],button[data-action="stepTrial"]'))?.click();
   }else if(ev.key==='Enter'&&e.selectionStart===e.selectionEnd){
    const prefix=e.value.slice(0,e.selectionStart).split('\n').pop();
    const spaces=prefix.match(/^[ \t]*/)[0]+(prefix.trimEnd().endsWith('{')?'    ':'');
@@ -262,7 +262,7 @@ function programOutput(r){
    ${r.diagnostics?`<strong>Diagnostics</strong><pre>${esc(r.diagnostics)}</pre>`:''}`;
 }
 function trial(){
- show('Try your own input',`<p>Leave the box empty if your program reads nothing. After you run the example, Run reuses this input until you leave the exercise.</p>
+ show('Try your own input',`<p>Leave the box empty if your program reads nothing. ${$('button[data-action="run"]')?'After you run the example, Run reuses this input until you leave the exercise.':'Your input stays here until you leave the exercise.'}</p>
  ${ex.harness?`<details><summary>See how input reaches your function</summary><pre>${esc(ex.harness)}</pre></details>`:''}
  <label for="stdin">Standard input</label>
  <textarea id="stdin" class="notes" spellcheck="false" maxlength="8192" rows="4"></textarea>

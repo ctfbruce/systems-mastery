@@ -174,7 +174,7 @@ let browser,p;
     await wait('.studybar a[href="#lecture/'+id+'"]');
     if(activities.length>1)await wait('.labSequence [aria-current="step"][href="#lesson/'+activity.id+'"]');
     await hasLesson();
-    assert.equal(await p.innerText('#lessonTheory h1'),activity.title);
+    assert.equal(await p.innerText('#lessonHead h1'),activity.title);
     assert.ok((await p.innerText('#lessonTheory')).length>75,activity.id);
     await p.click('.lessonChapter>summary');await wait('.lessonChapter .chapter h1');
     await fit();checked++;

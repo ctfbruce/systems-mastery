@@ -195,9 +195,12 @@ function drillHelp(){
  ${ex.repair?'<details><summary>Smaller example</summary>'+ex.repair.map(md).join('')+'</details>':''}`;
 }
 function studioEditor(){
- let html=editor().replace('data-action="files"','data-action="draftInfo"').replace('Files ','Copy ');
+ let html=editor().replace('data-action="files"','data-action="draftInfo"');
+ // A lesson keeps one filled button. Try input covers a plain run.
+ if(ex.lesson)html=html.replace(/<button [^>]*data-action="run".*?<\/button>/,'').replace('class="btn darkbtn"','class="edbutton"');
+ else html=html.replace('Files ','Copy ');
  if(ex.kind==='sv')html=html.replace('C17 · GCC','SystemVerilog · Icarus').replace('data-action="trial"','data-action="stepTrial"').replace('Try input','Try signals');
- if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':'Bash · private files').replace('C source code','Shell script');
+ if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':ex.lesson?'Bash':'Bash · private files').replace('C source code','Shell script');
  if(ex.clocked&&!ex.contest)html=html.replace(/<button [^>]*data-action="check".*?<\/button>/,'').replace('Submit ','Save & compare ');
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
  return html;
@@ -216,12 +219,16 @@ async function lessonBook(key){
  return book;
 }
 function lessonOpening(book){
- const k=ex.lessonKey,main=k===book.topic,p=book.prediction;
+ const k=ex.lessonKey;
  const links=book.activities.length<2?'':`<nav class="labSequence" aria-label="Lessons in this topic">${book.activities.map((a,i)=>
    `<a href="#lesson/${a.id}" ${a.id===k?'aria-current="step"':''} title="${esc(a.title)}">${a.passed||ex.done&&a.id===k?icon('check',15):i+1} ${esc(a.title)}</a>`).join('')}</nav>`;
- return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[k])+' · '+book.topic)}
-  <h1>${esc(ex.title)}</h1>${links}
-  ${group('Theory')}
+ return `<div id="lessonHead">${group('Lesson '+num(data.plan.path.lessonNumbers[k])+' · '+book.topic)}
+  <h1>${esc(ex.title)}</h1>${links}</div>`;
+}
+// The task leads the page. Reading and the optional animation follow it.
+function lessonReading(book){
+ const main=ex.lessonKey===book.topic,p=book.prediction;
+ return `<section id="lessonTheory">${group('Theory')}
   ${md(main?book.lessonTheory:ex.theory)}
   ${main?`<details class="lessonPrediction"><summary>Predict the outcome</summary>
     <p>${inline(p.question)}</p><div>${p.choices.map(([answer],i)=>button('predictLab/'+i,inline(answer))).join('')}</div>
@@ -300,14 +307,15 @@ function renderDraft(){
  ${ex.done?`<div class="passnote">${ex.outcome.unverified?'Self-check saved':ex.guided?'Guided build passed':ex.outcome.assisted?'Passed with support':ex.outcome.transfer?'Independent transfer':'Passed without hints'}</div>`:''}
  ${ex.guided?'<p class="callout">Guided build · The lecture contains a worked implementation. This check records practice and opens the next topic. Independent credit requires a different problem.</p>':''}
  ${ex.contest?'<small>Private tests · The clock is advisory. Submit when you’re ready.</small>':ex.clocked?'<small>Self-assessed round · The clock is advisory. Save your own final version before comparing. There are no private tests for this round.</small>':''}
- <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group(ex.blankLab?'Exercise · From scratch':'Exercise'):''}${ex.clocked&&!ex.contest?lectureBody(ex.prompt):md(ex.prompt)}
+ <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group(ex.blankLab?'Your task · From scratch':'Your task'):''}${ex.clocked&&!ex.contest?lectureBody(ex.prompt):md(ex.prompt)}
  ${ex.contract?'<p>Implement this interface. The driver supplies <code>main</code>.</p><pre>'+esc(ex.contract)+'</pre>':''}${signatureButton()}${changePanel()}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
  ${Object.entries(ex.files||{}).filter(([k])=>k!=='main').map(([k,v])=>'<details><summary>'+esc(k)+'</summary><pre>'+esc(v)+'</pre></details>').join('')}
  <div id="supports">${drillHelp()}</div>${ex.theory&&!ex.lesson?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
  ${ex.fullTask?'<h3>Still to demonstrate</h3>'+lectureBody(ex.fullTask):''}
  ${ex.notebook&&ex.done?link('studio/'+ex.notebook,'Try the full syllabus task '+icon('arrow')):''}
  ${ex.prelude?'<details open><summary>Provided interface</summary><pre>'+esc(ex.prelude)+'</pre></details>':''}
- ${ex.harness?'<details><summary>Test driver</summary><pre>'+esc(ex.harness)+'</pre></details>':''}</article>
+ ${ex.harness?'<details><summary>Test driver</summary><pre>'+esc(ex.harness)+'</pre></details>':''}
+ ${ex.lesson?lessonReading(ex.lesson):''}</article>
  <section class="work panel ${coded?'code':''}" id="work">${content}</section></div></div>`;
 }
 pageHandlers.draft=async id=>{
@@ -323,7 +331,7 @@ mounts.draft=()=>{
  if(ex.unit)return steps.mount();
  if(ex.lesson){
   const book=ex.lesson,details=$('.lessonChapter'),box=details.querySelector('.chapter');
-  osVisuals.attach($('#lessonTheory h1'),book.topic);
+  osVisuals.attach(details,book.topic,undefined,{closed:true,label:'Background animation'});
   details.ontoggle=()=>{
    if(!details.open||box.childElementCount)return;
    box.innerHTML=lectureBody(book.body);

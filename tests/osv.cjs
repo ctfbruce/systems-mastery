@@ -123,9 +123,16 @@ let browser;
 
  const routes=process.env.SM_ALL_OSV==='1'?Object.keys(topics):['L117','L124','H110','K103','C117'];
  const openInline=async(route,key)=>{
-  await go(route,'.osvIntuition[data-topic="'+key+'"] #osvFrame');
+  // A paired lesson leads with its task. Its animation waits, closed, after the reading.
+  const lesson=route.startsWith('lesson/');
+  await go(route,'.osvIntuition[data-topic="'+key+'"]'+(lesson?'':' #osvFrame'));
   assert.equal(await page.locator('#dialog[open],.osvWatch').count(),0);
-  assert.equal(await page.locator('h1 + .osvIntuition').count(),1);
+  if(lesson){
+   assert.equal(await page.locator('#lessonExercise ~ #lessonTheory .lessonChapter + .osvIntuition .osvToggle[aria-expanded=false]').count(),1);
+   assert.equal(await page.locator('#osvFrame').count(),0);
+   assert.deepEqual(await page.locator('.runbar button').allInnerTexts(),['Try input','Run checks','Submit']);
+   await page.click('.osvToggle');
+  }else assert.equal(await page.locator('h1 + .osvIntuition').count(),1);
   await check(topics[key][0],key);
   assert.equal(await player.locator('.step-card__body').first().textContent(),intuition[key]);
  };
