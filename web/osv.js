@@ -71,7 +71,15 @@ const osVisuals=(()=>{
   }
   if(inline&&event.data?.type==='osv:height'){
    const height=event.data.height;
-   if(Number.isInteger(height)&&height>0&&height<=12000)frame.style.height=height+'px';
+   if(!Number.isInteger(height)||height<=0||height>12000)return;
+   // At the foot of a lesson a shorter step would shrink the page and slide the
+   // controls from under the pointer. Keep the room the tallest step needed.
+   if('foot' in inline.dataset){
+    const room=Math.max(+inline.dataset.room||0,height);
+    inline.dataset.room=room;
+    inline.style.marginBottom=22+room-height+'px';
+   }
+   frame.style.height=height+'px';
   }
  });
  // A lesson page starts closed and loads the player on first use.
@@ -85,6 +93,7 @@ const osVisuals=(()=>{
   panel.className='osvIntuition';
   panel.dataset.topic=key;
   panel.setAttribute('aria-label',label);
+  if(closed)panel.dataset.foot='';
   const choice=matches.length===1?`<span class="osvName">${esc(matches[0].lesson.title)}</span>`:
    `<select id="osvTopics" aria-label="Animations for ${esc(key)}">
      ${matches.map(({lesson})=>`<option value="${esc(lesson.id)}">${esc(lesson.title)}</option>`).join('')}
