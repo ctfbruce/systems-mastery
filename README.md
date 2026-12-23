@@ -22,6 +22,22 @@ The app runs offline with Linux, Python 3.10+, GCC and C headers, Bubblewrap wit
 
 **SystemVerilog simulation** also needs Icarus Verilog (`iverilog` and `vvp`). Install it through your distribution or run `./tools/install-iverilog` on Debian or Ubuntu for a per-user installation. [Setup, sample inputs and simulator limits](docs/systemverilog-tools.md) explain how to verify the installation. The lectures and the other disciplines work without Icarus. Live interviews and the disposable Linux guest are optional.
 
+### Run in a container
+
+With Podman or Docker you can skip the requirements above. Run these in the project folder.
+
+```sh
+./container setup
+./container start
+./container stop
+```
+
+`setup` builds an image with the compiler, both simulators and the CPU tools. It then grades one answer of each kind to confirm that the sandbox works. Allow a few minutes and about 1 GB of disk. `start` serves [Today](http://127.0.0.1:8731/) to your own computer only. Progress stays in `~/.local/share/systems-mastery`, the folder the native app also uses. After you pull new lessons, stop and start again. You only need `setup` again when the [Dockerfile](Dockerfile) changes.
+
+The launcher uses Podman when both are installed. Set `MASTERY_ENGINE=docker` to choose Docker and `MASTERY_PORT=8732` if the port is busy. For the CPU course, keep the CPU64 checkout in `../cpu64-course` or set `MASTERY_CPU_COURSE`. The optional OS animations appear when their snapshot is in this checkout.
+
+Every exercise still runs in its own Bubblewrap sandbox. To allow that inside a container, the launcher starts Podman with unmasked system paths. It starts Docker without the default seccomp, AppArmor and masked-path restrictions. Live interviews and the disposable Linux guest need the native app. The container was checked on Ubuntu 26.04 with rootless Podman 5.7 and Docker 29.1. macOS, Windows, SELinux hosts and rootless Docker are untested.
+
 ![Systems Mastery on the Today page](web/preview.png)
 
 ## Find your next lesson

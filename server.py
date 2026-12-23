@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import os
 import re
 import sys
 import coach, studio, evolution, reading, interviews
@@ -280,7 +281,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def make_server(port=8731,home=None):
     db=Course(home=home)
-    server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+    # A container listens on every interface and publishes the port on the host's loopback only.
+    server=ThreadingHTTPServer((os.environ.get('MASTERY_BIND','127.0.0.1'),port),Handler)
     server.course=db
     return server
 

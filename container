@@ -1,0 +1,169 @@
+#!/bin/sh
+# Run Systems Mastery in a container. You need Podman or Docker and nothing else.
+#
+#   ./container setup    Build the toolchain image and check that grading works
+#   ./container start    Start the website
+#   ./container stop     Stop it. Your progress stays on this computer
+#   ./container status   Show whether it is running
+#   ./container logs     Show the server's messages
+#
+# Optional settings: MASTERY_PORT (8731), MASTERY_HOME (your progress folder),
+# MASTERY_CPU_COURSE (../cpu64-course) and MASTERY_ENGINE (podman or docker).
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+image=localhost/systems-mastery:local
+name=${MASTERY_CONTAINER:-systems-mastery}
+port=${MASTERY_PORT:-8731}
+profile=${MASTERY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/systems-mastery}
+cpu=${MASTERY_CPU_COURSE:-$here/../cpu64-course}
+
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+pick() {
+    if [ -n "${MASTERY_ENGINE:-}" ]; then
+        engine=$MASTERY_ENGINE
+        command -v "$engine" >/dev/null 2>&1 || fail "MASTERY_ENGINE names $engine, which is not installed."
+    elif command -v podman >/dev/null 2>&1; then
+        engine=podman
+    elif command -v docker >/dev/null 2>&1; then
+        engine=docker
+    else
+        fail "Install Podman or Docker, then run ./container setup again."
+    fi
+    "$engine" info >/dev/null 2>&1 ||
+        fail "$engine is installed but cannot run containers for this account. Start it or check its permissions."
+}
+
+# Review dates follow the learner's calendar, so pass the local time zone along.
+zone() {
+    if [ -n "${TZ:-}" ]; then
+        echo "$TZ"
+    elif [ -L /etc/localtime ]; then
+        readlink /etc/localtime | sed 's#.*/zoneinfo/##'
+    elif [ -r /etc/timezone ]; then
+        cat /etc/timezone
+    fi
+}
+
+running() {
+    [ "$("$engine" container inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" = true ]
+}
+
+address() {
+    live=$("$engine" container inspect -f '{{range $p, $_ := .NetworkSettings.Ports}}{{$p}}{{end}}' "$name" 2>/dev/null || true)
+    live=${live%%/*}
+    echo "http://127.0.0.1:${live:-$port}/"
+}
+
+# launch check   grades one answer of each kind, then exits
+# launch serve   starts the website in the background
+launch() {
+    mode=$1
+    # The checkout is read-only inside the container. label=disable lets an
+    # SELinux host share these folders without relabelling them.
+    set -- run --pull=never --security-opt label=disable -v "$here:/app:ro"
+    # Every exercise runs in its own Bubblewrap sandbox. Engines hide parts of
+    # /proc and block nested namespaces by default. These options lift those limits.
+    case $engine in
+    *podman*)
+        set -- "$@" --userns=keep-id --security-opt unmask=ALL
+        ;;
+    *)
+        set -- "$@" --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined
+        # Rootless Docker already maps the container's root to this account.
+        case $("$engine" info --format '{{.SecurityOptions}}' 2>/dev/null) in
+        *rootless*) ;;
+        *) set -- "$@" --user "$(id -u):$(id -g)" ;;
+        esac
+        ;;
+    esac
+    local_zone=$(zone)
+    [ -z "$local_zone" ] || set -- "$@" -e "TZ=$local_zone"
+    if [ -f "$cpu/course/levels.toml" ]; then
+        set -- "$@" -v "$(cd "$cpu" && pwd):/cpu64-course:ro"
+    fi
+    if [ "$mode" = serve ]; then
+        mkdir -p "$profile"
+        set -- "$@" -d --name "$name" --stop-signal SIGINT -p "127.0.0.1:$port:$port" \
+            -v "$profile:/profile" "$image" ./mastery serve --port "$port"
+    else
+        set -- "$@" --rm -e MASTERY_HOME=/tmp/check "$image" python3 -B tools/check-sandbox
+    fi
+    "$engine" "$@"
+}
+
+setup() {
+    echo "Building the toolchain image with $engine. The first build downloads several hundred megabytes."
+    "$engine" build -t "$image" "$here"
+    echo
+    echo "Grading one answer of each kind inside the container."
+    if launch check; then
+        echo
+        echo "Ready. Start the website with ./container start"
+    else
+        echo >&2
+        echo "The code sandbox did not start inside the container, so exercises cannot be graded." >&2
+        echo "Some managed or rootless installations refuse the security options it needs." >&2
+        fail "If you have both engines, try the other one: MASTERY_ENGINE=docker ./container setup"
+    fi
+}
+
+start() {
+    "$engine" image inspect "$image" >/dev/null 2>&1 || fail "Run ./container setup first."
+    if running; then
+        echo "Already running at $(address)"
+        return
+    fi
+    "$engine" rm -f "$name" >/dev/null 2>&1 || true
+    if ! launch serve >/dev/null; then
+        "$engine" rm -f "$name" >/dev/null 2>&1 || true
+        fail "Could not start. If port $port is busy, try MASTERY_PORT=8732 ./container start"
+    fi
+    tries=0
+    until "$engine" exec "$name" python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:$port/')" >/dev/null 2>&1; do
+        tries=$((tries + 1))
+        if [ "$tries" -gt 30 ] || ! running; then
+            "$engine" logs "$name" >&2 || true
+            "$engine" rm -f "$name" >/dev/null 2>&1 || true
+            fail "The server did not start. Its messages are above."
+        fi
+        sleep 1
+    done
+    echo "Systems Mastery   http://127.0.0.1:$port/"
+    echo "Your progress     $profile"
+    echo "Stop with         ./container stop"
+}
+
+stop() {
+    if "$engine" container inspect "$name" >/dev/null 2>&1; then
+        "$engine" stop -t 10 "$name" >/dev/null 2>&1 || true
+        "$engine" rm -f "$name" >/dev/null 2>&1 || true
+        echo "Stopped. Your progress stays in $profile"
+    else
+        echo "Not running."
+    fi
+}
+
+case ${1:-} in
+setup | start | stop)
+    pick
+    "$1"
+    ;;
+status)
+    pick
+    if running; then echo "Running at $(address)"; else echo "Stopped."; fi
+    ;;
+logs)
+    pick
+    "$engine" logs "$name"
+    ;;
+*)
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    [ -z "${1:-}" ] || exit 2
+    ;;
+esac

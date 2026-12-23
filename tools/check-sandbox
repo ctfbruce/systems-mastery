@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Grade one reference answer of each kind to confirm that the sandbox and tools work."""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import cpu_materials, cpu_runner, hdl_runner, runner
+from training import CATALOGUE
+
+
+def main():
+    broken = False
+    for kind, label in (('code', 'C programs'), ('shell', 'Shell exercises'), ('sv', 'Circuits')):
+        if kind == 'sv' and not hdl_runner.available():
+            print(f'{label:16} skipped · Icarus Verilog is not installed')
+            continue
+        task = next(t for t in CATALOGUE.values() if t['kind'] == kind)
+        result = runner.assess(task, task['solution'])
+        if result['ok']:
+            print(f'{label:16} ok')
+        else:
+            broken = True
+            reason = result.get('error') or result.get('diagnostics') or 'The reference answer failed.'
+            print(f'{label:16} FAILED · {reason.strip().splitlines()[0]}')
+    course = cpu_materials.root()
+    if (course/'course/levels.toml').is_file():
+        missing = [name for name, found in cpu_runner.tools(course).items() if not found]
+        print(f"{'CPU course':16} {'missing ' + ', '.join(missing) if missing else 'ok · tools found'}")
+    else:
+        print(f"{'CPU course':16} not found at {course}")
+    return 1 if broken else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

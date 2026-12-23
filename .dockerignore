@@ -1,0 +1,2 @@
+# The image holds tools only. The checkout is mounted when the container starts.
+*
