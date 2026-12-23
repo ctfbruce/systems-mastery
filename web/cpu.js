@@ -117,24 +117,26 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  }
  // The hosted skill map uses the same signal as the outline and editor.
  window.cpuReadiness=readiness;
- function signal(state){
-  return `<span class="cpuSignal ${state}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${signals[state][1]}"/></svg>${esc(signals[state][0])}</span>`;
+ function signal(state,caption=signals[state][0]){
+  return `<span class="cpuSignal ${state}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${signals[state][1]}"/></svg>${esc(caption)}</span>`;
  }
  function prepLink(level){
   const r=readiness(level,course.passed);
   return `<button class="cpuPrepButton" data-action="cpuPrep" title="${esc(r.note)}" aria-label="${esc(r.label+'. '+r.note+' See preparation')}">${signal(r.state)}</button>`;
  }
- function showPrep(){
-  const level=view.level,r=readiness(level,course.passed);
-  const earlier=course.levels.filter(l=>r.missing.includes(l.id));
-  show('CPU level '+num(level.id)+' · Preparation',`
+ function showPrep(level,index,fromMap=false){
+  const r=readiness(level,index.passed);
+  const earlier=index.levels.filter(l=>r.missing.includes(l.id));
+  show('CPU level '+num(level.id)+' · '+(fromMap?level.title:'Preparation'),`
    <div class="cpuPrepInfo">${signal(r.state)}<p>${esc(r.note)}</p>
+   ${fromMap?link(route(level.first.target),'Open level '+num(level.id)+icon('right',15),'primary'):''}
    <h3>Suggested lessons</h3>
    ${r.topics.map(t=>link(t.route,icon(t.covered?'check':'cpuBook',17)+esc(t.key+(t.title?' · '+t.title:''))+icon('right',15),'item')).join('')}
    ${earlier.length?`<h3>Earlier CPU work · ${earlier.length} left</h3>
    ${earlier.map(l=>link(route(l.first.target),num(l.id)+' · '+esc(l.title)+icon('right',15),'item')).join('')}`:''}
    <p class="sub">You can open any level at any time.</p></div>`);
  }
+ window.cpuMap={signal,preview:(level,index)=>showPrep(level,index,true)};
  function levelRow(level,currentLevel){
   const r=readiness(level,course.passed);
   const passed=done(level.id),active=level===currentLevel&&!passed;
@@ -607,7 +609,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   if(tab)tab.parentElement.scrollLeft=Math.max(0,tab.offsetLeft-tab.parentElement.offsetLeft-80);
  };
  Object.assign(actionHandlers,{
-  cpuPrep:showPrep,
+  cpuPrep:()=>showPrep(view.level,course),
   cpuTrace:id=>{
    $('#cpuTraceFeedback').textContent=[
     'Correct. The registers differ, so the next PC is 0x1008 − 8 = 0x1000. If x3 were zero, the branch would fall through to 0x100C.',

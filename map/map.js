@@ -23,6 +23,8 @@ function cpuCards(){
  let html='<a class="card cap" target="_parent" href="/#cpu">'+icon('P')+'<span><strong>CPU course</strong><small>'+status+'</small></span><span class="chev">›</span></a>';
  if(!levels.length)return html;
  html+='<div class="stem"></div><div class="card stack"><a class="groupname" target="_parent" href="/#cpu"><h3>64-bit RISC-V</h3><small>↗</small></a>';
+ const signal=window.parent.cpuMap?.signal;
+ if(signal)html+='<div class="cpuKey">'+['ready','prep','later','passed'].map(s=>signal(s)).join('')+'</div>';
  for(const group of new Set(levels.map(l=>l.group))){
   const list=levels.filter(l=>l.group===group);
   const href=l=>' target="_parent" href="/#cpu/'+esc(l.first.target)+'"';
@@ -30,8 +32,10 @@ function cpuCards(){
   for(const l of list){
    const cue=window.parent.cpuReadiness?.(l,cpu.passed);
    const state=passed.has(l.id)?'done':cue?.state||'available';
-   const label=esc('Level '+l.id+' · '+l.title+(cue?' · '+cue.label+' · '+cue.note:''));
-   html+='<a class="dot '+state+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
+   const title='Level '+l.id+' · '+l.title;
+   const reason=cue?cue.label+' · '+cue.note:'';
+   const mark=cue&&signal?signal(cue.state,l.id):esc(l.id);
+   html+='<a class="dot '+state+'"'+href(l)+' data-cpu="'+esc(l.id)+'" data-tip="'+esc(title+'\n'+reason)+'" aria-label="'+esc(title+'. '+reason)+'">'+mark+'</a>';
   }
   html+='</div></div>';
  }
@@ -49,6 +53,14 @@ if(hosted){
  $('.brand').outerHTML='<a class="brand" href="/#library" target="_parent">Lecture shelf</a>';
  document.querySelector('#backup').hidden=true;
  saved=window.parent.mapEvidence || {};
+ // Touch has no hover. Show the same explanation and links as the editor.
+ app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-cpu]');
+  if(!el||!window.parent.cpuMap||!(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents))return;
+  e.preventDefault();
+  tip.hidden=true;
+  window.parent.cpuMap.preview(cpu.levels.find(l=>l.id===el.dataset.cpu),cpu);
+ });
 }
 const practice=hosted?window.parent.courseTasks||[]:[];
 // A lesson can revisit a practised skill. The course plan chooses the star,
@@ -325,14 +337,22 @@ modal.addEventListener('click',e=>{
  if(e.target===modal && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) dismiss();
 });
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')tip.hidden=true;
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!modal.open){ e.preventDefault();search(); }
 });
 function tooltip(e){
  if(!e.target.dataset?.tip ||modal.open) return;
  const r=e.target.getBoundingClientRect();
- tip.textContent=e.target.dataset.tip;
+ const text=e.target.dataset.tip;
+ if(e.target.dataset.cpu){
+  const [title,reason]=text.split('\n');
+  const name=document.createElement('strong');
+  name.textContent=title;
+  tip.replaceChildren(name,reason);
+ }else tip.textContent=text;
  tip.hidden=false;
- tip.style.top=(r.top<60?r.bottom+7:r.top-tip.offsetHeight-7)+'px';
+ const above=r.top-tip.offsetHeight-7;
+ tip.style.top=(above<document.querySelector('header').offsetHeight?r.bottom+7:above)+'px';
  tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6, r.left+r.width/2-tip.offsetWidth/2))+'px';
 }
 ['mouseover','focusin'].forEach(ev=>app.addEventListener(ev,tooltip));

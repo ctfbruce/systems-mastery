@@ -14,11 +14,27 @@
 .hosted .cpuNav{border-radius:8px;color:var(--dim);font-weight:600;font-size:13px;padding:8px 12px;white-space:nowrap}
 .cpuNav:hover{background:#f2f6fa}
 #cpuPath{--accent:#33627e;--tint:#e5f2f7}
-#cpuPath .dot{font-size:11px;color:var(--accent)}
+#cpuPath .cpuKey{display:grid;grid-template-columns:auto auto;gap:6px 8px;margin:0 0 13px;color:var(--dim);font-size:12px;font-weight:550}
+#cpuPath .cpuSignal{display:inline-flex;align-items:center;gap:4px;pointer-events:none}
+#cpuPath .cpuKey .ready,#cpuPath .cpuKey .passed{color:#08704d}
+#cpuPath .cpuKey .prep{color:#a74b00}
+#cpuPath .cpuKey .later,#cpuPath .dot.later svg{color:#bd3744}
+#cpuPath .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
+#cpuPath .dot{font-size:12px;font-variant-numeric:tabular-nums;color:var(--accent);width:100%;height:26px;border-radius:7px;border-width:1px;scroll-margin-block:70px}
+#cpuPath .dot svg{width:14px;height:14px}
+#cpuPath .dot:hover,#cpuPath .dot:focus-visible{border-color:currentColor;box-shadow:0 1px 4px #14294524}
 #cpuPath .dot.done{color:white}
 #cpuPath .dot.ready{background:#e2f7ee;color:#08704d;border-color:#28a375}
 #cpuPath .dot.prep{background:#fff3e4;color:#a74b00;border-color:#ed983e}
-#cpuPath .dot.later{background:#fff3f4;color:#b33440;border-color:#e79298}
+#cpuPath .dot.later{background:#fffbfb;color:#45575b;border-color:#ebd8da}
+#cpuPath .dot.later:is(:hover,:focus-visible){background:#fff3f4;color:#b33440;border-color:#e79298}
+@media(max-width:1080px),(pointer:coarse){
+ #cpuPath .stack{display:block;margin-top:8px}
+ #cpuPath .mini{grid-template-columns:repeat(auto-fill,minmax(47px,1fr));gap:6px}
+ #cpuPath .dot{height:41px;font-size:13px;scroll-margin-block:165px}
+ #cpuPath .dot svg{width:16px;height:16px}
+ #cpuPath .cpuKey{display:flex;flex-wrap:wrap;gap:8px 14px}
+}
 .hosted .courseList{display:grid;gap:4px;margin:15px 0;padding:14px;background:#f6f8f7;border-radius:9px}
 .hosted .courseList a{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding:6px 0;text-decoration:none;font-size:14px;color:#136452;font-weight:600}
 .hosted .courseList a:hover{text-decoration:underline}
@@ -164,7 +180,8 @@ small.notice{display:block;margin-top:8px}
 .result{display:block;border-bottom:1px solid var(--edge);width:100%;padding:11px 0;font-size:15px}
 .result:hover{background:var(--tint)}
 .result small{display:block;color:var(--accent);font-size:12px}
-#tip{position:fixed;z-index:7;pointer-events:none;background:#142945;color:white;padding:7px 12px;border-radius:7px;max-width:260px;font-size:12px;box-shadow:0 3px 14px #091c3430}
+#tip{position:fixed;z-index:7;pointer-events:none;background:#142945;color:white;padding:7px 12px;border-radius:7px;max-width:260px;font-size:12px;box-shadow:0 3px 14px #091c3430;white-space:pre-line}
+#tip strong{display:block;margin-bottom:4px;font-size:13px}
 .empty{padding:25px}
 @media(max-width:1380px){.bar,main,footer{padding-inline:2vw}main{--lane-gap:12px}.stack{padding:13px}.cap{gap:8px;padding:10px}.cap strong{font-size:15px}.mini{gap:5px}.badge{width:34px;height:34px}.bar{gap:8px}.tools button span,kbd{display:none}}
 @media(max-width:1080px){.bar{flex-wrap:wrap;padding-top:10px;row-gap:7px}.tools{margin-left:auto}nav{order:3;width:100%;overflow:auto;padding:0 0 8px}.paths{grid-template-columns:1fr;max-width:530px;margin:auto}.fan,.paths .stem,.paths .stack,.legend{display:none}.hub{margin:20px auto}.cap{padding:14px 18px;gap:14px;min-height:0}.cap strong{font-size:17px}.dot{width:24px;height:24px}.lanehead .badge{display:none}section{scroll-margin-top:130px}}
@@ -218,6 +235,8 @@ function cpuCards(){
  let html='<a class="card cap" target="_parent" href="/#cpu">'+icon('P')+'<span><strong>CPU course</strong><small>'+status+'</small></span><span class="chev">›</span></a>';
  if(!levels.length)return html;
  html+='<div class="stem"></div><div class="card stack"><a class="groupname" target="_parent" href="/#cpu"><h3>64-bit RISC-V</h3><small>↗</small></a>';
+ const signal=window.parent.cpuMap?.signal;
+ if(signal)html+='<div class="cpuKey">'+['ready','prep','later','passed'].map(s=>signal(s)).join('')+'</div>';
  for(const group of new Set(levels.map(l=>l.group))){
   const list=levels.filter(l=>l.group===group);
   const href=l=>' target="_parent" href="/#cpu/'+esc(l.first.target)+'"';
@@ -225,8 +244,10 @@ function cpuCards(){
   for(const l of list){
    const cue=window.parent.cpuReadiness?.(l,cpu.passed);
    const state=passed.has(l.id)?'done':cue?.state||'available';
-   const label=esc('Level '+l.id+' · '+l.title+(cue?' · '+cue.label+' · '+cue.note:''));
-   html+='<a class="dot '+state+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
+   const title='Level '+l.id+' · '+l.title;
+   const reason=cue?cue.label+' · '+cue.note:'';
+   const mark=cue&&signal?signal(cue.state,l.id):esc(l.id);
+   html+='<a class="dot '+state+'"'+href(l)+' data-cpu="'+esc(l.id)+'" data-tip="'+esc(title+'\n'+reason)+'" aria-label="'+esc(title+'. '+reason)+'">'+mark+'</a>';
   }
   html+='</div></div>';
  }
@@ -244,6 +265,14 @@ if(hosted){
  $('.brand').outerHTML='<a class="brand" href="/#library" target="_parent">Lecture shelf</a>';
  document.querySelector('#backup').hidden=true;
  saved=window.parent.mapEvidence || {};
+ // Touch has no hover. Show the same explanation and links as the editor.
+ app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-cpu]');
+  if(!el||!window.parent.cpuMap||!(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents))return;
+  e.preventDefault();
+  tip.hidden=true;
+  window.parent.cpuMap.preview(cpu.levels.find(l=>l.id===el.dataset.cpu),cpu);
+ });
 }
 const practice=hosted?window.parent.courseTasks||[]:[];
 // A lesson can revisit a practised skill. The course plan chooses the star,
@@ -520,14 +549,22 @@ modal.addEventListener('click',e=>{
  if(e.target===modal && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) dismiss();
 });
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')tip.hidden=true;
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!modal.open){ e.preventDefault();search(); }
 });
 function tooltip(e){
  if(!e.target.dataset?.tip ||modal.open) return;
  const r=e.target.getBoundingClientRect();
- tip.textContent=e.target.dataset.tip;
+ const text=e.target.dataset.tip;
+ if(e.target.dataset.cpu){
+  const [title,reason]=text.split('\n');
+  const name=document.createElement('strong');
+  name.textContent=title;
+  tip.replaceChildren(name,reason);
+ }else tip.textContent=text;
  tip.hidden=false;
- tip.style.top=(r.top<60?r.bottom+7:r.top-tip.offsetHeight-7)+'px';
+ const above=r.top-tip.offsetHeight-7;
+ tip.style.top=(above<document.querySelector('header').offsetHeight?r.bottom+7:above)+'px';
  tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6, r.left+r.width/2-tip.offsetWidth/2))+'px';
 }
 ['mouseover','focusin'].forEach(ev=>app.addEventListener(ev,tooltip));
