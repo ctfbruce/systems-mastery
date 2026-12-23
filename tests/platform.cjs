@@ -131,6 +131,19 @@ let browser,page;
  }
  await go('lecture/H101','.graded a');
  await p.click('.graded a');await wait('[data-action="fresh/sum-wire"]');
+ // A Build section says where its project happens. The checked exercise has its own heading.
+ await go('lecture/L123','.gradedIntro + .inlineCheck[data-id="lab-l123"]');
+ assert.equal(await p.innerText('.gradedIntro h2'),'Graded exercise');
+ assert.match(await p.innerText('#articleBody h2:has-text("Build it") + .placeNote'),/disposable Linux guest[^]*does not run or check it/);
+ assert.match(await p.innerText('#outline'),/Surprise round\s+☆\s+Graded exercise/);
+ await p.click('.placeNote [data-action="jumpLab/lab-l123"]');
+ await go('lecture/L101','.gradedIntro a[href="#lesson/L101"]');
+ assert.match(await p.innerText('.placeNote'),/your own machine[^]*does not run or check it/);
+ await go('lecture/S101','.placeNote.here a[href="#steps/step-s101-6"]');
+ assert.equal(await p.innerText('.gradedIntro h2'),'Guided steps');
+ await wait('.gradedIntro a[href="#steps/step-s101-1"]');
+ await go('lecture/H116','.trace');
+ assert.equal(await p.locator('.gradedIntro').count(),0);
  await go('lecture/C104','#skillChecks');
  await act('jumpSkills');await shot('skill-checks');
  const openCheck=async id=>{
@@ -176,7 +189,8 @@ let browser,page;
    const mismatches=await p.evaluate(()=>{
     const article=document.querySelector('#articleBody');
     const links=[...article.querySelectorAll('a')].filter(a=>!a.hash&&!a.href.startsWith('https://')&&!a.href.startsWith('http://'));
-    return [links.length,article.querySelectorAll('script,iframe').length,document.documentElement.scrollWidth>innerWidth];
+    // The app's own sandboxed animation frame is allowed. Lecture text must not add frames or scripts.
+    return [links.length,article.querySelectorAll('script,iframe:not(.osvIntuition iframe)').length,document.documentElement.scrollWidth>innerWidth];
    });
    assert.deepEqual(mismatches,[0,0,false],k);
   }

@@ -104,6 +104,12 @@ select,input[type=search],input[type=number],input[type=text]{font:inherit;font-
 .scrollTable{overflow:auto;margin:16px 0}.chapter table{border-collapse:collapse;width:100%;font-size:15px}
 .chapter td,.chapter th{padding:8px;border:1px solid var(--line);text-align:left}.chapter th{background:var(--mint)}
 .inlineCheck,.trace{margin:22px 0;padding:22px;border:1px solid #c6e1d9;border-radius:14px;background:#f7fbf9}
+.gradedIntro{margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}
+.gradedIntro h2{scroll-margin-top:124px}
+.gradedIntro p{margin:8px 0 14px;color:var(--grey)}
+.placeNote{margin:10px 0 16px;padding:9px 13px;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:#fff7ee;font-size:15px}
+.placeNote.here{border-color:var(--teal);background:#f2f9f6}
+.placeNote .subtle{margin-left:4px;padding:0}
 .inlineCheck h3,.trace h2{margin:6px 0}.inlineCheck .btn{margin:4px}
 .inlineCheck [role=status]{margin:14px 0 0}.inlineCheck textarea{font:14px/1.6 var(--mono);background:var(--deep);color:white}
 .trace{background:#fff;box-shadow:0 5px 23px #14353309;margin:34px -12px}

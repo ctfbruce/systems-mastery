@@ -92,7 +92,7 @@ The original first week remains available from **Today**. Open **Week 01** under
 
 Every [lecture](http://127.0.0.1:8731/#library) also has a **Try first** route. Attempt a puzzle, read the explanation, change one assumption, compare again and tackle a project. Try [a growing array](http://127.0.0.1:8731/#discover/A102) or [two cores writing counters](http://127.0.0.1:8731/#discover/H116).
 
-All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](http://127.0.0.1:8731/#lecture/A115), [reading an ext4 directory fragment](http://127.0.0.1:8731/#lecture/L128) or [measuring a latency percentile](http://127.0.0.1:8731/#lecture/H126). Open **Full editor** from an embedded exercise to try your own inputs, request hints or inspect the worked solution after an attempt.
+All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](http://127.0.0.1:8731/#lecture/A115), [reading an ext4 directory fragment](http://127.0.0.1:8731/#lecture/L128) or [measuring a latency percentile](http://127.0.0.1:8731/#lecture/H126). The part the app checks sits under the reading, headed **Graded exercise**. A **Build** section in a Linux or hardware lecture is a project for your own machine or a disposable guest, and a note under its heading says so. Open **Full editor** from an embedded exercise to try your own inputs, request hints or inspect the worked solution after an attempt.
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 

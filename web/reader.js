@@ -70,17 +70,46 @@ function checkBox(q){
  q.choices.map((c,i)=>button('inlineTest/'+q.id+'/'+i,inline(c),'btn')).join(' ')}
  <div role="status"></div></section>`;
 }
+// Name the boxes under the reading. Without a heading they read as part of the last section.
+function gradedIntro(book,boxes,route,steps){
+ if(book.pilot)return ''; // An interactive lecture places its boxes beside the text they test.
+ const many=boxes>1;
+ if(boxes)return `<div class="gradedIntro"><h2>Graded exercise${many?'s':''}</h2>
+  <p>The app checks ${many?'these':'this'} here. ${many?'They are':'It is'} separate from any project described in the reading.</p></div>`;
+ if(steps)return `<div class="gradedIntro"><h2>Guided steps</h2><p>You practise this topic step by step in the app, and every step is checked.</p>
+  ${link('steps/'+steps,'Learn step by step '+icon('arrow'),'primary')}</div>`;
+ return route?`<div class="gradedIntro"><h2>Graded exercise</h2><p>The app checks one exercise for this lecture. It opens in its own editor.</p>
+  ${link(route,'Open the graded exercise '+icon('arrow'),'primary')}</div>`:'';
+}
+// A Build section is a project. Say where it happens and whether the app checks it.
+function placeNotes(body){
+ const build=article.intro.build,step=library.items[article.topic].guided&&build?.startsWith('step-')&&build;
+ const box=$('#labs .inlineCheck'),mentionsGuest=text=>/\bguest\b/i.test(text||'');
+ // "Guest only." in bold covers the whole lecture. "Guest only for the image lab" covers one part.
+ const guestOnly=[...body.querySelectorAll('h1+p strong')].some(s=>/\bguest\b.*only\.$/i.test(s.textContent.trim()));
+ for(const h of body.querySelectorAll('h2')){
+  if(!/^Build\b/.test(h.textContent)||h.closest('details'))continue;
+  let text='';
+  for(let e=h.nextElementSibling;e&&e.tagName!=='H2';e=e.nextElementSibling)text+=e.textContent;
+  const note=document.createElement('p');
+  note.className='placeNote'+(step?' here':'');
+  note.innerHTML=step?`You build and check this in the app. ${link('steps/'+step,'Open the project step '+icon('arrow',15),'subtle')}`:
+   `${guestOnly||mentionsGuest(text)?'A project for a disposable Linux guest, a throwaway virtual machine on your own computer.':'A project for your own machine.'}
+    The app does not run or check it. ${box?button('jumpLab/'+box.dataset.id,'Go to the graded exercise '+icon('arrow',15),'subtle'):''}`;
+  h.after(note);
+ }
+}
 pageHandlers.lecture=async k=>{
  [library,article]=await Promise.all([api('library'),api('lecture/'+k),osVisuals.load(k)]);
  const book=article;
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  const exercise=code.find(t=>t.id===book.intro.build)||code[0];
  const entry=library.items[k].guided;
+ const elsewhere=exercise||!book.intro.build?'':(k[0]==='S'?'steps/':'studio/')+book.intro.build;
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
- <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):
-     book.intro.build?link((k[0]==='S'?'steps/':'studio/')+book.intro.build,'Graded exercise'):''}</div>
+ <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):elsewhere?link(elsewhere,'Graded exercise'):''}</div>
  ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):library.items[k].paired?link('lesson/'+library.items[k].paired,icon('code')+' Open lesson editor','subtle'):''}
  ${book.skillChecks?.length?button('jumpSkills','Skill checks · '+book.skillChecks.length,'subtle'):''}
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
@@ -94,9 +123,9 @@ pageHandlers.lecture=async k=>{
  ${bridgeIntro(book.bridges)}
  ${window.crash?.reading()||''}
  <div id="articleBody">${lectureBody(book.body)}</div>
- <div id="labs">${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
+ <div id="labs">${gradedIntro(book,qs.length+code.length,library.items[k].paired?'lesson/'+library.items[k].paired:elsewhere,entry)}${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
  ${book.skillChecks?.length?`<section id="skillChecks"><h2>Skill checks</h2>
- <p>Practise one skill at a time. The lecture exercise above advances the study plan.</p>
+ <p>Practise one skill at a time. The graded exercise above advances the study plan.</p>
  ${book.skillChecks.map(t=>link('studio/'+t.id,`<span class="skillLink">${esc(t.skill)}</span>
  <span class="grow">${esc(t.title)}<small>${esc(t.type)} · ${t.minutes} min · ${t.scope==='P'?'Partial check':'Direct check'}${t.status?' · '+esc(t.status):''}</small></span>${icon('right',16)}`,'item')).join('')}</section>`:''}
  <div class="actions">${book.related.length?'Continue with '+book.related.map(lectureLink).join(''):''}</div>
@@ -149,8 +178,9 @@ mounts.lecture=()=>{
   wireTrace($('.trace'));
  }
  typesetLecture(body);
+ placeNotes(body);
  osVisuals.attach(body.querySelector('h1'),article.topic);
- chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2').filter(h=>!h.closest('details'));
+ chapter=$$('#articleBody h1,#articleBody h2,#labs .trace h2,#labs .gradedIntro h2').filter(h=>!h.closest('details'));
  chapter.forEach(h=>h.dataset.key=h.textContent.trim().slice(0,300));
  // Retain bookmarks when a numbered lecture or section gets a clearer title.
  function renamed(key){
