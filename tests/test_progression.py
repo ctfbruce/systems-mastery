@@ -51,6 +51,24 @@ class CourseRecommendations(unittest.TestCase):
                      ('A113', 'L118'), ('C123', 'L137'), ('S109', 'P009')]:
             self.assertLess(path.ORDER.index(a), path.ORDER.index(b))
 
+    def test_cpu_preparation_uses_subjects_and_out_of_order_work(self):
+        steps = {k: dict(passed=True) for k in path.lesson_ids()['S102']}
+        steps['step-s108-1'] = dict(passed=False)
+        labs = {k: dict(passed=True) for k in path.lesson_ids()['L120']}
+        with patch.object(guided, 'progress', return_value=steps), patch.object(path, 'lab_progress', return_value=labs):
+            plan = path.summary(None, set())
+        self.assertEqual(plan['next']['id'], 'C101')
+        self.assertEqual(plan['cpuPrep']['27'], ['L120'])
+        self.assertEqual(plan['cpuPrep']['33'], ['H107'])
+        self.assertEqual(plan['cpuPrep']['42'], ['H108', 'H117', 'H104'])
+        topics = plan['cpuTopics']
+        self.assertTrue(topics['L120']['covered'])
+        self.assertTrue(topics['S102']['covered'])
+        self.assertTrue(topics['S108']['started'])
+        self.assertFalse(topics['S108']['covered'])
+        self.assertFalse(topics['S109']['started'])
+        self.cpu.assert_not_called()
+
     def test_grade_contracts_are_available_without_companion_course(self):
         self.assertEqual(path.checks()['L101'], 'two-words')
         self.assertEqual(self.course.programme()['path']['next']['skill'], 'C101.1')

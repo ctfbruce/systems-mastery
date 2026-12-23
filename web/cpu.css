@@ -69,7 +69,20 @@ header #navigation{gap:clamp(8px,1.1vw,16px)}
 .cpuLevel.now{background:#f5fcf9}
 .cpuLevel:hover{background:#eaf6f0;color:var(--teal)}
 .cpuLevel:focus-visible{outline-offset:-3px}
-.cpuStatus{font-size:12px;font-weight:600;color:#09695e;background:#def4ea;border-radius:6px;padding:4px 9px;white-space:nowrap}
+.cpuKey,.cpuSignal,.cpuCue{display:flex;align-items:center}
+.cpuKey{gap:16px;flex-wrap:wrap;color:var(--grey);font-size:13px;margin:2px 0 15px}
+.cpuKey>span:last-child{margin-left:auto}
+.cpuSignal{gap:5px;font-weight:620;font-size:13px;line-height:1.35;white-space:nowrap}
+.cpuSignal.ready,.cpuSignal.passed{color:#08704d}
+.cpuSignal.prep{color:#a74b00}
+.cpuSignal.later{color:#b33440}
+.cpuCue{flex:none;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px}
+.cpuCue>span+span{font-size:12px;color:var(--grey);padding-left:21px}
+.cpuPrepButton{border:1px solid var(--line);background:white;border-radius:8px;padding:6px 10px;margin-right:6px}
+.cpuPrepButton:hover{border-color:#95b4ae}
+.cpuPrepInfo .item{font-size:14px;justify-content:flex-start;padding:12px 4px;color:var(--teal)}
+.cpuPrepInfo .item>svg{display:block;flex:none;color:currentColor}
+.cpuPrepInfo .item svg:last-child{margin-left:auto}
 .cpuLevel.complete .cpuNumber{background:var(--mint);color:var(--teal)}
 .cpuContinue{border-top:1px solid var(--line);width:100%;padding:18px;justify-content:flex-end}
 #cpuEmpty{padding:25px;color:var(--grey);text-align:center}
@@ -202,7 +215,12 @@ dialog:has(#cpuTestbench,#cpuOriginal){width:min(920px,95vw)}
  .cpuHeading h3{font-size:21px}
  .cpuLevel{gap:10px;padding:14px 15px;font-size:15px}
  .cpuNumber{width:29px;height:29px;font-size:12px}
- .cpuStatus{display:none}
+ .cpuKey{gap:7px 12px;margin:0 0 12px}
+ .cpuKey>span:last-child{margin-left:0}
+ .cpuSignal{font-size:12px;gap:4px}
+ .cpuCue{min-width:75px}
+ .cpuCue>span+span{font-size:11px;padding-left:0}
+ .cpuPrepButton{padding:6px;margin-right:1px}
  .cpuChapters .cpuGroup{scroll-margin-top:115px}
 }
 @media(max-width:630px){
@@ -261,4 +279,14 @@ dialog:has(#cpuTestbench,#cpuOriginal){width:min(920px,95vw)}
  .cpuRun select{font-size:12px;padding:9px 5px}
  .cpuFoot>span{width:100%}
  .cpuFoot .subtle{margin-left:0}
+}
+
+@media(max-width:480px){
+ .cpuLevel{gap:9px;padding:13px 11px}
+ .cpuLevel>svg{display:none}
+ .cpuLevel small{font-size:12px}
+ .cpuTitle{flex-wrap:wrap}
+ .cpuTitle h1{min-width:calc(100% - 44px)}
+ .cpuTitle>div{width:100%}
+ .cpuPrepButton{margin-right:auto}
 }

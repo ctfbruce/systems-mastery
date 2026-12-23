@@ -120,11 +120,34 @@ def _entry(key, steps):
                 lesson=task['title'], skill=task['skill'])
 
 
+@lru_cache(maxsize=1)
+def cpu_preparation():
+    """Each CPU group shares its opening lesson recommendations. Some levels add more."""
+    result = {}
+    for phase in PHASES:
+        for group in phase['groups']:
+            if 'cpu' not in group:
+                continue
+            levels = ids(group)
+            foundation = EXTRA_BEFORE[levels[0]]
+            for level in levels:
+                result[str(int(level[1:]))] = list(dict.fromkeys(
+                    [*foundation, *EXTRA_BEFORE.get(level, [])]))
+    return result
+
+
 def summary(db, studied):
     """Lightweight handoff for Today and lesson pages, without reading the CPU checkout."""
     steps = guided.progress(db) | lab_progress(db)
     done = _complete(steps)
     key = next((k for k in CORE if k not in done), None)
     focus = dict(id=key, number=NUMBERS[key], why=WHY[key], **_entry(key, steps)) if key else None
+    # An optional build can be ready even if an unrelated lesson was skipped.
+    prep = cpu_preparation()
+    topics = {}
+    for unit in sorted({u for group in prep.values() for u in group}):
+        entry = _entry(unit, steps)
+        topics[unit] = dict(title=entry['title'], route=entry['route'], covered=unit in done,
+                            started=unit == key or any(i in steps for i in lesson_ids()[unit]))
     return dict(count=len(done.intersection(CORE)), total=len(CORE), next=focus, numbers=NUMBERS,
-                lessonNumbers=lesson_numbers())
+                cpuPrep=prep, cpuTopics=topics, lessonNumbers=lesson_numbers())

@@ -28,8 +28,10 @@ function cpuCards(){
   const href=l=>' target="_parent" href="/#cpu/'+esc(l.first.target)+'"';
   html+='<div class="miniline"><a class="titlebtn"'+href(list.find(l=>!passed.has(l.id))||list[0])+'>'+esc(group)+'</a><div class="mini">';
   for(const l of list){
-   const label=esc('Level '+l.id+' · '+l.title+(passed.has(l.id)?' · Passed':''));
-   html+='<a class="dot '+(passed.has(l.id)?'done':'available')+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
+   const cue=window.parent.cpuReadiness?.(l,cpu.passed);
+   const state=passed.has(l.id)?'done':cue?.state||'available';
+   const label=esc('Level '+l.id+' · '+l.title+(cue?' · '+cue.label+' · '+cue.note:''));
+   html+='<a class="dot '+state+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
   }
   html+='</div></div>';
  }

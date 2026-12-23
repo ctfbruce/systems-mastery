@@ -16,6 +16,9 @@
 #cpuPath{--accent:#33627e;--tint:#e5f2f7}
 #cpuPath .dot{font-size:11px;color:var(--accent)}
 #cpuPath .dot.done{color:white}
+#cpuPath .dot.ready{background:#e2f7ee;color:#08704d;border-color:#28a375}
+#cpuPath .dot.prep{background:#fff3e4;color:#a74b00;border-color:#ed983e}
+#cpuPath .dot.later{background:#fff3f4;color:#b33440;border-color:#e79298}
 .hosted .courseList{display:grid;gap:4px;margin:15px 0;padding:14px;background:#f6f8f7;border-radius:9px}
 .hosted .courseList a{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding:6px 0;text-decoration:none;font-size:14px;color:#136452;font-weight:600}
 .hosted .courseList a:hover{text-decoration:underline}
@@ -220,8 +223,10 @@ function cpuCards(){
   const href=l=>' target="_parent" href="/#cpu/'+esc(l.first.target)+'"';
   html+='<div class="miniline"><a class="titlebtn"'+href(list.find(l=>!passed.has(l.id))||list[0])+'>'+esc(group)+'</a><div class="mini">';
   for(const l of list){
-   const label=esc('Level '+l.id+' · '+l.title+(passed.has(l.id)?' · Passed':''));
-   html+='<a class="dot '+(passed.has(l.id)?'done':'available')+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
+   const cue=window.parent.cpuReadiness?.(l,cpu.passed);
+   const state=passed.has(l.id)?'done':cue?.state||'available';
+   const label=esc('Level '+l.id+' · '+l.title+(cue?' · '+cue.label+' · '+cue.note:''));
+   html+='<a class="dot '+state+'"'+href(l)+' title="'+label+'" aria-label="'+label+'">'+(passed.has(l.id)?'✓':esc(l.id))+'</a>';
   }
   html+='</div></div>';
  }

@@ -80,14 +80,70 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  ];
  let selectedChapter;
  const chapterIcon=i=>`<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${chapters[i]?.[0]||shapes.chip}"/></svg>`;
+ // A running server from before the readiness update only reports its first
+ // unfinished unit. Keep the same topic links until that server restarts.
+ function legacyPrep(id,path){
+  const units=[[4,'S102'],[8,'S108'],[13,'S109'],[18,'S111'],[21,'H110 L108'],
+   [27,'L120'],[32,'H109 H117'],[37,'H107'],[42,'H108 H117'],[47,'H116 H117 H118'],
+   [50,'L136'],[52,'C105 L135'],[54,'C104 C120']].find(([end])=>+id<=end)[1];
+  const more={32:' C116 L113 L117 L120',42:' H104',49:' L117',50:' C118 H117'};
+  return (units+(more[id]||'')).split(' ').map(key=>{
+   const focus=path.next?.id===key?path.next:null,lesson=window.lectureIndex?.[key];
+   return {key,title:focus?.title||lesson?.topic,covered:!path.next||path.numbers[key]<path.next.number,
+    started:!!focus,route:focus?.route||(lesson?.paired?'lesson/'+lesson.paired:lesson?.guided?'steps/'+lesson.guided:'lesson/'+key)};
+  });
+ }
+ const signals={
+  ready:['Ready','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m5 0 3 3 5-6'],
+  prep:['Prep first','M6 3h12M6 21h12M7 3v4l5 5-5 5v4m10 0v-4l-5-5 5-5V3'],
+  later:['Later','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m9-5v5l3 2'],
+  passed:['Passed','M4 12l5 5L20 6']
+ };
+ function readiness(level,passed){
+  const path=data.plan.path;
+  const topics=path.cpuPrep?.[level.id]?.map(key=>({key,...path.cpuTopics[key]}))??legacyPrep(level.id,path);
+  const pending=topics.filter(t=>!t.covered);
+  const focus=pending.find(t=>t.started)||pending[0]||topics[0];
+  const missing=level.deps.map(String).filter(id=>!passed.includes(id));
+  const covered=!pending.length;
+  const started=topics.some(t=>t.started||t.covered);
+  const state=passed.includes(level.id)?'passed':covered&&!missing.length?'ready':started?'prep':'later';
+  const label=signals[state][0],unit=focus.key,subject=unit+(focus.title?' · '+focus.title:'');
+  const note=state==='passed'?'Whole level passed with your own prerequisites.':
+   state==='ready'?'You’ve covered '+subject+(topics.length>1?' and the other suggested lessons':'')+'.':
+   [covered?'':(focus.started?'Finish ':'Suggested after ')+subject+'.',
+    missing.length?'Build CPU level '+num(missing[0])+' first.':''].filter(Boolean).join(' ');
+  return {state,label,note,unit,topics,covered,missing};
+ }
+ // The hosted skill map uses the same signal as the outline and editor.
+ window.cpuReadiness=readiness;
+ function signal(state){
+  return `<span class="cpuSignal ${state}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${signals[state][1]}"/></svg>${esc(signals[state][0])}</span>`;
+ }
+ function prepLink(level){
+  const r=readiness(level,course.passed);
+  return `<button class="cpuPrepButton" data-action="cpuPrep" title="${esc(r.note)}" aria-label="${esc(r.label+'. '+r.note+' See preparation')}">${signal(r.state)}</button>`;
+ }
+ function showPrep(){
+  const level=view.level,r=readiness(level,course.passed);
+  const earlier=course.levels.filter(l=>r.missing.includes(l.id));
+  show('CPU level '+num(level.id)+' · Preparation',`
+   <div class="cpuPrepInfo">${signal(r.state)}<p>${esc(r.note)}</p>
+   <h3>Suggested lessons</h3>
+   ${r.topics.map(t=>link(t.route,icon(t.covered?'check':'cpuBook',17)+esc(t.key+(t.title?' · '+t.title:''))+icon('right',15),'item')).join('')}
+   ${earlier.length?`<h3>Earlier CPU work · ${earlier.length} left</h3>
+   ${earlier.map(l=>link(route(l.first.target),num(l.id)+' · '+esc(l.title)+icon('right',15),'item')).join('')}`:''}
+   <p class="sub">You can open any level at any time.</p></div>`);
+ }
  function levelRow(level,currentLevel){
+  const r=readiness(level,course.passed);
   const passed=done(level.id),active=level===currentLevel&&!passed;
   const checks=level.files.reduce((n,f)=>n+quick(f).length,0);
   const target=active?course.resume:level.first.target;
-  return `<a class="cpuLevel ${passed?'complete':active?'now':''}" data-level="${esc(level.id)}" href="#cpu/${esc(target)}">
+  return `<a class="cpuLevel ${passed?'complete':active?'now':''}" data-level="${esc(level.id)}" title="${esc(r.note)}" href="#cpu/${esc(target)}">
    <span class="cpuNumber">${passed?icon('check'):num(level.id)}</span>
    <span class="grow">${esc(level.title)}<small>${level.files.length} file${level.files.length===1?'':'s'} · ${checks} quick check${checks===1?'':'s'}</small></span>
-   ${passed?'<span class="cpuStatus">Passed</span>':active?'<span class="cpuStatus">Up next</span>':''}
+   <span class="cpuCue">${signal(r.state)}${passed?'':'<span>'+(r.covered&&r.missing.length?'CPU '+num(r.missing[0])+' first':(r.covered?'From ':'See ')+esc(r.unit))+'</span>'}</span>
    ${icon(active?'arrow':'right',17)}</a>`;
  }
  function branchTrace(){
@@ -125,7 +181,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     <details class="cpuTools" ${missing()?'open':''}><summary>${icon('terminal',16)} Local tools ${missing()?'· Setup needed':''}</summary>${tools()}
      <p>Run the quick checks with your own dependencies to pass a level. Full suites and long boots run separately.</p>
     </details></aside>
-    <div class="cpuChapters"><p id="cpuEmpty" role="status" hidden>No matching levels. Try a level number, filename or instruction.</p>
+    <div class="cpuChapters"><div class="cpuKey">${signal('ready')}${signal('prep')}${signal('later')}<span>Guidance only · All levels are open</span></div><p id="cpuEmpty" role="status" hidden>No matching levels. Try a level number, filename or instruction.</p>
     ${parts.map(({title,list},i)=>`<section class="cpuGroup panel" id="cpuGroup${i}" ${i===selectedChapter?'':'hidden'}>
      <div class="cpuHeading"><div class="eyebrow">Chapter ${num(i+1)}</div><h3>${esc(title)}</h3><p>${esc(chapters[i]?.[1])}</p>
       <div class="cpuSegments" aria-label="${completed(list)} of ${list.length} levels passed">${list.map(x=>`<i class="${done(x.id)?'passed':l===x?'active':''}"></i>`).join('')}</div></div>
@@ -156,7 +212,9 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   const search=$('#cpuSearch');
   const rows=$$('.cpuLevel').map((a,i)=>{
    const level=course.levels[i],detail=a.querySelector('small');
-   const terms=[level.id,num(level.id),'level',level.group,level.title,
+   const cue=readiness(level,course.passed);
+   const terms=[level.id,num(level.id),'level',level.group,level.title,cue.label,
+     ...cue.topics.flatMap(t=>[t.key,t.title]),
      ...level.files.flatMap(f=>[f.id,f.title,name(f),...f.cases.map(c=>c.id)])].join(' ').toLowerCase();
    return {a,detail,level,terms,href:a.getAttribute('href'),label:detail.textContent};
   });
@@ -356,7 +414,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
    <div class="cpuBread"><div>${link('cpu',icon('back')+' CPU course','subtle')}<span>${esc(level.group)}</span></div>
     <div>${book()}${button('cpuGuide','How to run','subtle')}${button('cpuHistory',icon('history',16)+' History','subtle')}</div></div>
    <div class="cpuTitle"><span>${num(level.id)}</span><h1>${esc(level.title)}</h1>
-    <div>${jump(prev,'Previous')}${jump(next,'Next')}</div></div>
+    <div>${prepLink(level)}${jump(prev,'Previous')}${jump(next,'Next')}</div></div>
    <div class="cpuHintBar">${icon('terminal',16)}<span>Use <b>Run case</b> for <code>--case</code> in the handout. <b>Check level</b> runs the quick suite. Some advanced checks need external tools.</span>
      ${button('jump','Editor ↓','subtle cpuJumpEditor')}</div>
    <div class="cpuSplit">
@@ -454,6 +512,10 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
     if(r.current&&!r.reference)window.crash?.react(r,output);
     output.scrollTop=0;
     if(r.status==='passed'&&r.current&&!r.selected&&!r.reference){
+     if(r.target===active.level.id){
+      if(!done(r.target))course.passed.push(r.target);
+      $('.cpuPrepButton').outerHTML=prepLink(active.level);
+     }
      const tab=$('.cpuTabs a[href="#cpu/'+r.target+'"]');
      if(tab&&!tab.querySelector('svg'))tab.insertAdjacentHTML('afterbegin',icon('check',14));
     }
@@ -509,6 +571,7 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
  pageHandlers.cpu=async id=>{
   const expected=path();
   const index=await api('cpu');
+  if(!data.plan.path.cpuPrep&&!window.lectureIndex)window.lectureIndex=(await api('library')).items;
   if(path()!==expected)return '';
   course=index;
   document.title='CPU course · Systems Mastery';
@@ -534,12 +597,17 @@ shapes.cpuZoom='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
   e.oninput=()=>{
    change();
    if($('#cpuResult'))$('#output').innerHTML=idle();
+   if(done(view.level.id)){
+    course.passed=course.passed.filter(id=>id!==view.level.id);
+    $('.cpuPrepButton').outerHTML=prepLink(view.level);
+   }
    for(const a of $$('.cpuTabs [aria-current] svg,.cpuTabs a:first-child svg'))a.remove();
   };
   const tab=$('.cpuTabs [aria-current]');
   if(tab)tab.parentElement.scrollLeft=Math.max(0,tab.offsetLeft-tab.parentElement.offsetLeft-80);
  };
  Object.assign(actionHandlers,{
+  cpuPrep:showPrep,
   cpuTrace:id=>{
    $('#cpuTraceFeedback').textContent=[
     'Correct. The registers differ, so the next PC is 0x1008 − 8 = 0x1000. If x3 were zero, the branch would fall through to 0x100C.',
