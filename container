@@ -16,7 +16,7 @@ image=localhost/systems-mastery:local
 name=${MASTERY_CONTAINER:-systems-mastery}
 port=${MASTERY_PORT:-8731}
 profile=${MASTERY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/systems-mastery}
-cpu=${MASTERY_CPU_COURSE:-$here/../cpu64-course}
+cpu=${MASTERY_CPU_COURSE:-$(dirname "$here")/cpu64-course}
 
 fail() {
     echo "$*" >&2
@@ -104,6 +104,8 @@ setup() {
     echo "Grading one answer of each kind inside the container."
     if launch check; then
         echo
+        [ -f "$cpu/course/levels.toml" ] ||
+            echo "The CPU course is optional. To add it, put the CPU64 checkout in $cpu"
         echo "Ready. Start the website with ./container start"
     else
         echo >&2
