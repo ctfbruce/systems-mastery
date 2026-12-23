@@ -175,7 +175,9 @@ function drillFeedback(t){
   const next=t.done?link('today','See my plan '+icon('arrow'),'primary'):'';
   return feedback(r,true)+(hint||next?'<div class="actions">'+hint+next+'</div>':'');
  }
- return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}${r.trace?steps.waveform(r.trace):''}
+ // Run checks records nothing. Point to the button that does.
+ const record=!t.done&&r.ok&&r.results&&$('button[data-action="submit"]')?'<p class="recordHint">All checks pass. Choose <strong>Submit</strong> to record it.</p>':'';
+ return `${r.unverified?'<strong>Recorded for human review</strong>':feedback(r)}${record}${r.trace?steps.waveform(r.trace):''}
  ${r.method?md(r.method):''}
  ${r.elapsed?`<p>${duration(r.elapsed)} · ${r.elapsed<=r.limit?'Inside the target':'Past the target'}${r.median?' · Prior median '+duration(r.median)+' across '+r.samples+' passes without hints':''}</p>`:''}
  ${t.done?`<div class="actions">${t.contest?link('practice/rounds','All rounds','primary')+link('studio/'+t.id,'Retry'):button('fresh/'+t.id,'Try again')}${link('map','Skill map','subtle')}${link('practice','Back to practice','subtle')}</div>`:''}`;
@@ -201,6 +203,8 @@ function studioEditor(){
  else html=html.replace('Files ','Copy ');
  if(ex.kind==='sv')html=html.replace('C17 · GCC','SystemVerilog · Icarus').replace('data-action="trial"','data-action="stepTrial"').replace('Try input','Try signals');
  if(['shell','guest'].includes(ex.kind))html=html.replace('main.c','task.sh').replace('C17 · GCC',ex.kind==='guest'?'QEMU · BusyBox':ex.lesson?'Bash':'Bash · private files').replace('C source code','Shell script');
+ // A function exercise is one file beside the course's driver, which the compiler calls solution.c.
+ if(ex.contract&&ex.kind==='code')html=html.replace('main.c','solution.c').replace('Write your program here…','Write the function here. The driver supplies main.');
  if(ex.clocked&&!ex.contest)html=html.replace(/<button [^>]*data-action="check".*?<\/button>/,'').replace('Submit ','Save & compare ');
  if(ex.done)html=html.replace(/<div class="runbar">.*?<\/div>/s,'');
  return html;
@@ -308,7 +312,7 @@ function renderDraft(){
  ${ex.guided?'<p class="callout">Guided build · The lecture contains a worked implementation. This check records practice and opens the next topic. Independent credit requires a different problem.</p>':''}
  ${ex.contest?'<small>Private tests · The clock is advisory. Submit when you’re ready.</small>':ex.clocked?'<small>Self-assessed round · The clock is advisory. Save your own final version before comparing. There are no private tests for this round.</small>':''}
  <div class="taskBrief" ${ex.lesson?'id="lessonExercise"':''}>${ex.lesson?group(ex.blankLab?'Your task · From scratch':'Your task'):''}${ex.clocked&&!ex.contest?lectureBody(ex.prompt):md(ex.prompt)}
- ${ex.contract?'<p>Implement this interface. The driver supplies <code>main</code>.</p><pre>'+esc(ex.contract)+'</pre>':''}${signatureButton()}${changePanel()}${(ex.examples||[]).map(([label,i,o])=>`<strong>${esc(label)}</strong><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
+ ${ex.contract?'<p>Implement this interface. The driver supplies <code>main</code>.</p><pre>'+esc(ex.contract)+'</pre>':''}${signatureButton()}${changePanel()}${(ex.examples||[]).map(([label,i,o])=>`<p class="exampleName">Example · <strong>${esc(label)}</strong> <small>input → expected output</small></p><pre>${esc(i)} → ${esc(o)}</pre>`).join('')}${ex.rubric?md(ex.rubric.join('\n\n')):''}</div>
  ${Object.entries(ex.files||{}).filter(([k])=>k!=='main').map(([k,v])=>'<details><summary>'+esc(k)+'</summary><pre>'+esc(v)+'</pre></details>').join('')}
  <div id="supports">${drillHelp()}</div>${ex.theory&&!ex.lesson?'<details><summary>Read the lesson</summary>'+md(ex.theory)+'</details>':''}
  ${ex.fullTask?'<h3>Still to demonstrate</h3>'+lectureBody(ex.fullTask):''}

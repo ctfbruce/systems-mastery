@@ -166,7 +166,10 @@ let browser,p;
  await frame.locator('.skill.recommended[data-nav="H102.5"] .nextStar').waitFor();
  // A101 builds on C102, which is complete by now. Its lecture opens without a notice.
  await go('map/A101');await frame.locator('.topic.here>button[data-nav="A101"]').click();
- await p.click('.contents a[href="#lesson/A101"]');
+ // A101 has no embedded box, so one link under the reading leads to its lesson.
+ await wait('.gradedIntro a[href="#lesson/A101"]');
+ assert.equal(await p.locator('.contents a[href^="#lesson/"]').count(),1);
+ await p.click('.gradedIntro a[href="#lesson/A101"]');
  await hasLesson();
  if(process.env.SM_ALL_LESSONS){
   const topics=Object.keys((await api('library')).items).filter(id=>/^[AHL]/.test(id));

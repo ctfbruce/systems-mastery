@@ -23,7 +23,10 @@ function feedback(r,predict=false){
  if(r.error) return `<div class="bad">${icon('x')} ${esc(r.error)}</div>${readings(r)}${r.diagnostics?`<pre>${esc(r.diagnostics)}</pre>`:''}`;
  if(!r.results) return `<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.ok?'Correct':'Try again. Trace the example, or reveal a hint.'}</div>`;
  const end=r.results.at(-1);
- let text=`<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${r.passed} / ${r.total} ${r.total===1?'check':'checks'} passed</div>`;
+ // Checking stops at the first failure. Say so, or the count reads as a score.
+ const stopped=!r.ok&&r.total>1&&r.results.length<r.total;
+ let text=`<div class="${r.ok?'good':'bad'}">${icon(r.ok?'check':'x')}${stopped?`Check ${r.passed+1} of ${r.total} failed. The later checks did not run.`:
+  `${r.passed} / ${r.total} ${r.total===1?'check':'checks'} passed`}</div>`;
  text+=readings(r);
  if(!r.ok&&end?.hidden)text+=`<strong>Private case · ${esc(end.label)}</strong><p>${esc(end.reason)}</p>`;
  else if(!r.ok&&end){
@@ -262,7 +265,7 @@ function programOutput(r){
    ${r.diagnostics?`<strong>Diagnostics</strong><pre>${esc(r.diagnostics)}</pre>`:''}`;
 }
 function trial(){
- show('Try your own input',`<p>Leave the box empty if your program reads nothing. ${$('button[data-action="run"]')?'After you run the example, Run reuses this input until you leave the exercise.':'Your input stays here until you leave the exercise.'}</p>
+ show('Try your own input',`<p>${ex.contract?'The driver reads this input and calls your function. Enter the input that the task describes.':'Leave the box empty if your program reads nothing.'} ${$('button[data-action="run"]')?'After you run the example, Run reuses this input until you leave the exercise.':'Your input stays here until you leave the exercise.'}</p>
  ${ex.harness?`<details><summary>See how input reaches your function</summary><pre>${esc(ex.harness)}</pre></details>`:''}
  <label for="stdin">Standard input</label>
  <textarea id="stdin" class="notes" spellcheck="false" maxlength="8192" rows="4"></textarea>

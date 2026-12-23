@@ -129,8 +129,10 @@ let browser,page;
   await p.fill(box+' textarea',sol[id]);
   await act('inlineTest/'+id);await wait(box+' .good');
  }
- await go('lecture/H101','.graded a');
- await p.click('.graded a');await wait('[data-action="fresh/sum-wire"]');
+ // A lecture with no embedded box has one way to its exercise: the lesson page.
+ await go('lecture/H101','.graded a[href="#lesson/H101"]');
+ assert.equal(await p.locator('.contents a[href^="#lesson/"]').count(),1);
+ await p.click('.graded a');await wait('#lessonExercise');
  // A Build section says where its project happens. The checked exercise has its own heading.
  await go('lecture/L123','.gradedIntro + .inlineCheck[data-id="lab-l123"]');
  assert.equal(await p.innerText('.gradedIntro h2'),'Graded exercise');
@@ -138,7 +140,8 @@ let browser,page;
  assert.match(await p.innerText('#outline'),/Surprise round\s+☆\s+Graded exercise/);
  await p.click('.placeNote [data-action="jumpLab/lab-l123"]');
  await go('lecture/L101','.gradedIntro a[href="#lesson/L101"]');
- assert.match(await p.innerText('.placeNote'),/your own machine[^]*does not run or check it/);
+ assert.match(await p.innerText('.placeNote.page'),/checks the graded exercise at the end of this page[^]*own terminal or notes/);
+ assert.match(await p.innerText('.placeNote:not(.page)'),/your own machine[^]*does not run or check it/);
  await go('lecture/S101','.placeNote.here a[href="#steps/step-s101-6"]');
  assert.equal(await p.innerText('.gradedIntro h2'),'Guided steps');
  await wait('.gradedIntro a[href="#steps/step-s101-1"]');

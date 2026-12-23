@@ -59,7 +59,7 @@ function lectureBody(raw){
 }
 function checkBox(q){
  const code=['code','shell'].includes(q.kind);
- return `<section class="inlineCheck" data-id="${q.id}" data-key="${q.key}" data-copy="${q.copy||''}" data-revision="${q.revision||0}">${group(code?'Try it here':'Predict first')}<h3>${esc(q.title)}</h3>
+ return `<section class="inlineCheck" data-id="${q.id}" data-key="${q.key}" data-copy="${q.copy||''}" data-revision="${q.revision||0}">${group((code?'Try it here':'Predict first')+(q.skill?' · '+q.skill:''))}<h3>${esc(q.title)}</h3>
  ${md(q.prompt)}
  ${(q.examples||[]).map(([label,input,output])=>`<details><summary>Example · ${esc(label)}</summary>
  <strong>Input</strong><pre>${esc(input)}</pre><strong>Expected output</strong><pre>${esc(output)}</pre></details>`).join('')}
@@ -81,8 +81,29 @@ function gradedIntro(book,boxes,route,steps){
  return route?`<div class="gradedIntro"><h2>Graded exercise</h2><p>The app checks one exercise for this lecture. It opens in its own editor.</p>
   ${link(route,'Open the graded exercise '+icon('arrow'),'primary')}</div>`:'';
 }
+// The reading was written for a terminal of the learner's own. Say up front which parts the app checks.
+function pageNote(book,graded,steps){
+ const checked=[steps&&'the '+link('steps/'+steps,'guided steps','subtle'),
+  book.pilot?'the boxes set inside the reading':graded&&'the graded exercise at the end of this page'].filter(Boolean).join(' and ');
+ const guest=/\*\*Guest|\bguest\b/i.test(book.body.split(/\n\s*\n/)[1]||'')||book.body.includes('**Guest');
+ return `${checked?'The app checks '+checked+'. ':''}Other tasks in the reading are for your own terminal or notes, and the app does not check them.
+  ${guest?'Guest work needs a throwaway Linux virtual machine that you prepare yourself. Without one, work those cases on paper.':''}`;
+}
 // A Build section is a project. Say where it happens and whether the app checks it.
 function placeNotes(body){
+ const opening=body.querySelector('h1')?.nextElementSibling,about=document.createElement('p');
+ about.className='placeNote page';
+ about.innerHTML=article.about;
+ (opening?.tagName==='P'?opening:body.querySelector('h1'))?.after(about);
+ // A lecture names its guided steps in bold. Link each name to its step.
+ for(const name of body.querySelectorAll('strong')){
+  const id=article.stepNames?.[name.textContent.trim()];
+  if(!id||name.closest('a'))continue;
+  const a=document.createElement('a');
+  a.href='#steps/'+id;
+  name.replaceWith(a);
+  a.append(name);
+ }
  const build=article.intro.build,step=library.items[article.topic].guided&&build?.startsWith('step-')&&build;
  const box=$('#labs .inlineCheck'),mentionsGuest=text=>/\bguest\b/i.test(text||'');
  // "Guest only." in bold covers the whole lecture. "Guest only for the image lab" covers one part.
@@ -105,12 +126,19 @@ pageHandlers.lecture=async k=>{
  const qs=book.checks.filter(t=>t.kind==='quiz'),code=book.checks.filter(t=>['code','shell'].includes(t.kind));
  const exercise=code.find(t=>t.id===book.intro.build)||code[0];
  const entry=library.items[k].guided;
- const elsewhere=exercise||!book.intro.build?'':(k[0]==='S'?'steps/':'studio/')+book.intro.build;
+ // One name and one way in. A paired topic opens its lesson page.
+ const elsewhere=exercise?'':library.items[k].paired?'lesson/'+library.items[k].paired:
+  book.intro.build?(k[0]==='S'?'steps/':'studio/')+book.intro.build:'';
+ book.about=pageNote(book,exercise||!entry&&elsewhere,entry);
+ if(entry){
+  const unit=(await api('steps')).units.find(u=>u.id===k||u.topic===k&&u.lessons.some(l=>l.id===entry));
+  book.stepNames=Object.fromEntries((unit?.lessons||[]).map(l=>[l.title,l.id]));
+ }
  return `<div class="shell book"><aside class="contents panel mini">
  ${link('library',icon('back')+' Lecture shelf','subtle')}
  <div class="actions">${link('map/'+k,k+' · Map','skillLink')}${link('practice/'+k,'Practice','subtle')}${link('discover/'+k,'Try before reading','subtle')}</div>
  <div class="actions graded">${exercise?button('jumpLab/'+exercise.id,'Graded exercise'):elsewhere?link(elsewhere,'Graded exercise'):''}</div>
- ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):library.items[k].paired?link('lesson/'+library.items[k].paired,icon('code')+' Open lesson editor','subtle'):''}
+ ${entry?link('steps/'+entry,icon('code')+' Learn step by step','subtle'):''}
  ${book.skillChecks?.length?button('jumpSkills','Skill checks · '+book.skillChecks.length,'subtle'):''}
  ${book.pilot?'<div class="actions">'+button('traceJump','Explore model '+icon('arrow'),'primary')+'</div>':''}
  <div id="outline"></div>
@@ -118,12 +146,12 @@ pageHandlers.lecture=async k=>{
  ${button('saveNotes','Save notes','subtle')} ${button('copyNotes','Export','subtle')}</details><small id="readState">Saved locally</small>
  </aside>
  <article class="chapter panel reader">${group(k+' · '+book.title)}
- ${k[0]==='S'?'<div class="actions">'+Object.entries(library.items[k].guidedSkills||{}).map(([skill,id])=>link('steps/'+id,'Step '+skill.split('.')[1],'skillLink')).join('')+'</div>':''}
+ ${k[0]==='S'?'<div class="actions">'+Object.entries(library.items[k].guidedSkills||{}).map(([skill,id])=>link('steps/'+id,skill,'skillLink')).join('')+'</div>':''}
  <div class="actions">${book.requires.length?'Before this '+book.requires.map(lectureLink).join(''):''}</div>
  ${bridgeIntro(book.bridges)}
  ${window.crash?.reading()||''}
  <div id="articleBody">${lectureBody(book.body)}</div>
- <div id="labs">${gradedIntro(book,qs.length+code.length,library.items[k].paired?'lesson/'+library.items[k].paired:elsewhere,entry)}${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
+ <div id="labs">${gradedIntro(book,qs.length+code.length,elsewhere,entry)}${qs.map(checkBox).join('')}${book.pilot?traceBox(book.pilot):''}${code.map(checkBox).join('')}</div>
  ${book.skillChecks?.length?`<section id="skillChecks"><h2>Skill checks</h2>
  <p>Practise one skill at a time. The graded exercise above advances the study plan.</p>
  ${book.skillChecks.map(t=>link('studio/'+t.id,`<span class="skillLink">${esc(t.skill)}</span>
