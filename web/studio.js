@@ -209,7 +209,8 @@ function lessonTopic(key){
  throw Error('Choose a lesson from the skill map.');
 }
 async function lessonBook(key){
- const [shelf,book]=await Promise.all([api('library'),api('lecture/'+lessonTopic(key))]);
+ const topic=lessonTopic(key);
+ const [shelf,book]=await Promise.all([api('library'),api('lecture/'+topic),osVisuals.load(topic)]);
  if(!book.activities.some(a=>a.id===key))throw Error('Choose a lesson from the skill map.');
  library=shelf;
  return book;
@@ -218,8 +219,9 @@ function lessonOpening(book){
  const k=ex.lessonKey,main=k===book.topic,p=book.prediction;
  const links=book.activities.length<2?'':`<nav class="labSequence" aria-label="Lessons in this topic">${book.activities.map((a,i)=>
    `<a href="#lesson/${a.id}" ${a.id===k?'aria-current="step"':''} title="${esc(a.title)}">${a.passed||ex.done&&a.id===k?icon('check',15):i+1} ${esc(a.title)}</a>`).join('')}</nav>`;
- return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[k])+' · '+book.topic+' · Theory')}
+ return `<section id="lessonTheory">${group('Lesson '+num(data.plan.path.lessonNumbers[k])+' · '+book.topic)}
   <h1>${esc(ex.title)}</h1>${links}
+  ${group('Theory')}
   ${md(main?book.lessonTheory:ex.theory)}
   ${main?`<details class="lessonPrediction"><summary>Predict the outcome</summary>
     <p>${inline(p.question)}</p><div>${p.choices.map(([answer],i)=>button('predictLab/'+i,inline(answer))).join('')}</div>

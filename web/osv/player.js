@@ -6,6 +6,9 @@ const find = selector => document.querySelector(selector);
 const course = window.osvPlayer;
 const [, id, number] = location.hash.split('/');
 const lesson = course && Object.hasOwn(course.lessons, id) && course.lessons[id];
+const topic = new URLSearchParams(location.search).get('inline');
+const opening = window.osvLibrary?.topics[topic]?.[0];
+const inline = Boolean(opening);
 
 if (!lesson) {
   find('#error').textContent = course
@@ -18,6 +21,23 @@ if (!lesson) {
 
 function start({ title, steps }) {
   document.title = title + ' · OS Visualized';
+  const toggle = find('#notesToggle');
+  if (inline) {
+    document.documentElement.classList.add('inline');
+    find('section').before(find('nav'));
+    find('nav').append(find('#count'));
+    find('section').removeAttribute('tabindex');
+    find('#extra').hidden = true;
+    toggle.onclick = () => {
+      find('#extra').hidden = !find('#extra').hidden;
+      toggle.setAttribute('aria-expanded', String(!find('#extra').hidden));
+    };
+    // Let the outer lesson scroll naturally, even with tables or notes open.
+    new ResizeObserver(([entry]) => {
+      const height = Math.ceil(entry.contentRect.height);
+      window.parent.postMessage({ type: 'osv:height', height }, location.origin);
+    }).observe(find('main'));
+  }
   find('main').hidden = false;
   const stage = new course.Stage(find('.stage'));
   const pause = find('#pause');
@@ -40,10 +60,17 @@ function start({ title, steps }) {
     else stage.goTo(step.scene);
     current = index;
     stage.svg.setAttribute('aria-label', title + ', ' + step.title);
-    find('#count').textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
+    find('#count').textContent = inline ? (index + 1) + ' / ' + steps.length : 'Step ' + (index + 1) + ' of ' + steps.length;
     find('#title').textContent = step.title;
     // Only the bundled lesson text passes through the original HTML renderers.
-    find('.step-card__body').innerHTML = step.body.map(line => '<p>' + course.text(line) + '</p>').join('');
+    const body = step.body.map(line => '<p>' + course.text(line) + '</p>');
+    const intro = opening?.id === id && opening.step === index + 1 && window.osvLibrary.intuition[topic];
+    if (intro) find('.step-card__body').textContent = intro;
+    else find('.step-card__body').innerHTML = inline ? body.shift() || '' : body.join('');
+    if (inline) {
+      find('#more').innerHTML = body.join('');
+      toggle.hidden = !body.length && !step.blocks?.length;
+    }
     find('.notes').innerHTML = course.blocks(step.blocks);
     find('section').scrollTop = 0;
     previous.disabled = !index;

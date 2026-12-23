@@ -26,18 +26,90 @@ const osVisuals=(()=>{
   return (topics[key]||[]).map(({id,step})=>({lesson:lessons.find(l=>l.id===id),step}))
     .filter(({lesson,step})=>lesson?.steps[step-1]);
  }
+ // Use the same sandbox for the lesson illustration and the full catalogue.
+ function frameFor(id,title,url){
+  const frame=document.createElement('iframe');
+  frame.id=id;
+  frame.title=title;
+  frame.setAttribute('sandbox','allow-scripts');
+  frame.src=url;
+  return frame;
+ }
+ function play(stage,lab,lesson,step,topic){
+  const mode=topic?'?inline='+encodeURIComponent(topic):'';
+  const frame=frameFor('osvFrame',lesson.title+' animation',
+   `/osv/player.html${mode}#/${encodeURIComponent(lesson.id)}/${step}`);
+  stage.replaceChildren(frame);
+  const kind=labs&&samples[lesson.id];
+  lab.hidden=!kind;
+  lab.textContent='Try lab';
+  lab.onclick=()=>{
+   if(!kind)return;
+   // Keep the diagram mounted at its current step while experimenting.
+   if(frame.hidden){
+    stage.lastElementChild.remove();
+    frame.hidden=false;
+    lab.textContent='Try lab';
+   }else{
+    frame.hidden=true;
+    stage.append(frameFor('osvLabFrame',lesson.title+' sample lab','/osv/lab.html'+(topic?'?inline':'')+'#'+kind));
+    lab.textContent='Back to steps';
+   }
+  };
+ }
+ // The sandbox has an opaque origin. Only accept changes from the current
+ // visible frame, never from another page or an earlier lesson.
+ window.addEventListener('message',event=>{
+  if(event.origin!=='null')return;
+  const frame=$('#osvStage iframe:not([hidden])');
+  if(!frame||event.source!==frame.contentWindow)return;
+  const inline=frame.closest('.osvIntuition');
+  if(event.data==='osv:close'){
+   if(!inline)dismiss();
+   else if(frame.id==='osvLabFrame')inline.querySelector('#osvLab').click();
+   return;
+  }
+  if(inline&&event.data?.type==='osv:height'){
+   const height=event.data.height;
+   if(Number.isInteger(height)&&height>0&&height<=12000)frame.style.height=height+'px';
+  }
+ });
  async function attach(heading,key,fallback){
   if(!topics[key])key=fallback;
   if(!heading||!topics[key])return;
   if(!lessons.length)await load(key);
   const matches=related(key);
   if(!heading.isConnected||!matches.length)return;
-  const [{lesson,step}]=matches;
-  heading.insertAdjacentHTML('afterend',`<button class="osvWatch" data-action="osAnimations/${esc(key)}" aria-haspopup="dialog">
-   <span class="osvPlay">${icon('play',17)}</span>
-   <span><strong>Watch ${esc(lesson.title)}</strong><small>Step ${step} · ${esc(lesson.steps[step-1])}</small></span>
-   ${matches.length>1?`<span class="osvCount">+${matches.length-1} more</span>`:''}
-   ${icon('right')}</button>`);
+  const panel=document.createElement('section');
+  panel.className='osvIntuition';
+  panel.dataset.topic=key;
+  panel.setAttribute('aria-label','Intuition');
+  const choice=matches.length===1?`<span class="osvName">${esc(matches[0].lesson.title)}</span>`:
+   `<select id="osvTopics" aria-label="Animations for ${esc(key)}">
+     ${matches.map(({lesson})=>`<option value="${esc(lesson.id)}">${esc(lesson.title)}</option>`).join('')}
+    </select>`;
+  panel.innerHTML=`<div class="osvIntro">
+   <button class="osvToggle" aria-expanded="true" aria-controls="osvStage" type="button">
+    ${icon('key',17)} Intuition ${icon('right',15)}
+   </button>
+   ${choice}
+   <button id="osvLab" type="button" hidden>Try lab</button>
+   </div><div id="osvStage"></div>`;
+  heading.after(panel);
+  const stage=panel.querySelector('#osvStage'),lab=panel.querySelector('#osvLab');
+  const toggle=panel.querySelector('.osvToggle'),select=panel.querySelector('select');
+  function reveal(open){
+   toggle.setAttribute('aria-expanded',String(open));
+   stage.hidden=!open;
+  }
+  toggle.onclick=()=>reveal(stage.hidden);
+  function choose(){
+   const {lesson,step}=matches[select?.selectedIndex??0];
+   reveal(true);
+   play(stage,lab,lesson,step,key);
+  }
+  if(select)select.onchange=choose;
+  choose();
  }
  function options(){
   const chapters=new Map();
@@ -47,13 +119,8 @@ const osVisuals=(()=>{
   }
   return [...chapters].map(([chapter,items])=>`<optgroup label="${esc(chapter)}">${items.join('')}</optgroup>`).join('');
  }
- actionHandlers.osAnimations=key=>{
-  const matches=related(key);
-  show('OS Visualized',`<div class="osvBrowser"><div id="osvStage"></div>
-   ${matches.length?`<div id="osvRelated" role="group" aria-label="Animations for ${esc(key)}">
-   <strong>For ${esc(key)}</strong>
-   ${matches.map(({lesson})=>`<button>${esc(lesson.title)}</button>`).join('')}</div>`:''}
-   </div>`);
+ actionHandlers.osAnimations=()=>{
+  show('OS Visualized','<div class="osvBrowser"><div id="osvStage"></div></div>');
   const title=$('#dtitle');
   title.innerHTML=`<a target="_blank" rel="noopener noreferrer" title="Original lesson on OS Visualized">OS Visualized ${icon('arrow',16)}</a>`;
   title.insertAdjacentHTML('afterend',`<div class="osvPicker">
@@ -62,45 +129,15 @@ const osVisuals=(()=>{
     <button class="round" id="osvNext" aria-label="Next animation">${icon('right')}</button>
     <button id="osvLab" hidden>Try lab</button></div>`);
   const lab=$('#osvLab');
-  const stage=$('#osvStage'),pick=$('#osvPick'),prev=$('#osvPrev'),next=$('#osvNext'),links=$$('#osvRelated button');
-  function open(lesson,step=1){
+  const stage=$('#osvStage'),pick=$('#osvPick'),prev=$('#osvPrev'),next=$('#osvNext');
+  function open(lesson){
    pick.value=lesson.id;
    prev.disabled=pick.selectedIndex===0;
    next.disabled=pick.selectedIndex===pick.length-1;
    const slug=encodeURIComponent(lesson.id);
    title.querySelector('a').href='https://os-visualized.com/'+slug;
-   links.forEach((b,i)=>b.setAttribute('aria-pressed',matches[i].lesson===lesson));
-   // Replace the iframe only on an explicit change, keeping navigation out of
-   // browser history and leaving the lesson and any draft untouched.
-   const frame=document.createElement('iframe');
-   frame.id='osvFrame';
-   frame.title=lesson.title+' animation';
-   frame.setAttribute('sandbox','allow-scripts');
-   frame.src=`/osv/player.html#/${slug}/${step}`;
-   stage.replaceChildren(frame);
-   const kind=labs&&samples[lesson.id];
-   lab.hidden=!kind;
-   lab.textContent='Try lab';
-   // Keep the animation mounted so returning from a lab preserves its step.
-   lab.onclick=()=>{
-    if(!kind)return;
-    if(frame.hidden){
-     stage.lastElementChild.remove();
-     frame.hidden=false;
-     lab.textContent='Try lab';
-     return;
-    }
-    const sample=document.createElement('iframe');
-    sample.id='osvLabFrame';
-    sample.title=lesson.title+' sample lab';
-    sample.setAttribute('sandbox','allow-scripts');
-    sample.src='/osv/lab.html#'+kind;
-    frame.hidden=true;
-    stage.append(sample);
-    lab.textContent='Back to steps';
-   };
+   play(stage,lab,lesson,1);
   }
-  links.forEach((b,i)=>b.onclick=()=>open(matches[i].lesson,matches[i].step));
   function choose(offset){
    const option=pick.options[pick.selectedIndex+offset];
    if(option)open(lessons.find(l=>l.id===option.value));
@@ -108,16 +145,11 @@ const osVisuals=(()=>{
   pick.onchange=()=>choose(0);
   prev.onclick=()=>choose(-1);
   next.onclick=()=>choose(1);
-  // Escape pressed inside the sandbox cannot bubble to the parent dialog.
-  function closeFromPlayer(event){
-   if(event.origin==='null'&&event.data==='osv:close'&&event.source===stage.lastElementChild?.contentWindow)dismiss();
-  }
-  window.addEventListener('message',closeFromPlayer);
   dialog.addEventListener('close',()=>{
-   window.removeEventListener('message',closeFromPlayer);
-   stage.replaceChildren();
+   // Remove the shelf controls too. A subsequent lesson owns its own controls.
+   if(dialog.contains(stage))dialog.replaceChildren();
   },{once:true});
-  open(matches[0]?.lesson??lessons[0],matches[0]?.step);
+  open(lessons[0]);
  };
  return {load,shelf,attach};
 })();

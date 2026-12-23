@@ -80,11 +80,11 @@ All **128 lectures** link to a graded exercise. Try [assigning a crew to posts](
 
 [Connections](http://127.0.0.1:8731/#connections) links ideas across subjects and can reopen your earlier work. [Rapid recognition](http://127.0.0.1:8731/#recognition) gives you a 90-second target to pick an approach without coding. Write your reasoning before seeing the choices.
 
-### Watch an OS animation
+### Start with a diagram
 
-With the local [OS Visualized](https://os-visualized.com/) archive installed, choose **55 OS animations** on the [Lecture shelf](http://127.0.0.1:8731/#library) or **Watch** in a related lecture or exercise. For example, open [L124](http://127.0.0.1:8731/#lecture/L124), choose **Watch Page Replacement** and step through FIFO, optimal, LRU and Clock. Use the arrow keys inside the player to change steps. Press Escape to return to your work. The animations run offline and leave grading and progress unchanged.
+With the local [OS Visualized](https://os-visualized.com/) archive installed, related lessons, readings and guided exercises start with an **Intuition** section. Open [L106](http://127.0.0.1:8731/#lesson/L106) and follow file descriptor 3 to the entry holding its offset. The diagram opens beside your code. Use its arrows to change steps, **Notes** for the full explanation or the menu for another example. Select **Intuition** again to fold the diagram away while you work. The [Lecture shelf](http://127.0.0.1:8731/#library) also lets you browse all 55 animations.
 
-Choose **Try lab** in [scheduling](http://127.0.0.1:8731/#lecture/L117), [deadlocks](http://127.0.0.1:8731/#lecture/L118) or [page replacement](http://127.0.0.1:8731/#lecture/L124) to experiment with the free sample inputs. For example, predict whether FIFO gets fewer faults with four frames than with three. Change the frame count and check your answer. **Back to steps** restores your position in the animation.
+Choose **Try lab** in [scheduling](http://127.0.0.1:8731/#lesson/L117), [deadlocks](http://127.0.0.1:8731/#lesson/L118) or [page replacement](http://127.0.0.1:8731/#lesson/L124) to experiment with the free sample inputs in place. For example, predict whether FIFO gets fewer faults with four frames than with three. Change the frame count and check your answer. **Back to steps** restores your position in the animation. The samples run offline and leave grading and progress unchanged.
 
 To set up another checkout, extract the 22 December 2026 inspector export and run `./tools/import-osv /path/to/OS-Visualized` from this project. The importer verifies that exact snapshot. The animation code, artwork, samples and notes stay in the Git-ignored `local-content/os-visualized/` directory. Without the archive, the app hides the animation controls. Edit [the topic links](web/osv-links.js) to choose a different opening step or related lesson.
 

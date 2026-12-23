@@ -86,3 +86,31 @@ button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; str
   button { width: 35px; height: 35px; }
   section { padding: 12px; }
 }
+
+/* A figure in the reading column, with no separate scrolling notes pane. */
+button[hidden], #extra[hidden] { display: none; }
+.inline { overflow: hidden; }
+.inline main:not([hidden]) { display: block; height: auto; }
+.inline .stage { height: clamp(190px, 54vw, 386px); }
+.inline nav { gap: clamp(3px, 1.2vw, 9px); padding: 6px 10px; border-bottom: 1px solid var(--divider); }
+.inline nav button { width: 34px; height: 34px; }
+.inline button svg { width: 18px; }
+.inline #count { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+.inline #steps { flex: 1; width: auto; max-width: 400px; }
+.inline #steps button { width: auto; min-width: 0; }
+.inline section { overflow: visible; border: 0; padding: 10px 16px 15px; }
+.inline .step-card__body { color: #344b4e; font-size: 14px; line-height: 1.5; }
+.inline header { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.inline h1 { margin: 0; font-size: 16px; }
+.inline #notesToggle:not([hidden]) {
+  display: flex; align-items: center; gap: 3px; width: auto; height: 28px;
+  flex: none; border-radius: 6px; padding: 1px 4px 1px 8px; color: var(--teal); font: 600 13px var(--font);
+}
+#notesToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.inline #more:not(:empty) { margin-top: 12px; border-top: 1px solid var(--divider); padding-top: 12px; }
+.inline .notes { overflow-x: auto; }
+@media (max-width: 370px) {
+  .inline section { padding: 8px 12px 13px; }
+  .inline nav { padding: 5px; gap: 1px; }
+  .inline #count { font-size: 11px; }
+}

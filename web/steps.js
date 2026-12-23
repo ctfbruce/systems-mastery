@@ -185,8 +185,9 @@ const steps=(()=>{
  }
  pageHandlers.steps=async id=>{
   if(!id||['c','sv','kernel'].includes(id))return outline(id||activeKey());
-  if(!findUnit(id))throw Error('This step is unavailable.');
-  const copy=await api('begin',{id,resume:true});
+  const unit=findUnit(id);
+  if(!unit)throw Error('This step is unavailable.');
+  const [copy]=await Promise.all([api('begin',{id,resume:true}),osVisuals.load(unit.id)]);
   const draft=await api('draft/'+copy.id);
   if(path()!=='steps/'+id)return '';
   ex=draft;beginFocus();

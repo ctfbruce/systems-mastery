@@ -36,14 +36,14 @@ let browser;
  await go('library','#findLectures');
  assert.equal(await shelf.count(),0);
  await go('lecture/L124','#articleBody h1');
- assert.equal(await page.locator('.osvWatch').count(),0);
+ assert.equal(await page.locator('.osvIntuition, #osvFrame').count(),0);
  assert.deepEqual(errors,[]);
  await page.unroute('**/api/osv');
  const pack=await (await page.request.get(base+'api/osv')).json();
  if(!pack.available)return console.log('Missing-pack checks passed. Install the archive to test playback.');
  const lessons=new Map(pack.lessons.map(l=>[l.id,l]));
  assert.equal(lessons.size,55);
- const topics=await page.evaluate(()=>window.osvLibrary.topics);
+ const {topics,intuition}=await page.evaluate(()=>window.osvLibrary);
  const {items}=await (await page.request.get(base+'api/library')).json();
  const linux=new Set();
  for(const [key,entries] of Object.entries(topics)){
@@ -60,12 +60,17 @@ let browser;
  await page.reload();
  await go('library','#findLectures');
  const iframe=page.locator('#osvFrame'),player=page.frameLocator('#osvFrame');
- const check=async({id,step})=>{
-  await player.locator('.stage svg').first().waitFor();
+ const check=async({id,step},key)=>{
+  try{
+   await player.locator('.stage svg').first().waitFor();
+  }catch(error){
+   console.error('Animation failed to load',key,id,step,errors,await iframe.getAttribute('src'));
+   throw error;
+  }
   assert.equal(await iframe.getAttribute('sandbox'),'allow-scripts');
-  assert.equal(await iframe.getAttribute('src'),'/osv/player.html#/'+id+'/'+step);
+  assert.equal(await iframe.getAttribute('src'),'/osv/player.html'+(key?'?inline='+key:'')+'#/'+id+'/'+step);
   assert.equal(await player.locator('#title').textContent(),lessons.get(id).steps[step-1]);
-  assert.equal(await page.locator('#osvPick').inputValue(),id);
+  if(!key||topics[key].length>1)assert.equal(await page.locator(key?'#osvTopics':'#osvPick').inputValue(),id);
  };
  const close=async()=>{
   await page.keyboard.press('Escape');
@@ -116,25 +121,72 @@ let browser;
   await close();
  }
 
- const routes=process.env.SM_ALL_OSV==='1'?Object.keys(topics):['L117','L124','H110','K103'];
+ const routes=process.env.SM_ALL_OSV==='1'?Object.keys(topics):['L117','L124','H110','K103','C117'];
+ const openInline=async(route,key)=>{
+  await go(route,'.osvIntuition[data-topic="'+key+'"] #osvFrame');
+  assert.equal(await page.locator('#dialog[open],.osvWatch').count(),0);
+  assert.equal(await page.locator('h1 + .osvIntuition').count(),1);
+  await check(topics[key][0],key);
+  assert.equal(await player.locator('.step-card__body').first().textContent(),intuition[key]);
+ };
  for(const key of routes){
   const route=key.startsWith('K')?'steps/step-'+key.toLowerCase()+'-1':'lecture/'+key;
-  const selector='.osvWatch[data-action="osAnimations/'+key+'"]';
-  await go(route,selector);
-  const editor=page.locator('#code');
-  if(key==='K103')await editor.fill('/* unfinished edit */');
+  await openInline(route,key);
   const history=await page.evaluate(()=>window.history.length);
-  await page.click(selector);
-  await check(topics[key][0]);
-  const buttons=page.locator('#osvRelated button');
-  assert.equal(await buttons.count(),topics[key].length);
-  await buttons.last().click();
-  await check(topics[key].at(-1));
-  await close();
+  if(topics[key].length>1){
+   assert.equal(await page.locator('#osvTopics option').count(),topics[key].length);
+   const other=topics[key].at(-1);
+   await page.selectOption('#osvTopics',other.id);
+   await check(other,key);
+  }
   assert.equal(await page.evaluate(()=>window.history.length),history);
   assert.equal(page.url(),base+'#'+route);
-  if(key==='K103')assert.equal(await editor.inputValue(),'/* unfinished edit */');
  }
+ // Start in the split editor, navigate the animation and expand the notes.
+ // Nothing should take over the page, scroll inside the frame or replace the draft.
+ for(const [route,key] of [['lesson/L106','L106'],['lesson/L111','L111'],['steps/step-k103-1','K103']]){
+  await openInline(route,key);
+  const editor=page.locator('#code');
+  await editor.fill('/* unfinished edit */');
+  const history=await page.evaluate(()=>window.history.length);
+  await player.locator('#next').click();
+  const title=await player.locator('#title').innerText();
+  await player.locator('#notesToggle').click();
+  await player.locator('#extra').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#osvFrame').style.height!=='');
+  await page.click('.osvToggle');
+  assert.ok(await iframe.isHidden());
+  await page.click('.osvToggle');
+  assert.equal(await player.locator('#title').innerText(),title);
+  if(key==='K103'&&pack.labs){
+   await page.click('#osvLab');
+   const lab=page.frameLocator('#osvLabFrame');
+   await lab.locator('[data-do=next]').click();
+   await page.keyboard.press('Escape');
+   await page.locator('#osvLabFrame').waitFor({state:'detached'});
+   assert.equal(await player.locator('#title').innerText(),title);
+  }
+  assert.equal(await editor.inputValue(),'/* unfinished edit */');
+  assert.equal(await page.evaluate(()=>window.history.length),history);
+  assert.equal(page.url(),base+'#'+route);
+ }
+ await page.setViewportSize({width:355,height:780});
+ await openInline('lesson/L124','L124');
+ if(pack.labs){
+  const picker=page.locator('#osvTopics');
+  assert.ok(await picker.evaluate(el=>el.clientWidth>=el.parentElement.clientWidth-24));
+  await page.click('.osvToggle');
+  assert.ok(await page.locator('#osvLab').isHidden());
+  await page.click('.osvToggle');
+  await page.click('#osvLab');
+  await page.frameLocator('#osvLabFrame').locator('.ol-stage svg').first().waitFor();
+  await page.click('#osvLab');
+  assert.equal(await player.locator('#title').textContent(),'No free frame');
+ }
+ await player.locator('#notesToggle').click();
+ await page.waitForFunction(()=>document.querySelector('#osvFrame').offsetHeight>450);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.equal(page.context().pages().length,1);
  assert.deepEqual(errors,[]);
  console.log('OS visuals passed for '+Object.keys(topics).length+' topics and '+lessons.size+
              ' lessons. Opened the player on '+routes.length+' course pages.');

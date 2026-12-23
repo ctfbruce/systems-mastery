@@ -1,5 +1,6 @@
 *{box-sizing:border-box}
 body{background:#fff7ee;margin:0}
+html.inline{overflow:hidden}
 .ol-page{padding:clamp(8px,1.5vw,18px)}
 /* The viewer supplies navigation. Only sample controls work offline. */
 .ol>.ol-head,.ol a,.ol #ol-notice,.ol .ol-tools{display:none}

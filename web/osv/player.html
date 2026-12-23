@@ -6,6 +6,7 @@
   <title>OS Visualized</title>
   <link rel="stylesheet" href="assets/stage.css">
   <link rel="stylesheet" href="player.css">
+  <script defer src="/osv-links.js"></script>
   <script defer src="assets/stage.js"></script>
   <script defer src="player.js"></script>
 </head>
@@ -16,9 +17,15 @@
       <header aria-live="polite" aria-atomic="true">
         <div id="count"></div>
         <h1 id="title"></h1>
+        <button id="notesToggle" aria-expanded="false" aria-controls="extra" hidden>
+          Notes <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
       </header>
       <div class="step-card__body"></div>
-      <div class="notes"></div>
+      <div id="extra">
+        <div class="step-card__body" id="more"></div>
+        <div class="notes"></div>
+      </div>
     </section>
     <nav aria-label="Animation controls">
       <button id="replay" title="Replay this step (R)" aria-label="Replay this step">

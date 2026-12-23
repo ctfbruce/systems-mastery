@@ -6,6 +6,13 @@ if(['cpu','bank','memory'].includes(kind)){
 }else{
  document.querySelector('main').textContent='This sample lab is unavailable.';
 }
+if(location.search==='?inline'){
+ document.documentElement.classList.add('inline');
+ new ResizeObserver(([entry])=>{
+  const height=Math.ceil(entry.target.getBoundingClientRect().height);
+  window.parent.postMessage({type:'osv:height',height},location.origin);
+ }).observe(document.querySelector('main'));
+}
 // Run the lab's local calculation without enabling form navigation in the sandbox.
 document.addEventListener('click',event=>{
  const submitter=event.target.closest('button[type=submit]');
